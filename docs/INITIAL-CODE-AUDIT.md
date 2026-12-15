@@ -43,6 +43,23 @@ Static text and symbol inspection found references related to products, merchant
 
 No clear login/register/authentication implementation was found by searching the inspected bundle for common auth terms. This is not proof that authentication is absent; it may be handled by the host or implemented without those terms.
 
+## Data collections referenced by the client
+
+Static extraction found these collection names in client-side record operations:
+
+- `blocked_contacts`
+- `business_account`
+- `merchant_disputes`
+- `merchant_products`
+- `merchant_settings`
+- `merchant_type`
+- `personal_account`
+- `registration_profile`
+- `subscription_requests`
+- `support_requests`
+
+These names reveal the data areas expected by the client, but they do not define a complete database schema. Field validation, ownership rules, privacy boundaries, and access control still need to be designed and verified before a production backend is implemented.
+
 ## Migration risks
 
 1. The original export is a bundled artifact, not a clean maintainable source tree.
