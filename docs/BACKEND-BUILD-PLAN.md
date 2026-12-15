@@ -1,129 +1,132 @@
 # Afrodar App — Backend Build Plan
 
-Status: proposed implementation plan; stack and hosting provider are not yet approved.  
-Decision recorded: 2026-12-15 — build and control our own backend.
+Status: Supabase is the approved platform decision (2026-12-15). Hosting region, paid plan, and the custom API framework remain unselected.
 
 ## 1. Goal
 
-Replace the Meta AI artifact-host `actions` dependency with an independently operated API and database, while preserving the current `index.html` export until the replacement frontend has been proven.
+Replace the Meta AI artifact-host `actions` dependency with an independently controlled Afrodar backend, while preserving the current `index.html` export until the replacement frontend has been proven.
 
-The backend must eventually support customer and merchant accounts, product listings, orders and invoices, persistent messaging, support, disputes, and secure media storage.
+## 2. Approved platform decision
 
-## 2. Recommended starting stack (proposal, not a decision)
+**Use Supabase as the managed PostgreSQL and backend-services foundation.**
 
-- Runtime: Node.js LTS.
-- API: Express or Fastify using JavaScript initially; TypeScript can be adopted once the project structure is stable.
-- Database: PostgreSQL.
-- Database access: Prisma ORM or a similarly maintained migration-based tool.
-- Authentication: server-managed sessions or short-lived access tokens with refresh-token rotation; passwords hashed using Argon2id or bcrypt.
-- Media: private object storage with signed upload/download URLs; never store large image/video blobs directly in ordinary relational rows.
-- Realtime: add WebSocket/Socket.IO only when persistent chat is ready; voice/video calling will need a separate WebRTC signaling and TURN/STUN design.
-- Hosting: choose after comparing cost, availability, data location, backup, and deployment options accessible to the project owner.
+Approved Supabase responsibilities:
+- PostgreSQL database as the source of truth.
+- Supabase Auth for user identity and session/token lifecycle.
+- Supabase Storage for user/product media, using private buckets and controlled access.
+- Supabase Realtime where live updates are appropriate, especially later messaging and presence features.
+- Row Level Security (RLS) policies to enforce data access at the database boundary.
 
-No provider, hosting plan, paid service, or final framework is selected by this document.
+Afrodar will still own its product rules, data model, permissions, API behavior, workflows, moderation, and integration logic. We will not depend on Meta AI's `actions` host or another person's backend.
 
-## 3. Proposed architecture
+**Not yet selected:** Supabase organization/project/region, paid plan, custom API framework/runtime, payment provider, and production domain. No project has been provisioned and no credentials have been added to the repository.
+
+## 3. Target architecture
 
 ```text
 Afrodar Android / Web client
-          |
-          | HTTPS + authenticated API
-          v
-Afrodar API (Node.js)
-   |        |          |
-   |        |          +---- Media object storage
-   |        |
-   |        +--------------- PostgreSQL
-   |
-   +------------------------ Realtime gateway (later)
+       |                  |
+       | Auth SDK         | HTTPS requests
+       v                  v
+Supabase Auth       Afrodar API layer
+       |                  |
+       | JWT               | validated user context
+       +------------------+
+                          |
+                          v
+                  Supabase PostgreSQL
+                    |           |
+                    | RLS       | migrations
+                    v           v
+                User data   Versioned schema
+                          |
+                 Supabase Storage
+                 private media buckets
+
+Supabase Realtime: introduced when persistent chat/presence is implemented.
 ```
 
-The client must never connect directly to the database or contain server secrets.
+The app must never contain a database password, Supabase secret/service-role key, signing secret, or other server credential. The publishable/anon client key is not a secret, but it is safe only when every exposed table and storage bucket is protected by correctly tested RLS policies.
 
-## 4. Backend domains
+## 4. Security rules
 
-1. Identity and access: registration, login, sessions, password reset, account status, roles.
-2. Profiles: personal profile, business profile, privacy preferences, language.
-3. Merchant onboarding: merchant type, subscription requests, verification workflow.
-4. Marketplace: products, categories, stock, product media, merchant ownership.
-5. Orders: cart/checkout decisions, order records, status history, cancellations and disputes.
-6. Invoices and payments: invoice records and payment-provider integration only after requirements and provider are chosen.
-7. Messaging: conversations, participants, messages, read state, attachments, blocking/reporting.
-8. Support: support requests and moderation/admin workflow.
-9. Notifications: user preferences and delivery records.
-10. Realtime communications: later phase for WebRTC signaling; media traffic is not relayed through the ordinary REST API.
+- Enable RLS on every table exposed through the Supabase Data API.
+- Default-deny private data; add explicit policies for each operation and role.
+- Derive user identity from verified Supabase JWTs on the server; never trust a client-supplied user ID.
+- Keep privileged Supabase keys and database connection strings server-side only.
+- Use private storage buckets and short-lived signed URLs where appropriate.
+- Validate input and state transitions in Afrodar-owned server logic.
+- Add rate limits, audit trails, backups, and operational monitoring before production.
+- Test cross-user and cross-merchant access explicitly; a successful UI flow is not a security test.
+- Never collect identity documents/selfies until purpose, access, retention, and deletion rules are approved.
 
-## 5. Security requirements
+## 5. Existing client contract to migrate
 
-- Enforce authentication and ownership on the server for every private record.
-- Validate request bodies, types, lengths, and allowed state transitions.
-- Use parameterized database operations and database migrations.
-- Hash passwords; never store raw passwords or tokens.
-- Keep API keys, signing secrets, database credentials, and storage credentials out of Git and frontend bundles.
-- Rate-limit login, password reset, messaging, and upload endpoints.
-- Restrict upload size and file types; scan or validate uploaded media where feasible.
-- Use HTTPS, secure headers, CORS allowlists, backups, and audit logs.
-- Separate customer, merchant, support, and administrator permissions.
-- Avoid collecting identity documents until retention, access, and verification requirements are defined.
+The source audit found client calls to `records.list`, `records.create`, `records.replace`, and `records.delete` against a relative `actions` endpoint. Observed collections include profiles, merchant settings/types, products, disputes, blocked contacts, subscription requests, and support requests.
+
+These are discovery clues, **not an approved schema**. Before creating production tables, map every screen to its fields, ownership, relationships, validation rules, and access policies. The current source did not establish persistent chat, invoice, or order data contracts.
 
 ## 6. Migration phases
 
-### Phase 0 — Contract and preservation
-- Preserve original `index.html` unchanged.
-- Use the existing static audit and actions contract as a reference, not as a production database schema.
-- Identify all UI actions, data fields, relationships, and error/loading states.
-- Recover or test the current exported UI outside its original host where possible.
+### Phase 0 — Preserve and specify
+- Keep the original `index.html` unchanged.
+- Complete the UI-to-data inventory and confirm field meanings and ownership.
+- Design an entity/relationship model and RLS matrix.
+- Define the API contract, error model, idempotency, and migration strategy.
 
-### Phase 1 — Project foundation
-- Create backend package and environment configuration.
-- Add health-check endpoint, configuration validation, structured logging, and error handling.
-- Add database connection and migration workflow.
-- Add automated API tests and a local development guide.
+### Phase 1 — Supabase foundation
+- Create the Supabase organization/project only when the owner is ready to provision it.
+- Choose a region based on user latency, availability, and legal/data considerations.
+- Add Supabase CLI configuration and versioned SQL migrations.
+- Create development and production environments separately.
+- Establish environment-variable handling without committing secrets.
+- Add a health check and repeatable local/test setup for the Afrodar API layer.
 
 ### Phase 2 — Identity and profiles
-- Implement registration, login, logout, session renewal, and account ownership.
-- Implement personal and business profiles and privacy settings.
-- Add role/permission tests before exposing merchant data.
+- Configure Auth providers, email/phone verification, password reset, and session lifecycle.
+- Create the profile model linked to Auth users.
+- Add and test RLS policies for personal and business profile ownership.
+- Implement registration, login, logout, and protected profile flows.
 
-### Phase 3 — Marketplace
-- Implement merchant onboarding and product CRUD.
-- Implement secure image/video upload.
-- Add product search, categories, stock validation, and pagination.
+### Phase 3 — Marketplace and media
+- Merchant onboarding, product CRUD, categories, stock, search, and pagination.
+- Private media buckets, upload limits, content-type checks, and ownership policies.
 
-### Phase 4 — Orders and invoices
-- Define checkout, order status transitions, cancellation, and dispute workflows.
-- Define invoice numbering and immutable financial records.
-- Integrate a payment provider only after a provider and compliance requirements are approved.
+### Phase 4 — Orders, invoices, and disputes
+- Approve order lifecycle, invoice numbering, immutable financial records, and dispute states.
+- Integrate payments only after country/currency/provider requirements are decided.
 
 ### Phase 5 — Messaging and notifications
-- Persist conversations and messages.
-- Add realtime delivery, read receipts, blocking, reporting, and notifications.
-- Test reconnect, duplicate delivery, and offline behavior.
+- Persist conversations/messages and participant permissions.
+- Add Realtime delivery, read state, blocking/reporting, and notification preferences.
 
 ### Phase 6 — Calls and mobile release
-- Design WebRTC signaling and TURN/STUN infrastructure.
-- Test voice/video calls on real Android devices and constrained networks.
-- Package the stabilized client as Android, then complete signed AAB, privacy disclosures, store assets, and release testing.
+- Design WebRTC signaling and TURN/STUN separately from ordinary database traffic.
+- Test on real Android devices and constrained networks.
+- Package the stable client, test release builds, and prepare signed AAB/store requirements.
 
 ## 7. First implementation milestone
 
-Before creating production tables or wiring frontend forms, produce:
-- a complete UI-to-data inventory,
-- a reviewed entity/relationship model,
-- an API endpoint contract,
-- an authentication and authorization model,
-- local setup instructions and a repeatable test plan.
-
-Only then implement the first backend vertical slice: health check, registration/login, and a protected profile endpoint.
+1. Finish the UI-to-data inventory.
+2. Review entity relationships and ownership.
+3. Approve the RLS access matrix.
+4. Provision a development Supabase project.
+5. Add the first migration only after the model and policies are reviewed.
+6. Implement and test the first vertical slice: registration/login, protected profile read/update, and health check.
 
 ## 8. Open decisions
 
-- Final API framework and language typing.
-- PostgreSQL hosting/provider and deployment region.
-- Authentication/session strategy and any external identity provider.
-- Object storage provider and media retention policy.
-- Payment provider and supported countries/currencies.
-- Admin/support operations and moderation roles.
-- Privacy, identity verification, and data deletion policies.
+- Supabase project region and organization.
+- Whether to begin on Free for development and when to move to Pro for production.
+- Custom API framework/runtime (Node.js is still the working direction; Fastify/Express not selected).
+- SMS/email delivery provider and verification flow.
+- Object-storage retention and media-processing requirements.
+- Payment provider, supported countries, and currencies.
+- Admin/support roles, moderation, privacy, identity verification, and data deletion.
 
-These decisions must be confirmed before committing to paid infrastructure or collecting sensitive user data.
+## 9. Official references
+
+- Supabase database: https://supabase.com/docs/guides/database/overview
+- Supabase data security and RLS: https://supabase.com/docs/guides/database/secure-data
+- Supabase Auth architecture: https://supabase.com/docs/guides/auth/architecture
+- Supabase pricing: https://supabase.com/pricing
