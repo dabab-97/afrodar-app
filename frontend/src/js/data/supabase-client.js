@@ -135,6 +135,28 @@ export const afrodarData = {
     return data ?? [];
   },
 
+  async saveCurrentProfile({ displayName, countryCode, preferredLanguage = 'ar', themePreference = 'system' } = {}) {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('You must be signed in to save a profile.');
+
+    const profile = {
+      id: userData.user.id,
+      display_name: displayName?.trim() || userData.user.user_metadata?.display_name || '',
+      country_code: countryCode || null,
+      preferred_language: preferredLanguage,
+      theme_preference: themePreference,
+    };
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert(profile, { onConflict: 'id' })
+      .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   async getCurrentProfile() {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
