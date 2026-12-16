@@ -1,10 +1,11 @@
-import { afrodarData, isSupabaseConfigured } from './supabase-client.js';
+import { afrodarAuth, afrodarData, isSupabaseConfigured } from './supabase-client.js';
 
 const announce = (detail) => {
   window.dispatchEvent(new CustomEvent('afrodar:supabase-status', { detail }));
 };
 
 window.AfrodarData = afrodarData;
+window.AfrodarAuth = afrodarAuth;
 
 if (!isSupabaseConfigured) {
   const status = {
