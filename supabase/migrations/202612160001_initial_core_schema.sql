@@ -53,7 +53,7 @@ create trigger personal_profiles_set_updated_at before update on public.personal
 
 create table if not exists public.business_profiles (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null unique references auth.users(id) on delete cascade,
+  user_id uuid not null unique default auth.uid() references auth.users(id) on delete cascade,
   store_name text not null,
   description text not null default '',
   country_code char(2) not null,
@@ -249,7 +249,13 @@ create policy personal_profiles_owner_all on public.personal_profiles
 
 -- Business/store rows are private through direct table access; public fields
 -- are exposed only by the explicit views below.
-grant select, insert, update, delete on public.business_profiles to authenticated;
+grant select, delete on public.business_profiles to authenticated;
+grant insert (store_name, description, country_code, city, contact_phone,
+  hide_phone, who_sees, hide_last_seen, who_can_message, who_can_see_products)
+  on public.business_profiles to authenticated;
+grant update (store_name, description, country_code, city, contact_phone,
+  publication_status, hide_phone, who_sees, hide_last_seen, who_can_message,
+  who_can_see_products) on public.business_profiles to authenticated;
 create policy business_profiles_owner_all on public.business_profiles
   for all to authenticated
   using (user_id = (select auth.uid()))
