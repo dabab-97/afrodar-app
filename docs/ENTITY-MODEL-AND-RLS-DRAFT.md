@@ -31,7 +31,7 @@ This is a conceptual target, not SQL. It separates authentication identity from 
 1. **profiles** — one row per `auth.users.id`; display name, phone, country, preferred language, account state. Arabic (`ar`) is the default application language; English (`en`) is available from the login screen and throughout the app. Persist the user's selected language preference so it remains consistent across sessions and devices.
 2. **personal_profiles** — optional one-to-one personal details; birthdate should be optional and collected only if a real product need is confirmed.
 3. **business_profiles** — exactly one business/store row per authenticated user (`user_id UNIQUE`); business contact and visibility preferences live here. The same row carries a `merchant_level` value of `small` or `large`. A user may upgrade or downgrade this level without creating another store, changing the store ID, or losing products and history.
-4. **merchant_settings** — settings owned by a user or business account; decide which preferences are account-wide versus device-local.
+4. **merchant_settings** — settings owned by a user or business account; distinguish account-wide preferences from device-local preferences. The app theme follows the phone's system appearance by default (system), with manual light and dark overrides that persist until the user changes them back.
 5. **merchant_products** — products owned by the single business profile, not by the client-supplied merchant label. Keep the same products and business relationship when merchant level changes. Add explicit currency and publication/moderation state before public listing.
 6. **merchant_disputes** — private case records linked to a real order once the order model exists. Until then, order number is only an unverified external reference.
 7. **blocked_users** — private block relationships keyed by owner user ID and blocked user ID. Keep a separate free-text contact block only if legacy compatibility requires it.
@@ -54,6 +54,14 @@ This is a conceptual target, not SQL. It separates authentication identity from 
 - Small and large merchants have different permissions/capabilities and different dashboards. The app should show the appropriate dashboard and controls for the current level; the backend must also enforce the level-based permissions (hiding a button is not security).
 - The exact permission matrix and any approval/payment requirements for changing level remain to be specified. Do not assume a paid upgrade or auto-approve a request until that workflow is decided.
 
+
+## Confirmed appearance and theme decision — 2026-12-16
+
+- Support both light and dark themes throughout the app.
+- Default to the device's system appearance setting (system) when the user has not selected a manual preference.
+- Provide a manual choice for Light or Dark in app settings.
+- Persist a manual theme choice so it remains active across app launches; changing the phone's appearance should affect the app again when the preference is set back to System.
+- Apply theme consistently across all screens, including login and onboarding. Keep theme preference separate from language preference.
 
 ## Confirmed application language decision — 2026-12-16
 
