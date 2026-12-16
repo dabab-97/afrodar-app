@@ -36,6 +36,8 @@ let mode = 'login';
 let method = 'phone';
 let awaitingOtp = false;
 let pendingPhone = '';
+let pendingDisplayName = '';
+let pendingCountryCode = 'SD';
 
 const countries = [
   ['SD','السودان'],['EG','مصر'],['SA','السعودية'],['AE','الإمارات'],['DZ','الجزائر'],['BH','البحرين'],['KM','جزر القمر'],['DJ','جيبوتي'],['IQ','العراق'],['JO','الأردن'],['KW','الكويت'],['LB','لبنان'],['LY','ليبيا'],['MR','موريتانيا'],['MA','المغرب'],['OM','عُمان'],['PS','فلسطين'],['QA','قطر'],['SO','الصومال'],['SY','سوريا'],['TN','تونس'],['YE','اليمن']
@@ -113,6 +115,8 @@ form.addEventListener('submit',async event=>{
     if (method==='phone' && !awaitingOtp) {
       pendingPhone = normalizePhone(value('phone'));
       if (!/^\+[1-9]\d{7,14}$/.test(pendingPhone)) throw new Error('اكتب الرقم بالصيغة الدولية، مثال: +249xxxxxxxxx');
+      pendingDisplayName = value('displayName');
+      pendingCountryCode = value('countryCode') || 'SD';
       await afrodarAuth.requestPhoneOtp({phone:pendingPhone, shouldCreateUser:mode==='signup'});
       showOtp();
       setNote('أرسلنا رمز التحقق. أدخله لإكمال العملية.', 'success');
@@ -120,7 +124,7 @@ form.addEventListener('submit',async event=>{
     }
     if (method==='phone' && awaitingOtp) {
       const result = await afrodarAuth.verifyPhoneOtp({phone:pendingPhone, token:value('token')});
-      await completeLogin(result, '', 'SD');
+      await completeLogin(result, pendingDisplayName, pendingCountryCode);
       return;
     }
     const email=value('email'), password=fields.querySelector('[name="password"]')?.value || '';
