@@ -1,36 +1,42 @@
 # Afrodar App
 
-Afrodar App is the main application repository for the Afrodar platform. This repository is being prepared for a structured, maintainable mobile-ready application and eventual publication on Google Play and the Apple App Store.
+Afrodar App is the main application repository for the Afrodar platform, being developed toward a real Android application and eventual Google Play release.
 
-## Current repository state
+## Current repository and backend state
 
-- The existing Meta AI export is preserved as `index.html`.
-- The export has not yet been decomposed into maintainable source modules.
-- Supabase is the approved managed foundation for PostgreSQL, Auth, Storage, and later Realtime.
-- Afrodar will own its application rules and API layer; it will not depend on Meta AI's `actions` host.
-- No Supabase project or credentials have been provisioned or committed.
-- Runtime dependencies, external assets, and the embedded action/API contract still need to be audited before migration.
+- The original exported application remains preserved as the root `index.html`; do not replace it until a separate build is verified.
+- Structural/backend work is on `refactor/afrodar-app-structure`; `main` remains untouched.
+- The active Supabase development project is `Afrodar Project` (`mmdtvoygjlrvofzcxoqz`, region `eu-north-1`).
+- Ten PostgreSQL tables are live in `public`, with RLS enabled on all ten.
+- Public marketplace views use `security_invoker=true` and expose only allowlisted store/product fields.
+- Supabase issue checks currently return no warnings after public marketplace policy hardening.
+- The initial Arab-country currency map is seeded for 21 countries. Palestine is intentionally not assigned a single default currency until its multi-currency treatment is designed.
+- Frankfurter v2 FX service code exists, but production persistence/API routing is not yet connected.
+- The frontend is still a bundled Meta AI export. Its data helper calls the relative `actions` endpoint; the app has not yet been migrated to Supabase Auth/Data API.
+- No `package.json`, Vite/Capacitor build, or maintainable React source entry point is in place yet.
+- No credentials, database passwords, service-role keys, or secret keys belong in this repository.
 
 ## Working rules
 
-1. Preserve the original `index.html` until a verified backup and replacement are ready.
-2. Make structural work on `refactor/afrodar-app-structure`; do not modify `main` directly.
-3. Do not commit secrets, database passwords, or privileged Supabase keys.
-4. Enable and test Row Level Security (RLS) before exposing application tables.
-5. Do not invent dependencies, backend endpoints, or feature behavior.
+1. Preserve the original `index.html` until a verified replacement is ready.
+2. Continue structural work on `refactor/afrodar-app-structure`; do not modify `main` directly.
+3. Never commit secrets or privileged Supabase credentials.
+4. Keep RLS enabled and test anonymous and cross-user access before exposing data.
+5. Do not invent backend endpoints or feature behavior.
 6. Verify each extracted feature against the original before replacing the export.
 
 ## Planned work
 
-1. Audit the exported app, its runtime assumptions, assets, and API actions.
-2. Complete the UI-to-data inventory and review the data model and access policies.
-3. Provision separate Supabase development and production projects when ready.
-4. Establish migrations, backend API structure, and automated security/regression tests.
-5. Migrate features incrementally while keeping the original export intact.
-6. Prepare mobile packaging and store-release workflow after the app runs reliably outside the export host.
+1. Complete the source/API inventory and establish a separate maintainable frontend build.
+2. Implement Supabase Auth and a secure first vertical slice (login, profile, health check).
+3. Migrate profile, merchant settings, store, and product flows incrementally.
+4. Implement remaining workflows only after their data model and permissions are approved.
+5. Add automated tests and Android packaging after the standalone app is stable.
 
-## Backend documentation
+## Documentation
 
 - [Backend build plan](docs/BACKEND-BUILD-PLAN.md)
 - [Supabase setup and security baseline](docs/SUPABASE-SETUP.md)
 - [Preliminary original actions contract](docs/ACTIONS-API-CONTRACT.md)
+- [Entity model and RLS draft](docs/ENTITY-MODEL-AND-RLS-DRAFT.md)
+- [Supabase database setup](docs/SUPABASE-DATABASE-SETUP.md)
