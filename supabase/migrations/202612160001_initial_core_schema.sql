@@ -13,12 +13,12 @@ create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   new.updated_at := pg_catalog.now();
   return new;
 end;
-$;
+$$;
 revoke all on function public.set_updated_at() from public;
 
 create table if not exists public.profiles (
@@ -129,12 +129,12 @@ create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   new.updated_at := pg_catalog.now();
   return new;
 end;
-$;
+$$;
 revoke all on function public.set_updated_at() from public;
 
 create table if not exists public.blocked_users (
