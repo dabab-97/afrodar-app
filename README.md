@@ -43,3 +43,12 @@ Afrodar App is the main application repository for the Afrodar platform, being d
 - [Preliminary original actions contract](docs/ACTIONS-API-CONTRACT.md)
 - [Entity model and RLS draft](docs/ENTITY-MODEL-AND-RLS-DRAFT.md)
 - [Supabase database setup](docs/SUPABASE-DATABASE-SETUP.md)
+
+## Frontend Supabase connection foundation
+
+- `frontend/src/js/data/supabase-client.js` initializes the browser client from Vite environment variables only.
+- `frontend/src/js/data/supabase-bootstrap.js` exposes the limited `window.AfrodarData` facade and performs a public-catalog connectivity probe when configured.
+- The first data methods read public stores/products through the allowlisted views and read the signed-in user's own profile through existing RLS.
+- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in an ignored local `frontend/.env.local` file. Do not commit the publishable key, and never expose a secret/service-role key.
+- The original Claude bundle still uses its legacy `actions` endpoint; the full screen-by-screen data migration is not complete.
+- GitHub Actions now has a frontend build workflow on this branch. A successful build has not yet been observed for this integration commit.
