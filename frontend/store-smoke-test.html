@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071F45">
+  <title>Afrodar — اختبار إنشاء متجر</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f5f8;color:#14243b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,480px);background:#fff;border:1px solid #e3e8ef;border-radius:20px;padding:24px;box-shadow:0 12px 40px #071f4512}
+    h1{margin:0 0 8px;color:#071F45;font-size:23px}p{line-height:1.7;color:#5c6878;margin:0 0 20px}
+    label{display:block;font-weight:650;margin:14px 0 7px}input{width:100%;padding:13px;border:1px solid #cbd4df;border-radius:11px;font:inherit}
+    button{width:100%;border:0;border-radius:11px;background:#071F45;color:#fff;padding:14px;font:inherit;font-weight:700;margin-top:18px}
+    button:disabled{opacity:.55}#status{margin-top:16px;padding:12px;border-radius:10px;background:#f1f4f8;color:#26364b;white-space:pre-wrap;overflow-wrap:anywhere}
+    a{display:inline-block;margin-top:18px;color:#0a2a5e}
+    small{display:block;margin-top:12px;color:#68778a;line-height:1.6}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>اختبار قاعدة بيانات أفرو دار</h1>
+    <p>اختبار مؤقت لإنشاء متجر تجريبي واحد مرتبط بحسابك. المتجر سيُحفظ كمسودة ولن يظهر للزوار.</p>
+    <form id="store-form">
+      <label for="store-name">اسم المتجر</label>
+      <input id="store-name" value="متجر اختبار أفرو دار" maxlength="100" required>
+      <label for="store-city">المدينة (اختياري)</label>
+      <input id="store-city" maxlength="80" placeholder="اكتب المدينة">
+      <button id="submit" type="submit">إنشاء المتجر التجريبي</button>
+    </form>
+    <div id="status" role="status">جارٍ التحقق من جلسة الدخول…</div>
+    <small>هذا الاختبار لا ينشئ حساباً جديداً ولا يغيّر بيانات تسجيل الدخول. إذا كان لديك متجر بالفعل، سيعرضه بدلاً من إنشاء متجر ثانٍ.</small>
+    <a href="./">العودة إلى أفرو دار</a>
+  </main>
+  <script type="module" src="/src/js/store-smoke-test.js"></script>
+</body>
+</html>
