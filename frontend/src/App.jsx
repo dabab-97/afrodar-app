@@ -122,7 +122,7 @@ export default function App() {
 
   return <main className="app-shell">
     <header className="topbar">
-      <a className="brand" href="#home" aria-label="Afrodar home"><span className="brand-mark">A</span><span>afrodar<span className="brand-dot">.</span></span></a>
+      <a className="brand" href="#home" aria-label="Afrodar home"><span>AFRODAR<span className="brand-dot">.</span></span></a>
       <div className="top-actions">
         <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark')} aria-label={t.theme}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
         <button className="language-btn" onClick={() => setLang(rtl ? 'en' : 'ar')}><Globe2 size={16}/>{t.language}</button>
@@ -147,7 +147,7 @@ export default function App() {
       <div className="visual-panel">
         <div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/>
         <div className="visual-label"><span className="live-dot"/> THE WORLD IN YOUR HANDS</div>
-        <div className="visual-center"><span className="center-a">A</span><span className="center-word">AFRODAR</span><span className="center-caption">CONNECT · DISCOVER · GROW</span></div>
+        <div className="visual-center"><span className="center-word">AFRODAR</span><span className="center-caption">CONNECT · DISCOVER · GROW</span></div>
         <div className="float-card card-community"><span className="float-icon"><Users size={17}/></span><span><b>Chats</b><small>Messages & people</small></span></div>
         <div className="float-card card-market"><span className="float-icon"><ShoppingBag size={17}/></span><span><b>Store</b><small>Shops & products</small></span></div>
         <div className="float-card card-video"><span className="float-icon"><Play size={16}/></span><span><b>Reels</b><small>Short videos</small></span></div>
