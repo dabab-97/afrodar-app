@@ -30,6 +30,79 @@ function safeLimit(value, fallback = 24) {
   return Math.min(50, Math.max(1, Math.floor(number)));
 }
 
+export const afrodarAuth = {
+  isConfigured: isSupabaseConfigured,
+
+  async getSession() {
+    requireClient();
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    return data.session ?? null;
+  },
+
+  async signInWithEmail({ email, password }) {
+    requireClient();
+    if (!email || !password) throw new Error('Email and password are required.');
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async signUpWithEmail({ email, password, displayName, countryCode }) {
+    requireClient();
+    if (!email || !password) throw new Error('Email and password are required.');
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          display_name: displayName?.trim() || null,
+          country_code: countryCode || null,
+        },
+      },
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async requestPhoneOtp({ phone }) {
+    requireClient();
+    if (!phone) throw new Error('A phone number is required.');
+    const { data, error } = await supabase.auth.signInWithOtp({
+      phone: phone.trim(),
+      options: { shouldCreateUser: true },
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async verifyPhoneOtp({ phone, token }) {
+    requireClient();
+    if (!phone || !token) throw new Error('Phone number and verification code are required.');
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: phone.trim(),
+      token: token.trim(),
+      type: 'sms',
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async signOut() {
+    requireClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  },
+
+  onAuthStateChange(callback) {
+    requireClient();
+    return supabase.auth.onAuthStateChange(callback);
+  },
+};
+
 export const afrodarData = {
   isConfigured: isSupabaseConfigured,
 
