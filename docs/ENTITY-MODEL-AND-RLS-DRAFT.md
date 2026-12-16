@@ -54,6 +54,15 @@ This is a conceptual target, not SQL. It separates authentication identity from 
 - Small and large merchants have different permissions/capabilities and different dashboards. The app should show the appropriate dashboard and controls for the current level; the backend must also enforce the level-based permissions (hiding a button is not security).
 - The exact permission matrix and any approval/payment requirements for changing level remain to be specified. Do not assume a paid upgrade or auto-approve a request until that workflow is decided.
 
+
+## Confirmed authentication identifiers — 2026-12-16
+
+- Users may sign in using either their phone number or their email address.
+- Phone number is the primary/preferred identifier in the product experience; email is also supported as an alternative login method.
+- Treat phone and email as separate verified authentication identifiers. Do not treat an unverified phone/email value in a profile row as proof of identity or allow duplicate verified identifiers across accounts.
+- The supported phone countries and SMS/OTP delivery provider remain to be selected. Do not hard-code a country or assume a provider.
+- Authentication must use Supabase Auth; profile ownership continues to derive from `auth.uid()`, not from a client-supplied phone or email.
+
 ## 3. Initial ownership and access matrix
 
 | Data | Anonymous | Authenticated owner | Other user | Merchant staff/admin |
@@ -84,12 +93,11 @@ All exposed tables must have RLS enabled. Start from deny-by-default and add ope
 
 ## 5. Questions that block a safe first SQL migration
 
-1. Is one login allowed to own multiple business/store profiles, or exactly one?
-2. Is the account phone number the unique login identity, and which countries/SMS provider must be supported?
-3. Are support requests allowed before login?
-4. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
-5. Who can review subscription requests and identity verification, and what exact data may those roles see?
-6. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
+1. Which countries must phone login support, and which SMS/OTP delivery provider will be used?
+2. Are support requests allowed before login?
+3. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
+4. Who can review subscription requests and identity verification, and what exact data may those roles see?
+5. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
 
 ## 6. Safe next implementation milestone
 
