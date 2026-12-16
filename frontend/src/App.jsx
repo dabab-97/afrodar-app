@@ -10,9 +10,11 @@ const copy = {
     identifier: 'البريد الإلكتروني أو رقم الهاتف', send: 'إرسال رمز التحقق', otp: 'رمز التحقق',
     verify: 'تأكيد الدخول', resend: 'إرسال الرمز مرة تانية', change: 'تغيير البيانات',
     email: 'البريد الإلكتروني', phone: 'رقم الهاتف', secure: 'حسابك وبياناتك محمية',
-    feature1: 'مجتمعك', feature1d: 'أصدقاء ومحتوى يلهمك',
-    feature2: 'سوقك', feature2d: 'متاجر ومنتجات من حولك',
-    feature3: 'مساحتك', feature3d: 'حساب شخصي وتجاري بمرونة',
+    feature1: 'الدردشات', feature1d: 'تواصل ومحادثاتك',
+    feature2: 'المتجر', feature2d: 'اكتشف المنتجات والمتاجر',
+    feature3: 'الريلز', feature3d: 'فيديوهات ومحتوى قصير',
+    feature4: 'الفواتير', feature4d: 'تابع معاملاتك وفواتيرك',
+    feature5: 'الضبط', feature5d: 'إعدادات الحساب والخصوصية',
     footer: 'منصة واحدة. فرص بلا حدود.', setup: 'الربط بقاعدة البيانات لم يكتمل بعد.',
     setupHint: 'أضف بيانات Supabase في ملف .env لتفعيل تسجيل الدخول.',
     phoneSetup: 'تسجيل الهاتف يحتاج تفعيل مزود SMS في إعدادات Supabase.',
@@ -28,9 +30,11 @@ const copy = {
     identifier: 'Email address or phone number', send: 'Send verification code', otp: 'Verification code',
     verify: 'Verify and sign in', resend: 'Send code again', change: 'Change details',
     email: 'Email address', phone: 'Phone number', secure: 'Your account and data stay protected',
-    feature1: 'Your community', feature1d: 'Friends and inspiring content',
-    feature2: 'Your marketplace', feature2d: 'Stores and products to explore',
-    feature3: 'Your space', feature3d: 'Flexible personal and business profiles',
+    feature1: 'Chats', feature1d: 'Your conversations in one place',
+    feature2: 'Store', feature2d: 'Explore products and shops',
+    feature3: 'Reels', feature3d: 'Short videos and discovery',
+    feature4: 'Invoices', feature4d: 'Keep track of your transactions',
+    feature5: 'Settings', feature5d: 'Account, privacy and preferences',
     footer: 'One platform. Limitless possibilities.', setup: 'Database connection is not configured yet.',
     setupHint: 'Add your Supabase values to .env to enable sign-in.',
     phoneSetup: 'Phone sign-in requires an SMS provider enabled in Supabase.',
@@ -133,7 +137,9 @@ export default function App() {
         <div className="feature-stack">
           <div className="feature"><span className="feature-icon"><Users size={19}/></span><span><b>{t.feature1}</b><small>{t.feature1d}</small></span></div>
           <div className="feature"><span className="feature-icon"><ShoppingBag size={19}/></span><span><b>{t.feature2}</b><small>{t.feature2d}</small></span></div>
-          <div className="feature"><span className="feature-icon"><Store size={19}/></span><span><b>{t.feature3}</b><small>{t.feature3d}</small></span></div>
+          <div className="feature"><span className="feature-icon"><Play size={19}/></span><span><b>{t.feature3}</b><small>{t.feature3d}</small></span></div>
+          <div className="feature"><span className="feature-icon"><ShoppingBag size={19}/></span><span><b>{t.feature4}</b><small>{t.feature4d}</small></span></div>
+          <div className="feature"><span className="feature-icon"><ShieldCheck size={19}/></span><span><b>{t.feature5}</b><small>{t.feature5d}</small></span></div>
         </div>
         <div className="hero-foot"><span className="foot-spark"><Sparkles size={15}/></span>{t.footer}</div>
       </div>
@@ -142,9 +148,9 @@ export default function App() {
         <div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/>
         <div className="visual-label"><span className="live-dot"/> THE WORLD IN YOUR HANDS</div>
         <div className="visual-center"><span className="center-a">A</span><span className="center-word">AFRODAR</span><span className="center-caption">CONNECT · DISCOVER · GROW</span></div>
-        <div className="float-card card-community"><span className="float-icon"><Users size={17}/></span><span><b>Community</b><small>People & stories</small></span></div>
-        <div className="float-card card-market"><span className="float-icon"><ShoppingBag size={17}/></span><span><b>Marketplace</b><small>Shops & products</small></span></div>
-        <div className="float-card card-video"><span className="float-icon"><Play size={16}/></span><span><b>Discover</b><small>Video & moments</small></span></div>
+        <div className="float-card card-community"><span className="float-icon"><Users size={17}/></span><span><b>Chats</b><small>Messages & people</small></span></div>
+        <div className="float-card card-market"><span className="float-icon"><ShoppingBag size={17}/></span><span><b>Store</b><small>Shops & products</small></span></div>
+        <div className="float-card card-video"><span className="float-icon"><Play size={16}/></span><span><b>Reels</b><small>Short videos</small></span></div>
         <div className="visual-bottom"><span>01 / 03</span><span className="visual-progress"><i/></span><span>BUILT FOR EVERYONE</span></div>
       </div>
     </section>
