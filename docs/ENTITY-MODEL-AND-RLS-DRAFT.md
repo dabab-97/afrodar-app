@@ -36,7 +36,7 @@ This is a conceptual target, not SQL. It separates authentication identity from 
 6. **merchant_disputes** — private case records linked to a real order once the order model exists. Until then, order number is only an unverified external reference.
 7. **blocked_users** — private block relationships keyed by owner user ID and blocked user ID. Keep a separate free-text contact block only if legacy compatibility requires it.
 8. **subscription_requests** — requester user ID, selected business/merchant type, plan, and review state. Payment must not be inferred from a selected plan.
-9. **support_requests** — requester user ID when authenticated, message, status, timestamps, and staff assignment; decide whether anonymous support is required.
+9. **support_requests** — required requester user ID (`auth.uid()`), message, status, timestamps, and staff assignment. Support and complaints require authentication; anonymous intake is not allowed.
 10. **registration_profiles** — retain as a temporary onboarding/application record only if the onboarding workflow needs a separate lifecycle. Otherwise migrate its non-verification fields into `profiles` / `business_profiles`. Identity/selfie verification requires a separately approved provider, retention policy, and private storage design.
 
 ### Explicitly not modeled yet
@@ -75,7 +75,7 @@ This is a conceptual target, not SQL. It separates authentication identity from 
 | `merchant_disputes` | No | Read/create own case; limited updates | No | Assigned case access only |
 | `blocked_users` | No | Manage own block list | No | No |
 | `subscription_requests` | No | Create/read own request | No | Explicit subscription-review role |
-| `support_requests` | Only if anonymous support is approved | Create/read own tickets | No | Explicit support role |
+| `support_requests` | No | Create/read own tickets | No | Explicit support role, limited to assigned/authorized cases |
 | `registration_profiles` | No | Read/update own onboarding record | No | Narrow, audited verification role only |
 
 All exposed tables must have RLS enabled. Start from deny-by-default and add operation-specific policies. Never accept an owner ID from request JSON as proof of ownership; use `auth.uid()` in database policies and verified server identity.
@@ -94,10 +94,17 @@ All exposed tables must have RLS enabled. Start from deny-by-default and add ope
 ## 5. Questions that block a safe first SQL migration
 
 1. Which countries must phone login support, and which SMS/OTP delivery provider will be used?
-2. Are support requests allowed before login?
 3. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
 4. Who can review subscription requests and identity verification, and what exact data may those roles see?
 5. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
+
+## Confirmed support and complaints access — 2026-12-16
+
+- A user must be signed in to submit a support request or complaint. Anonymous/visitor submissions are not allowed.
+- Every ticket must be associated with the authenticated requester using `auth.uid()`; never trust a requester ID supplied by the client.
+- A user may create tickets and read only their own tickets. Other users must not be able to read or modify them.
+- Support staff access must be granted through a separate, explicit role/assignment policy; do not grant broad staff access to ordinary users.
+- Apply RLS with deny-by-default and test that anonymous users cannot create or read tickets and that cross-user ticket access is denied.
 
 ## 6. Safe next implementation milestone
 
