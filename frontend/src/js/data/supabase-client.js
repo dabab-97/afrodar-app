@@ -68,12 +68,12 @@ export const afrodarAuth = {
     return data;
   },
 
-  async requestPhoneOtp({ phone }) {
+  async requestPhoneOtp({ phone, shouldCreateUser = false }) {
     requireClient();
     if (!phone) throw new Error('A phone number is required.');
     const { data, error } = await supabase.auth.signInWithOtp({
       phone: phone.trim(),
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser },
     });
     if (error) throw error;
     return data;
