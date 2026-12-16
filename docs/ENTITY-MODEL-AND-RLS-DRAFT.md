@@ -146,3 +146,12 @@ After the remaining questions above are answered:
 - Represent currencies with ISO 4217 currency codes in stored data and APIs; do not rely on a symbol alone because symbols can be ambiguous.
 - Keep the selected country and its currency mapping configurable so new countries/currencies can be added without changing the account identity model.
 - This decision sets the default currency context only. Automatic foreign-exchange conversion for products listed in other countries has not been approved; keep cross-country conversion/display behavior open until specified.
+
+
+## Confirmed dual-currency marketplace display — 2026-12-16
+
+- On marketplace product cards/details, display **both** the equivalent price in the viewer's selected-country currency and the equivalent price in **USD** at the same time.
+- The seller's canonical listing price remains stored in the store's original currency (ISO 4217 code). Display conversion must never overwrite or mutate that original price.
+- Convert displayed values using a replaceable exchange-rate provider. Retain the rate, provider/source, and timestamp (`updated_at`) used for each conversion so the displayed equivalence is traceable.
+- Show when the exchange rate was last updated. If offline, the app may use its last cached rate but must clearly label the rate as cached/stale rather than current.
+- This decision approves dual-currency display only. Currency conversion and settlement behavior in cart, checkout, invoices, and actual payments remains a separate decision and must not be inferred from the display feature.
