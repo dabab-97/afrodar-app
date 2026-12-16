@@ -58,6 +58,7 @@ export const afrodarAuth = {
       email: email.trim(),
       password,
       options: {
+        emailRedirectTo: new URL(import.meta.env.BASE_URL || '/', window.location.origin).toString(),
         data: {
           display_name: displayName?.trim() || null,
           country_code: countryCode || null,
