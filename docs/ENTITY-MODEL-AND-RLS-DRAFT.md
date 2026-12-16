@@ -28,7 +28,7 @@ The client currently lists several collections without a user filter. This must 
 
 This is a conceptual target, not SQL. It separates authentication identity from public profile data and merchant ownership.
 
-1. **profiles** — one row per `auth.users.id`; display name, phone, country, preferred language, account state. The exact phone-verification lifecycle is still undecided.
+1. **profiles** — one row per `auth.users.id`; display name, phone, country, preferred language, account state. Arabic (`ar`) is the default application language; English (`en`) is available from the login screen and throughout the app. Persist the user's selected language preference so it remains consistent across sessions and devices.
 2. **personal_profiles** — optional one-to-one personal details; birthdate should be optional and collected only if a real product need is confirmed.
 3. **business_profiles** — exactly one business/store row per authenticated user (`user_id UNIQUE`); business contact and visibility preferences live here. The same row carries a `merchant_level` value of `small` or `large`. A user may upgrade or downgrade this level without creating another store, changing the store ID, or losing products and history.
 4. **merchant_settings** — settings owned by a user or business account; decide which preferences are account-wide versus device-local.
@@ -54,6 +54,13 @@ This is a conceptual target, not SQL. It separates authentication identity from 
 - Small and large merchants have different permissions/capabilities and different dashboards. The app should show the appropriate dashboard and controls for the current level; the backend must also enforce the level-based permissions (hiding a button is not security).
 - The exact permission matrix and any approval/payment requirements for changing level remain to be specified. Do not assume a paid upgrade or auto-approve a request until that workflow is decided.
 
+
+## Confirmed application language decision — 2026-12-16
+
+- Arabic is the default language when the app first opens, including the login screen.
+- English is available as an immediate language switch on the login screen and remains switchable throughout all app pages.
+- Persist the user's chosen language preference and apply it consistently across the app after login and on later visits.
+- Keep language selection independent from phone country, account type, and merchant level; do not infer language from country or phone prefix.
 
 ## Confirmed authentication identifiers — 2026-12-16
 
