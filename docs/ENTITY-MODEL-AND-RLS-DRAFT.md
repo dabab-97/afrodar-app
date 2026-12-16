@@ -75,7 +75,7 @@ All exposed tables must have RLS enabled. Start from deny-by-default and add ope
 
 - Establish Supabase Auth and a real authenticated session before creating personal/business records.
 - Add server-derived `user_id` ownership and a stable `business_id` to merchant-owned records.
-- Replace unfiltered collection listing with owner-scoped queries; public product discovery must use a deliberately limited published-products policy/view.
+- Replace unfiltered collection listing with owner-scoped queries. Anonymous visitors may browse published products and public store fields only; expose a deliberately limited public view/policy that excludes phone numbers, private profile data, account settings, orders, disputes, and other private records. Interactions such as following, messaging, purchasing, and listing products require authentication.
 - Change block records from display-name-only to a stable target user ID.
 - Add idempotency records/constraints scoped to the authenticated actor; the current client keys alone are not a security or uniqueness guarantee.
 - Define validation, pagination, sorting, rate limits, and error semantics in the new API contract.
@@ -94,12 +94,12 @@ All exposed tables must have RLS enabled. Start from deny-by-default and add ope
 
 ## 6. Safe next implementation milestone
 
-After the questions above are answered:
+After the remaining questions above are answered:
 1. Approve the entity relationships and ownership rules.
-2. Convert this matrix into executable RLS policies and negative security tests.
+2. Convert this matrix into executable RLS policies and negative security tests, including anonymous access tests proving only published public store/product fields are readable.
 3. Create the first versioned SQL migration on this development branch.
 4. Configure Auth and implement one vertical slice: signup/login → profile create/read/update → prove cross-user access is denied.
-5. Only then connect marketplace CRUD and media storage.
+5. Implement public marketplace browsing with a strict field allowlist, then authenticated marketplace interactions and media storage.
 
 ## 7. Preservation and credential notes
 
