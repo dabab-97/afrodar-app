@@ -1,0 +1,100 @@
+# Afrodar App — Entity Model and RLS Review Draft
+
+Status: review draft only — **not an approved database schema**  
+Prepared: 2026-12-16  
+Source: static inspection of `index.html` on `refactor/afrodar-app-structure`  
+Original export SHA: `e5f9dc79ec4ac293ebd135ea516f9e6a5797c16c`
+
+## 1. What the current client actually persists
+
+The export calls the host `actions` endpoint for ten collection names. The fields below are observed client payloads, not confirmed production data types or constraints.
+
+| Existing collection | Observed payload fields | Important gap |
+| --- | --- | --- |
+| `registration_profile` | `name`, `phone`, `country`, `merchant`, `plan`, `idVerified`, `selfieVerified` | No Auth user ID; verification flags do not prove identity verification. |
+| `personal_account` | `name`, `phone`, `email`, `birthdate`, `country` | No Auth user ID; sensitive birthdate/contact data. |
+| `business_account` | `name`, `phone`, `email`, `country`, `description`, `hidePhone`, `whoSees`, `hideLastSeen`, `whoCanMessage`, `whoCanSeeProducts` | No owner or merchant ID. |
+| `merchant_settings` | `name`, `country`, `city`, `language`, `notifications`, `notifOrders`, `notifChats`, `notifOffers`, `hidePhone`, `whoSees`, `hideLastSeen`, `whoCanMessage`, `whoCanSeeProducts`, `paymentMethod`, `darkMode`, `fontSize` | No owner ID; account-vs-device settings are not distinguished. |
+| `merchant_type` | `merchant` (`small` or `large`) | No owner ID or relationship to a business profile. |
+| `merchant_products` | `merchant`, `merchantName`, `name`, `price`, `description`, `quantity`, `condition`, `country`, `city`, `minOrder`, `category`, `wholesale`, `retail`, `imageCount`, `hasVideo` | No owner/business ID, currency, media paths, publication status, or moderation state. |
+| `merchant_disputes` | `orderNumber`, `type`, `description`, `status`, optional `delayDays` or `damageStatus` | No order ID, claimant ID, merchant ID, or evidence attachments. |
+| `blocked_contacts` | `name` | Name-only blocking is ambiguous; no blocked user ID or owner ID. |
+| `subscription_requests` | `merchant`, `plan`, `name`, `phone`, `country` | No requester ID, merchant ID, payment state, or review actor. |
+| `support_requests` | `name`, `message` | No requester ID, ticket state, assignment, or response history. |
+
+The client currently lists several collections without a user filter. This must not be copied into the Supabase implementation: authenticated ownership and server/database policies must scope private records.
+
+## 2. Proposed domain model for review
+
+This is a conceptual target, not SQL. It separates authentication identity from public profile data and merchant ownership.
+
+1. **profiles** — one row per `auth.users.id`; display name, phone, country, preferred language, account state. The exact phone-verification lifecycle is still undecided.
+2. **personal_profiles** — optional one-to-one personal details; birthdate should be optional and collected only if a real product need is confirmed.
+3. **business_profiles** — one-to-one or one-to-many business identities owned by a profile; business contact and visibility preferences.
+4. **merchant_settings** — settings owned by a user or business account; decide which preferences are account-wide versus device-local.
+5. **merchant_products** — products owned by a business profile, not by the client-supplied merchant label. Add explicit currency and publication/moderation state before public listing.
+6. **merchant_disputes** — private case records linked to a real order once the order model exists. Until then, order number is only an unverified external reference.
+7. **blocked_users** — private block relationships keyed by owner user ID and blocked user ID. Keep a separate free-text contact block only if legacy compatibility requires it.
+8. **subscription_requests** — requester user ID, selected business/merchant type, plan, and review state. Payment must not be inferred from a selected plan.
+9. **support_requests** — requester user ID when authenticated, message, status, timestamps, and staff assignment; decide whether anonymous support is required.
+10. **registration_profiles** — retain as a temporary onboarding/application record only if the onboarding workflow needs a separate lifecycle. Otherwise migrate its non-verification fields into `profiles` / `business_profiles`. Identity/selfie verification requires a separately approved provider, retention policy, and private storage design.
+
+### Explicitly not modeled yet
+
+- Orders, invoices, payments, chat messages, reels/feed posts, follows/friendships, notifications, and calls.
+- The inspected client shows UI or sample content for some of these, but no authoritative persistent record contract.
+- Do not create placeholder production tables for these features until their workflows and ownership rules are specified.
+
+## 3. Initial ownership and access matrix
+
+| Data | Anonymous | Authenticated owner | Other user | Merchant staff/admin |
+| --- | --- | --- | --- | --- |
+| `profiles` | No private read | Read/update own row | Only explicitly public fields through a safe public view | No blanket access |
+| `personal_profiles` | No | Read/update own row | No | No by default |
+| `business_profiles` | Public fields only, if published | Manage owned business | Public fields only, subject to visibility | Explicit support/moderation role only |
+| `merchant_settings` | No | Manage own settings | No | No |
+| `merchant_products` | Published products only, if marketplace is public | Manage products for owned business | Published fields only | Explicit moderation role |
+| `merchant_disputes` | No | Read/create own case; limited updates | No | Assigned case access only |
+| `blocked_users` | No | Manage own block list | No | No |
+| `subscription_requests` | No | Create/read own request | No | Explicit subscription-review role |
+| `support_requests` | Only if anonymous support is approved | Create/read own tickets | No | Explicit support role |
+| `registration_profiles` | No | Read/update own onboarding record | No | Narrow, audited verification role only |
+
+All exposed tables must have RLS enabled. Start from deny-by-default and add operation-specific policies. Never accept an owner ID from request JSON as proof of ownership; use `auth.uid()` in database policies and verified server identity.
+
+## 4. Required client/API changes before secure persistence
+
+- Establish Supabase Auth and a real authenticated session before creating personal/business records.
+- Add server-derived `user_id` ownership and a stable `business_id` to merchant-owned records.
+- Replace unfiltered collection listing with owner-scoped queries; public product discovery must use a deliberately limited published-products policy/view.
+- Change block records from display-name-only to a stable target user ID.
+- Add idempotency records/constraints scoped to the authenticated actor; the current client keys alone are not a security or uniqueness guarantee.
+- Define validation, pagination, sorting, rate limits, and error semantics in the new API contract.
+- Store product media in private or deliberately public buckets with explicit object ownership policies. Do not treat `imageCount` / `hasVideo` as media storage.
+- Do not collect or store identity documents/selfies until provider, purpose, reviewer access, retention, deletion, and legal requirements are approved.
+
+## 5. Questions that block a safe first SQL migration
+
+1. Is one login allowed to own multiple business/store profiles, or exactly one?
+2. Can visitors browse published products without logging in?
+3. Is the account phone number the unique login identity, and which countries/SMS provider must be supported?
+4. Are support requests allowed before login?
+5. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
+6. Who can review subscription requests and identity verification, and what exact data may those roles see?
+7. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
+
+## 6. Safe next implementation milestone
+
+After the questions above are answered:
+1. Approve the entity relationships and ownership rules.
+2. Convert this matrix into executable RLS policies and negative security tests.
+3. Create the first versioned SQL migration on this development branch.
+4. Configure Auth and implement one vertical slice: signup/login → profile create/read/update → prove cross-user access is denied.
+5. Only then connect marketplace CRUD and media storage.
+
+## 7. Preservation and credential notes
+
+- Keep the root `index.html` unchanged until a separately verified replacement is ready.
+- Keep Supabase URL and publishable key in local environment configuration; do not commit actual values.
+- Never put a Supabase secret/service-role key or database password in browser/mobile code, GitHub, screenshots, or chat.
+- This draft does not create tables, policies, buckets, or live Supabase data.
