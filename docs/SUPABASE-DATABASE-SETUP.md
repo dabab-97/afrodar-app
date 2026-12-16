@@ -5,13 +5,15 @@ Project ref: `mmdtvoygjlrvofzcxoqz`
 Region: `eu-north-1`  
 Last verified: 2026-12-16
 
-## Applied migrations
+## Applied schema and data changes
 
-1. `202612160001_initial_core_schema.sql` — initial ten-table core schema and RLS baseline.
-2. `202612160002_public_marketplace_rls_hardening.sql` — consolidated owner/public policies and recreated public catalogue views with `security_invoker=true`.
-3. `202612160003_seed_initial_arab_country_currency_map.sql` — seeded 21 Arab League country/currency mappings.
+The live development database now has the ten-table core schema, hardened public catalogue access, and 21 initial Arab League country/currency mappings. The GitHub replay bundle is:
 
-These migrations were applied to the live development project through the Supabase MCP connection. GitHub commits alone are not what applied them; the live migration history and table catalog were checked afterward.
+1. `supabase/migrations/202612160001_initial_core_schema.sql` — initial ten-table core schema and RLS baseline.
+2. `supabase/migrations/202612160002_public_marketplace_rls_hardening.sql` — consolidated owner/public policies and invoker-security catalogue views.
+3. `supabase/migrations/202612160003_seed_initial_arab_country_currency_map.sql` — initial 21 country/currency mappings.
+
+These SQL changes were applied to the live development project through Supabase MCP and verified against the live database. The hosted migration history currently contains six MCP-generated migration entries (the initial schema, four incremental RLS/view fixes, and the currency seed). Those hosted version identifiers do not yet map one-to-one to the three consolidated GitHub replay files. **Do not run `supabase db push` or another CLI migration deployment until the hosted migration history and repository filenames are reconciled.** The current GitHub files describe the intended clean replay state; the live database remains verified independently.
 
 ## Live tables
 
@@ -26,7 +28,7 @@ These migrations were applied to the live development project through the Supaba
 - `country_currency_map` — configurable country-to-currency reference.
 - `fx_rates` — backend-only indicative display-rate cache.
 
-All ten tables have RLS enabled.
+All ten tables have RLS enabled. Current row counts are zero except `country_currency_map`, which has 21 seeded mappings.
 
 ## Public browsing and security verification
 
