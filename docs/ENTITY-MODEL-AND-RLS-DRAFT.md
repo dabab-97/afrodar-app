@@ -85,12 +85,11 @@ All exposed tables must have RLS enabled. Start from deny-by-default and add ope
 ## 5. Questions that block a safe first SQL migration
 
 1. Is one login allowed to own multiple business/store profiles, or exactly one?
-2. Can visitors browse published products without logging in?
-3. Is the account phone number the unique login identity, and which countries/SMS provider must be supported?
-4. Are support requests allowed before login?
-5. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
-6. Who can review subscription requests and identity verification, and what exact data may those roles see?
-7. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
+2. Is the account phone number the unique login identity, and which countries/SMS provider must be supported?
+3. Are support requests allowed before login?
+4. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
+5. Who can review subscription requests and identity verification, and what exact data may those roles see?
+6. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
 
 ## 6. Safe next implementation milestone
 
