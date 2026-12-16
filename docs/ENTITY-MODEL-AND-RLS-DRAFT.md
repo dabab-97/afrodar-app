@@ -113,7 +113,7 @@ All exposed tables must have RLS enabled. Start from deny-by-default and add ope
 1. Which SMS/OTP delivery provider will be used, and does it cover all initially supported Arab countries?
 2. Is the existing `registration_profile` a separate application workflow, or should its fields be merged into the main profile?
 3. Who can review subscription requests and identity verification, and what exact data may those roles see?
-4. Which currency is stored with product prices? The current UI displays a currency label but the product payload does not store a currency code.
+4. For cross-country browsing, should Afrodar convert product prices into the viewer's selected-country currency using live exchange rates, or show each product in its original listing currency? This remains undecided; do not perform currency conversion until approved.
 
 ## Confirmed support and complaints access — 2026-12-16
 
@@ -138,3 +138,11 @@ After the remaining questions above are answered:
 - Keep Supabase URL and publishable key in local environment configuration; do not commit actual values.
 - Never put a Supabase secret/service-role key or database password in browser/mobile code, GitHub, screenshots, or chat.
 - This draft does not create tables, policies, buckets, or live Supabase data.
+
+
+## Confirmed currency decision — 2026-12-16
+
+- Use the currency associated with the country the user has selected in Afrodar as the default marketplace currency context; do not infer it from GPS/device location.
+- Represent currencies with ISO 4217 currency codes in stored data and APIs; do not rely on a symbol alone because symbols can be ambiguous.
+- Keep the selected country and its currency mapping configurable so new countries/currencies can be added without changing the account identity model.
+- This decision sets the default currency context only. Automatic foreign-exchange conversion for products listed in other countries has not been approved; keep cross-country conversion/display behavior open until specified.
