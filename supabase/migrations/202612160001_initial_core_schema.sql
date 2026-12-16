@@ -261,6 +261,13 @@ create policy business_profiles_owner_all on public.business_profiles
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
+-- Public visitors may read only explicitly allowlisted columns for published stores.
+grant select (id, store_name, description, country_code, city, merchant_level,
+  created_at, publication_status) on public.business_profiles to anon, authenticated;
+create policy business_profiles_public_published on public.business_profiles
+  for select to anon, authenticated
+  using (publication_status = 'published');
+
 grant select, insert, update, delete on public.merchant_settings to authenticated;
 create policy merchant_settings_owner_all on public.merchant_settings
   for all to authenticated
@@ -288,6 +295,23 @@ create policy merchant_products_owner_all on public.merchant_products
       select 1 from public.business_profiles b
       where b.id = merchant_products.business_id
         and b.user_id = (select auth.uid())
+    )
+  );
+
+-- Public visitors can read only published, approved products and allowlisted columns.
+grant select (id, business_id, name, description, price, currency_code,
+  product_condition, country_code, city, category, created_at,
+  publication_status, moderation_status)
+  on public.merchant_products to anon, authenticated;
+create policy merchant_products_public_approved on public.merchant_products
+  for select to anon, authenticated
+  using (
+    publication_status = 'published'
+    and moderation_status = 'approved'
+    and exists (
+      select 1 from public.business_profiles b
+      where b.id = merchant_products.business_id
+        and b.publication_status = 'published'
     )
   );
 
@@ -326,7 +350,7 @@ grant all on public.fx_rates to service_role;
 -- Explicit public allowlist views. They intentionally omit contact phone,
 -- owner user IDs, private settings and all non-public account data.
 create or replace view public.public_store_directory
-with (security_barrier = true, security_invoker = false) as
+with (security_barrier = true, security_invoker = true) as
 select
   b.id as store_id,
   b.store_name,
@@ -339,7 +363,7 @@ from public.business_profiles b
 where b.publication_status = 'published';
 
 create or replace view public.public_marketplace_products
-with (security_barrier = true, security_invoker = false) as
+with (security_barrier = true, security_invoker = true) as
 select
   p.id as product_id,
   p.business_id as store_id,
