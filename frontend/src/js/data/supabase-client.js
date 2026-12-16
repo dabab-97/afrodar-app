@@ -121,6 +121,21 @@ export const afrodarData = {
     return data ?? [];
   },
 
+  async getMyStore() {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('سجّل الدخول أولاً لعرض متجرك.');
+
+    const { data, error } = await supabase
+      .from('business_profiles')
+      .select('id,store_name,description,country_code,city,merchant_level,publication_status,created_at')
+      .eq('user_id', userData.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
   async listPublicProducts({ limit = 24, countryCode, category } = {}) {
     requireClient();
     let query = supabase
