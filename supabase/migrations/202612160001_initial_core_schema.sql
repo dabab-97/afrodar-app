@@ -8,6 +8,19 @@
 
 begin;
 
+-- Keep updated_at reliable for every update.
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  new.updated_at := pg_catalog.now();
+  return new;
+end;
+$;
+revoke all on function public.set_updated_at() from public;
+
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default '',
