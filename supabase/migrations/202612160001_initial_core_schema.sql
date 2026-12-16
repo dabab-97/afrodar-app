@@ -261,12 +261,6 @@ create policy business_profiles_owner_all on public.business_profiles
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
--- Public visitors may read only explicitly allowlisted columns for published stores.
-grant select (id, store_name, description, country_code, city, merchant_level,
-  created_at, publication_status) on public.business_profiles to anon, authenticated;
-create policy business_profiles_public_published on public.business_profiles
-  for select to anon, authenticated
-  using (publication_status = 'published');
 
 grant select, insert, update, delete on public.merchant_settings to authenticated;
 create policy merchant_settings_owner_all on public.merchant_settings
@@ -298,22 +292,6 @@ create policy merchant_products_owner_all on public.merchant_products
     )
   );
 
--- Public visitors can read only published, approved products and allowlisted columns.
-grant select (id, business_id, name, description, price, currency_code,
-  product_condition, country_code, city, category, created_at,
-  publication_status, moderation_status)
-  on public.merchant_products to anon, authenticated;
-create policy merchant_products_public_approved on public.merchant_products
-  for select to anon, authenticated
-  using (
-    publication_status = 'published'
-    and moderation_status = 'approved'
-    and exists (
-      select 1 from public.business_profiles b
-      where b.id = merchant_products.business_id
-        and b.publication_status = 'published'
-    )
-  );
 
 grant select, insert, delete on public.blocked_users to authenticated;
 create policy blocked_users_owner_all on public.blocked_users
@@ -347,10 +325,12 @@ create policy country_currency_map_public_read on public.country_currency_map
 -- FX cache has RLS but no client grants/policies: service role/backend only.
 grant all on public.fx_rates to service_role;
 
--- Explicit public allowlist views. They intentionally omit contact phone,
--- owner user IDs, private settings and all non-public account data.
+-- Explicit public allowlist views. These deliberately run with the view owner's
+-- privileges because the underlying tables are owner-private. Their SELECT lists
+-- and publication predicates are the complete public-data boundary: they omit
+-- contact phone, owner IDs, settings, stock and wholesale/retail prices.
 create or replace view public.public_store_directory
-with (security_barrier = true, security_invoker = true) as
+with (security_barrier = true, security_invoker = false) as
 select
   b.id as store_id,
   b.store_name,
@@ -363,7 +343,7 @@ from public.business_profiles b
 where b.publication_status = 'published';
 
 create or replace view public.public_marketplace_products
-with (security_barrier = true, security_invoker = true) as
+with (security_barrier = true, security_invoker = false) as
 select
   p.id as product_id,
   p.business_id as store_id,
