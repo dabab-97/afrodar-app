@@ -25,12 +25,18 @@ create table if not exists public.profiles (
   )
 );
 
+create trigger profiles_set_updated_at before update on public.profiles
+  for each row execute function public.set_updated_at();
+
 create table if not exists public.personal_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   birthdate date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create trigger personal_profiles_set_updated_at before update on public.personal_profiles
+  for each row execute function public.set_updated_at();
 
 create table if not exists public.business_profiles (
   id uuid primary key default gen_random_uuid(),
@@ -56,6 +62,9 @@ create table if not exists public.business_profiles (
   )
 );
 
+create trigger business_profiles_set_updated_at before update on public.business_profiles
+  for each row execute function public.set_updated_at();
+
 create table if not exists public.merchant_settings (
   user_id uuid primary key references auth.users(id) on delete cascade,
   notifications_enabled boolean not null default true,
@@ -67,6 +76,9 @@ create table if not exists public.merchant_settings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create trigger merchant_settings_set_updated_at before update on public.merchant_settings
+  for each row execute function public.set_updated_at();
 
 create table if not exists public.merchant_products (
   id uuid primary key default gen_random_uuid(),
@@ -91,10 +103,26 @@ create table if not exists public.merchant_products (
   updated_at timestamptz not null default now()
 );
 
+create trigger merchant_products_set_updated_at before update on public.merchant_products
+  for each row execute function public.set_updated_at();
+
 create index if not exists merchant_products_business_created_idx
   on public.merchant_products (business_id, created_at desc);
 create index if not exists merchant_products_publication_idx
   on public.merchant_products (publication_status, moderation_status);
+
+-- Keep updated_at reliable for every update.
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  new.updated_at := pg_catalog.now();
+  return new;
+end;
+$;
+revoke all on function public.set_updated_at() from public;
 
 create table if not exists public.blocked_users (
   owner_user_id uuid not null references auth.users(id) on delete cascade,
@@ -116,6 +144,9 @@ create table if not exists public.subscription_requests (
   updated_at timestamptz not null default now()
 );
 
+create trigger subscription_requests_set_updated_at before update on public.subscription_requests
+  for each row execute function public.set_updated_at();
+
 create index if not exists subscription_requests_requester_idx
   on public.subscription_requests (requester_user_id, created_at desc);
 
@@ -130,6 +161,9 @@ create table if not exists public.support_requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create trigger support_requests_set_updated_at before update on public.support_requests
+  for each row execute function public.set_updated_at();
 
 create index if not exists support_requests_requester_idx
   on public.support_requests (requester_user_id, created_at desc);
@@ -214,7 +248,13 @@ create policy merchant_settings_owner_all on public.merchant_settings
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
-grant select, insert, update, delete on public.merchant_products to authenticated;
+grant select, delete on public.merchant_products to authenticated;
+grant insert (business_id, name, description, price, currency_code, quantity,
+  product_condition, country_code, city, min_order, category, wholesale_price,
+  retail_price, publication_status) on public.merchant_products to authenticated;
+grant update (name, description, price, currency_code, quantity, product_condition,
+  country_code, city, min_order, category, wholesale_price, retail_price,
+  publication_status) on public.merchant_products to authenticated;
 create policy merchant_products_owner_all on public.merchant_products
   for all to authenticated
   using (
@@ -238,7 +278,9 @@ create policy blocked_users_owner_all on public.blocked_users
   using (owner_user_id = (select auth.uid()))
   with check (owner_user_id = (select auth.uid()));
 
-grant select, insert on public.subscription_requests to authenticated;
+grant select on public.subscription_requests to authenticated;
+grant insert (requester_user_id, business_id, requested_level, plan_code)
+  on public.subscription_requests to authenticated;
 create policy subscription_requests_owner_select on public.subscription_requests
   for select to authenticated using (requester_user_id = (select auth.uid()));
 create policy subscription_requests_owner_insert on public.subscription_requests
@@ -246,7 +288,9 @@ create policy subscription_requests_owner_insert on public.subscription_requests
 
 -- Ticket submitter can create/read only their own ticket. Status and staff
 -- assignment changes are reserved for trusted support tooling (service role).
-grant select, insert on public.support_requests to authenticated;
+grant select on public.support_requests to authenticated;
+grant insert (requester_user_id, subject, message)
+  on public.support_requests to authenticated;
 create policy support_requests_owner_select on public.support_requests
   for select to authenticated using (requester_user_id = (select auth.uid()));
 create policy support_requests_owner_insert on public.support_requests
@@ -258,6 +302,7 @@ create policy country_currency_map_public_read on public.country_currency_map
   for select to anon, authenticated using (true);
 
 -- FX cache has RLS but no client grants/policies: service role/backend only.
+grant all on public.fx_rates to service_role;
 
 -- Explicit public allowlist views. They intentionally omit contact phone,
 -- owner user IDs, private settings and all non-public account data.
@@ -284,13 +329,10 @@ select
   p.description,
   p.price,
   p.currency_code,
-  p.quantity,
   p.product_condition,
   coalesce(p.country_code, b.country_code) as country_code,
   coalesce(p.city, b.city) as city,
   p.category,
-  p.wholesale_price,
-  p.retail_price,
   p.created_at
 from public.merchant_products p
 join public.business_profiles b on b.id = p.business_id
