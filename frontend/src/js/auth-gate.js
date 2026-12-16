@@ -152,7 +152,11 @@ try {
   } else {
     const session=await afrodarAuth.getSession();
     if (session) {
-      gate.hidden=true;
+      await completeLogin(
+        { session },
+        session.user?.user_metadata?.display_name || '',
+        session.user?.user_metadata?.country_code || 'SD'
+      );
     }
   }
 } catch(error) {
