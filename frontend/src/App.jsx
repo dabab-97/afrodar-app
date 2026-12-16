@@ -1,181 +1,51 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Globe2, Moon, Sun, Store, Play, ShoppingBag, Users, ShieldCheck, Sparkles, Mail, Phone, CheckCircle2, LoaderCircle } from 'lucide-react';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { useState } from 'react';
+import { Search, Bell, ShoppingCart, Home, Store, Plus, MessageCircle, UserRound, Heart, MessageSquare, Share2, Gift, ArrowRight, ArrowLeft, ChevronLeft, ChevronRight, Settings, ShieldCheck, Globe2, Moon, Sun, Wallet, Package, FileText, Users, Phone, Video, Send, MoreHorizontal, Star, ShoppingBag, Camera, Mic, Check, X } from 'lucide-react';
+import './styles.css';
 
-const copy = {
-  ar: {
-    eyebrow: 'مساحتك الرقمية تبدأ هنا', headline: 'كل عالمك،', highlight: 'في مكان واحد.',
-    intro: 'تواصل، اكتشف، وتسوّق من مجتمع يجمع الناس والأفكار والفرص.',
-    login: 'ابدأ رحلتك', loginHint: 'ادخل ببريدك الإلكتروني أو رقم هاتفك وسنرسل ليك رمز تحقق.',
-    identifier: 'البريد الإلكتروني أو رقم الهاتف', send: 'إرسال رمز التحقق', otp: 'رمز التحقق',
-    verify: 'تأكيد الدخول', resend: 'إرسال الرمز مرة تانية', change: 'تغيير البيانات',
-    email: 'البريد الإلكتروني', phone: 'رقم الهاتف', secure: 'حسابك وبياناتك محمية',
-    feature1: 'الدردشات', feature1d: 'تواصل ومحادثاتك',
-    feature2: 'المتجر', feature2d: 'اكتشف المنتجات والمتاجر',
-    feature3: 'الريلز', feature3d: 'فيديوهات ومحتوى قصير',
-    feature4: 'الفواتير', feature4d: 'تابع معاملاتك وفواتيرك',
-    feature5: 'الضبط', feature5d: 'إعدادات الحساب والخصوصية',
-    footer: 'منصة واحدة. فرص بلا حدود.', setup: 'الربط بقاعدة البيانات لم يكتمل بعد.',
-    setupHint: 'أضف بيانات Supabase في ملف .env لتفعيل تسجيل الدخول.',
-    phoneSetup: 'تسجيل الهاتف يحتاج تفعيل مزود SMS في إعدادات Supabase.',
-    sent: 'تم إرسال رمز التحقق. راجع بريدك أو رسائلك.',
-    ready: 'تم التحقق بنجاح. الأساس جاهز، وملف الحساب سيُستكمل في المرحلة التالية.',
-    error: 'حصلت مشكلة. راجع البيانات وحاول مرة تانية.',
-    theme: 'المظهر', language: 'English'
-  },
-  en: {
-    eyebrow: 'Your digital space starts here', headline: 'Your whole world,', highlight: 'in one place.',
-    intro: 'Connect, discover, and shop in a community built around people, ideas, and opportunity.',
-    login: 'Start your journey', loginHint: 'Enter your email or phone number and we’ll send you a verification code.',
-    identifier: 'Email address or phone number', send: 'Send verification code', otp: 'Verification code',
-    verify: 'Verify and sign in', resend: 'Send code again', change: 'Change details',
-    email: 'Email address', phone: 'Phone number', secure: 'Your account and data stay protected',
-    feature1: 'Chats', feature1d: 'Your conversations in one place',
-    feature2: 'Store', feature2d: 'Explore products and shops',
-    feature3: 'Reels', feature3d: 'Short videos and discovery',
-    feature4: 'Invoices', feature4d: 'Keep track of your transactions',
-    feature5: 'Settings', feature5d: 'Account, privacy and preferences',
-    footer: 'One platform. Limitless possibilities.', setup: 'Database connection is not configured yet.',
-    setupHint: 'Add your Supabase values to .env to enable sign-in.',
-    phoneSetup: 'Phone sign-in requires an SMS provider enabled in Supabase.',
-    sent: 'Verification code sent. Check your inbox or messages.',
-    ready: 'Verification successful. The foundation is ready; profile setup comes next.',
-    error: 'Something went wrong. Check your details and try again.',
-    theme: 'Appearance', language: 'العربية'
-  }
-};
-
-export default function App() {
-  const [lang, setLang] = useState(() => localStorage.getItem('afrodar-language') || 'ar');
-  const [theme, setTheme] = useState(() => localStorage.getItem('afrodar-theme') || 'system');
-  const [identifier, setIdentifier] = useState('');
-  const [token, setToken] = useState('');
-  const [step, setStep] = useState('start');
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [sessionEmail, setSessionEmail] = useState('');
-  const t = copy[lang];
-  const rtl = lang === 'ar';
-  const isPhone = useMemo(() => /^\+?[\d\s()-]{7,}$/.test(identifier.trim()), [identifier]);
-
-  useEffect(() => {
-    localStorage.setItem('afrodar-language', lang);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-  }, [lang, rtl]);
-
-  useEffect(() => {
-    localStorage.setItem('afrodar-theme', theme);
-    const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
-  }, [theme]);
-
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSessionEmail(data.session?.user?.email || data.session?.user?.phone || ''));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setSessionEmail(session?.user?.email || session?.user?.phone || ''));
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  async function sendCode(event) {
-    event.preventDefault();
-    setNotice('');
-    if (!isSupabaseConfigured) { setNotice(t.setup); return; }
-    if (isPhone && !/^\+[1-9]\d{7,14}$/.test(identifier.replace(/[\s()-]/g, ''))) {
-      setNotice(lang === 'ar' ? 'اكتب رقم الهاتف بالصيغة الدولية، مثال +249xxxxxxxxx.' : 'Enter the phone in international format, e.g. +249xxxxxxxxx.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const payload = isPhone
-        ? { phone: identifier.replace(/[\s()-]/g, ''), options: { shouldCreateUser: true } }
-        : { email: identifier.trim(), options: { shouldCreateUser: true } };
-      const { error } = await supabase.auth.signInWithOtp(payload);
-      if (error) throw error;
-      setStep('verify');
-      setNotice(t.sent);
-    } catch (error) {
-      setNotice(isPhone ? t.phoneSetup + ' ' + error.message : error.message || t.error);
-    } finally { setBusy(false); }
-  }
-
-  async function verifyCode(event) {
-    event.preventDefault();
-    setBusy(true); setNotice('');
-    try {
-      const payload = isPhone
-        ? { phone: identifier.replace(/[\s()-]/g, ''), token: token.trim(), type: 'sms' }
-        : { email: identifier.trim(), token: token.trim(), type: 'email' };
-      const { error } = await supabase.auth.verifyOtp(payload);
-      if (error) throw error;
-      setNotice(t.ready);
-    } catch (error) { setNotice(error.message || t.error); }
-    finally { setBusy(false); }
-  }
-
-  async function signOut() {
-    await supabase?.auth.signOut();
-    setSessionEmail('');
-    setStep('start');
-    setNotice('');
-  }
-
-  return <main className="app-shell">
-    <header className="topbar">
-      <a className="brand" href="#home" aria-label="Afrodar home"><span>AFRODAR<span className="brand-dot">.</span></span></a>
-      <div className="top-actions">
-        <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark')} aria-label={t.theme}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
-        <button className="language-btn" onClick={() => setLang(rtl ? 'en' : 'ar')}><Globe2 size={16}/>{t.language}</button>
-      </div>
-    </header>
-
-    <section className="hero-grid" id="home">
-      <div className="hero-copy">
-        <div className="eyebrow"><span className="eyebrow-line"/>{t.eyebrow}</div>
-        <h1>{t.headline}<br/><em>{t.highlight}</em></h1>
-        <p className="hero-intro">{t.intro}</p>
-        <div className="feature-stack">
-          <div className="feature"><span className="feature-icon"><Users size={19}/></span><span><b>{t.feature1}</b><small>{t.feature1d}</small></span></div>
-          <div className="feature"><span className="feature-icon"><ShoppingBag size={19}/></span><span><b>{t.feature2}</b><small>{t.feature2d}</small></span></div>
-          <div className="feature"><span className="feature-icon"><Play size={19}/></span><span><b>{t.feature3}</b><small>{t.feature3d}</small></span></div>
-          <div className="feature"><span className="feature-icon"><ShoppingBag size={19}/></span><span><b>{t.feature4}</b><small>{t.feature4d}</small></span></div>
-          <div className="feature"><span className="feature-icon"><ShieldCheck size={19}/></span><span><b>{t.feature5}</b><small>{t.feature5d}</small></span></div>
-        </div>
-        <div className="hero-foot"><span className="foot-spark"><Sparkles size={15}/></span>{t.footer}</div>
-      </div>
-
-      <div className="visual-panel">
-        <div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/>
-        <div className="visual-label"><span className="live-dot"/> THE WORLD IN YOUR HANDS</div>
-        <div className="visual-center"><span className="center-word">AFRODAR</span><span className="center-caption">CONNECT · DISCOVER · GROW</span></div>
-        <div className="float-card card-community"><span className="float-icon"><Users size={17}/></span><span><b>Chats</b><small>Messages & people</small></span></div>
-        <div className="float-card card-market"><span className="float-icon"><ShoppingBag size={17}/></span><span><b>Store</b><small>Shops & products</small></span></div>
-        <div className="float-card card-video"><span className="float-icon"><Play size={16}/></span><span><b>Reels</b><small>Short videos</small></span></div>
-        <div className="visual-bottom"><span>01 / 03</span><span className="visual-progress"><i/></span><span>BUILT FOR EVERYONE</span></div>
-      </div>
-    </section>
-
-    <section className="auth-section">
-      <div className="auth-intro"><span className="section-kicker">AFRODAR ACCOUNT</span><h2>{sessionEmail ? (lang === 'ar' ? 'أهلاً بيك من جديد' : 'Welcome back') : t.login}</h2><p>{sessionEmail || t.loginHint}</p></div>
-      <div className="auth-card">
-        {sessionEmail ? <div className="signed-in"><CheckCircle2 size={26}/><b>{sessionEmail}</b><p>{t.ready}</p><button className="secondary-btn" onClick={signOut}>{lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}</button></div> :
-          step === 'start' ? <form onSubmit={sendCode}>
-            <label htmlFor="identifier">{t.identifier}</label>
-            <div className="input-wrap"><span>{isPhone ? <Phone size={18}/> : <Mail size={18}/>}</span><input id="identifier" autoComplete="username" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="name@example.com / +249..." required/></div>
-            <button className="primary-btn" disabled={busy || !identifier.trim()}>{busy ? <LoaderCircle className="spin" size={18}/> : null}{t.send}{rtl ? <ArrowLeft size={17}/> : <ArrowRight size={17}/>}</button>
-          </form> : <form onSubmit={verifyCode}>
-            <label htmlFor="token">{t.otp}</label>
-            <div className="input-wrap"><span><ShieldCheck size={18}/></span><input id="token" inputMode="numeric" autoComplete="one-time-code" value={token} onChange={e=>setToken(e.target.value)} placeholder="000000" required/></div>
-            <button className="primary-btn" disabled={busy || !token.trim()}>{busy ? <LoaderCircle className="spin" size={18}/> : null}{t.verify}</button>
-            <button type="button" className="text-btn" onClick={()=>{setStep('start');setToken('');setNotice('')}}>{t.change}</button>
-          </form>}
-        {notice && <p className={notice === t.ready || notice === t.sent ? 'notice success' : 'notice'}>{notice}</p>}
-        {!isSupabaseConfigured && <div className="setup-note"><span>i</span><div><b>{t.setup}</b><small>{t.setupHint}</small></div></div>}
-        {isPhone && <p className="micro-note">{t.phoneSetup}</p>}
-        <div className="auth-secure"><ShieldCheck size={15}/>{t.secure}</div>
-      </div>
-    </section>
-
-    <footer className="page-footer"><span>© 2026 AFRODAR</span><span>MADE TO CONNECT THE WORLD</span><span>VERSION 0.1</span></footer>
-  </main>;
+const logo = '/afrodar-logo.webp';
+const products = [
+ {name:'حذاء رياضي',price:'$45.00',rating:'4.7',emoji:'👟'},
+ {name:'سماعات بلوتوث',price:'$79.00',rating:'4.8',emoji:'🎧'},
+ {name:'ساعة ذكية',price:'$55.00',rating:'4.6',emoji:'⌚'},
+ {name:'حقيبة أنيقة',price:'$38.00',rating:'4.9',emoji:'👜'}
+];
+const chats = [
+ {name:'أحمد محمد',msg:'تمام، شكراً ليك ❤️',time:'10:24',unread:'2',avatar:'أ'},
+ {name:'متجر النخبة',msg:'متوفر الآن',time:'09:50',avatar:'✦'},
+ {name:'سارة علي',msg:'ممكن السعر؟',time:'08:36',avatar:'س'},
+ {name:'محمد ود الحلة',msg:'👍 شكراً',time:'أمس',avatar:'م'},
+ {name:'فاطمة عثمان',msg:'إن شاء الله',time:'أمس',avatar:'ف'}
+];
+const nav=[['home','الرئيسية',Home],['store','المتجر',Store],['create','نشر',Plus],['messages','الرسائل',MessageCircle],['profile','حسابي',UserRound]];
+function Logo({small=false}){return <div className={'brand-lockup '+(small?'small':'')}><img src={logo} alt="Afrodar"/><b>Afrodar</b></div>}
+function Top({title,back=false,right}){return <header className="screen-top">{back?<button className="plain" onClick={()=>history.back()}><ArrowRight/></button>:<button className="plain"><Search/></button>}<b>{title}</b>{right||<button className="plain"><Bell/></button>}</header>}
+function ProductGrid(){return <div className="product-grid">{products.map((p,i)=><article className="product-card" key={p.name}><div className={'product-art art-'+i}>{p.emoji}</div><b>{p.name}</b><div className="price">{p.price}</div><small>⭐ {p.rating}</small></article>)}</div>}
+export default function App(){
+ const [tab,setTab]=useState('home'),[lang,setLang]=useState('ar'),[theme,setTheme]=useState('light'),[filter,setFilter]=useState('الكل'),[liked,setLiked]=useState(false),[query,setQuery]=useState(''),[notice,setNotice]=useState('');
+ const rtl=lang==='ar';
+ const title={home:'الرئيسية',store:'المتجر',messages:'الدردشات',profile:'حسابي',contacts:'جهات الاتصال',wallet:'المحفظة',orders:'طلباتي',settings:'الإعدادات',merchant:'لوحة المتجر',call:'مكالمة صوتية',video:'مكالمة فيديو',create:'نشر محتوى'}[tab]||'Afrodar';
+ return <main className={theme==='dark'?'phone-app dark':'phone-app'} dir={rtl?'rtl':'ltr'}>
+  <div className="status"><span>9:41</span><span>●●●  ▰</span></div>
+  {tab==='home'&&<>
+   <header className="feed-header"><button className="plain"><Search/></button><Logo/><button className="plain" onClick={()=>setNotice('لا توجد إشعارات جديدة')}><Bell/><i className="red-dot"/></button></header>
+   <div className="feed-tabs"><button>الأصدقاء</button><button>المتابعون</button><button className="active">لك</button></div>
+   <section className="reel">
+    <div className="reel-photo"><div className="live-tag">● LIVE</div><div className="creator-tag"><span className="avatar">ن</span><b>أناقـة سودانية</b><small>#Afrodar</small></div>
+     <div className="reel-actions"><button onClick={()=>setLiked(!liked)}><Heart fill={liked?'#e11d48':'none'} color={liked?'#e11d48':'white'}/><small>{liked?'12.6K':'12.5K'}</small></button><button><MessageCircle/><small>842</small></button><button><Share2/><small>1.2K</small></button><button><Gift/><small>هدية</small></button></div>
+    </div>
+    <div className="linked-product"><div className="mini-product">👗</div><div><b>فستان سهرة عصري</b><strong>$29.99</strong></div><button onClick={()=>setTab('store')}>شراء الآن</button></div>
+   </section>
+  </>}
+  {tab==='store'&&<><Top title="المتجر" right={<button className="plain"><ShoppingCart/></button>}/><div className="searchbox"><Search/><input placeholder="ابحث عن منتج..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="promo"><div>عروض مميزة<br/><b>خصومات حتى 60%</b></div><span>🛒🎁</span></div><div className="categories">{['👕|ملابس','📱|إلكترونيات','👜|منزل ومطبخ','👗|جمال وعناية'].map(x=><button key={x}>{x.split('|')[0]}<small>{x.split('|')[1]}</small></button>)}</div><h3 className="section-title">🔥 الأكثر مبيعاً</h3><ProductGrid/></>}
+  {tab==='messages'&&<><Top title="الدردشات" right={<button className="plain"><Plus/></button>}/><div className="searchbox"><Search/><input placeholder="ابحث في المحادثات..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="chips">{['الكل','أصدقاء','متاجر'].map(x=><button className={filter===x?'selected':''} onClick={()=>setFilter(x)} key={x}>{x}</button>)}</div><div className="chat-list">{chats.filter(c=>c.name.includes(query)).map(c=><button className="chat-row" key={c.name}><span className="avatar">{c.avatar}</span><span className="chat-copy"><b>{c.name}</b><small>{c.msg}</small></span><span className="chat-time">{c.time}{c.unread&&<i>{c.unread}</i>}</span></button>)}</div></>}
+  {tab==='profile'&&<><Top title="حسابي" right={<button className="plain" onClick={()=>setTab('settings')}><Settings/></button>}/><section className="profile-head"><div className="profile-avatar">م</div><b>محمد أحمد <ShieldCheck size={16} fill="#1675d1" color="white"/></b><small>@mohammed.omer</small><div className="stats"><span><b>567</b><small>منشور</small></span><span><b>2.5M</b><small>إعجاب</small></span><span><b>125K</b><small>متابعين</small></span></div><button className="edit-btn">تعديل الملف الشخصي <FileText size={15}/></button></section><div className="chips profile-chips"><button className="selected">المنشورات</button><button>المنتجات</button><button onClick={()=>setTab('orders')}>الطلبات</button></div><ProductGrid/><div className="quick-links"><button onClick={()=>setTab('contacts')}><Users/>جهات الاتصال</button><button onClick={()=>setTab('wallet')}><Wallet/>المحفظة</button><button onClick={()=>setTab('merchant')}><Store/>إدارة المتجر</button></div></>}
+  {tab==='contacts'&&<><Top title="جهات الاتصال"/><div className="searchbox"><Search/><input placeholder="ابحث عن جهة اتصال..."/></div><div className="sync-card"><Users/><b>زامن جهات اتصال هاتفك</b><small>للعثور على أصدقائك في أفرو دار</small><button onClick={()=>setNotice('ميزة مزامنة جهات الاتصال ستتوفر بعد ربط صلاحيات الهاتف')}>مزامنة الآن</button></div><h3 className="section-title">أصدقاؤك (24)</h3><div className="friend-row">{['س','أ','م','ف'].map((x,i)=><div key={i}><span className="avatar">{x}</span><small>{['سارة علي','أحمد محمد','مودة أحمد','فاطمة'][i]}</small></div>)}</div><h3 className="section-title">طلبات الصداقة (3)</h3><div className="request-row"><span className="avatar">ع</span><b>علي إبراهيم</b><button className="accept">قبول</button><button className="reject">رفض</button></div></>}
+  {tab==='merchant'&&<><Top title="لوحة المتجر"/><div className="merchant-card"><Logo/><b>متجر أفرو دار</b><small>متجر موثق</small><div className="stats"><span><b>245</b><small>المنتجات</small></span><span><b>1.2K</b><small>المتابعون</small></span><span><b>$2,450</b><small>المبيعات</small></span></div></div><div className="quick-links"><button><Package/>المنتجات</button><button onClick={()=>setTab('orders')}><FileText/>الطلبات</button><button><Star/>التقييمات</button><button><Wallet/>الأرباح</button></div><h3 className="section-title">الطلبات الأخيرة</h3><div className="order-line">طلب #AF12345 <span>قيد الشحن</span></div><div className="order-line">طلب #AF12344 <span>تم التسليم</span></div></>}
+  {tab==='wallet'&&<><Top title="المحفظة"/><div className="wallet-card"><small>الرصيد الحالي</small><b>$245.75</b><span>+</span></div><div className="quick-links"><button>⊕<small>سحب</small></button><button>⇄<small>تحويل</small></button><button>↗<small>المعاملات</small></button></div><h3 className="section-title">آخر العمليات</h3><div className="order-line">مبيعات متجري <span>+$89.99</span></div></>}
+  {tab==='orders'&&<><Top title="طلباتي"/><div className="chips">{['الكل','قيد التنفيذ','تم التسليم'].map(x=><button className={filter===x?'selected':''} onClick={()=>setFilter(x)} key={x}>{x}</button>)}</div>{['#AF12345','#AF12344'].map((x,i)=><div className="order-card" key={x}><div className="mini-product">{i?'🎧':'👟'}</div><div><b>{x}</b><small>{i?'تم التسليم':'قيد الشحن'} · 2026/12/05</small></div><button>التفاصيل</button></div>)}</>}
+  {tab==='settings'&&<><Top title="الإعدادات"/><div className="settings-list"><button onClick={()=>setLang(rtl?'en':'ar')}><Globe2/>اللغة Language <span>{rtl?'العربية':'English'}</span><ChevronLeft/></button><button onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun/>:<Moon/>}الوضع الليلي <span>{theme==='dark'?'مفعل':'متوقف'}</span><ChevronLeft/></button><button><ShieldCheck/>الخصوصية والأمان<ChevronLeft/></button><button><Bell/>الإشعارات<ChevronLeft/></button><button><Users/>جهات الاتصال<ChevronLeft/></button><button><MessageCircle/>مساعدة ودعم<ChevronLeft/></button><button><FileText/>حول التطبيق<ChevronLeft/></button></div></>}
+  {tab==='create'&&<><Top title="نشر محتوى"/><div className="create-box"><Camera size={38}/><b>شارك لحظتك مع مجتمع أفرو دار</b><button onClick={()=>setNotice('رفع الوسائط يحتاج ربط خدمة التخزين')}>اختيار صورة أو فيديو</button></div></>}
+  <nav className="bottom-nav">{nav.map(([id,label,Icon])=><button className={tab===id?'on':''} onClick={()=>setTab(id)} key={id}><Icon/><small>{label}</small>{id==='messages'&&<i>12</i>}</button>)}</nav>
+  {notice&&<div className="toast" onClick={()=>setNotice('')}>{notice}<button><X size={15}/></button></div>}
+ </main>
 }
