@@ -1,12 +1,19 @@
-# Supabase database — initial migration
+# Supabase database — live development baseline
 
-This repository now contains the first proposed core database migration:
+Project: `Afrodar Project`  
+Project ref: `mmdtvoygjlrvofzcxoqz`  
+Region: `eu-north-1`  
+Last verified: 2026-12-16
 
-`supabase/migrations/202612160001_initial_core_schema.sql`
+## Applied migrations
 
-Target platform: the approved Supabase project. Apply this migration only to the intended development project after reviewing it in the Supabase SQL Editor. **Committing this file to GitHub does not execute it and does not create live tables.**
+1. `202612160001_initial_core_schema.sql` — initial ten-table core schema and RLS baseline.
+2. `202612160002_public_marketplace_rls_hardening.sql` — consolidated owner/public policies and recreated public catalogue views with `security_invoker=true`.
+3. `202612160003_seed_initial_arab_country_currency_map.sql` — seeded 21 Arab League country/currency mappings.
 
-## Included tables
+These migrations were applied to the live development project through the Supabase MCP connection. GitHub commits alone are not what applied them; the live migration history and table catalog were checked afterward.
+
+## Live tables
 
 - `profiles` — Auth-linked profile, country, Arabic/English preference, system/light/dark theme.
 - `personal_profiles` — optional private personal details.
@@ -19,27 +26,31 @@ Target platform: the approved Supabase project. Apply this migration only to the
 - `country_currency_map` — configurable country-to-currency reference.
 - `fx_rates` — backend-only indicative display-rate cache.
 
-## Security model
+All ten tables have RLS enabled.
 
-- RLS is enabled on all ten tables.
-- Direct table access is owner-scoped; anonymous users receive no direct table access to profiles, stores, or products.
-- Anonymous/public marketplace browsing is through two explicit allowlist views: `public_store_directory` and `public_marketplace_products`. These omit phone numbers, user IDs, settings, inventory quantity, and wholesale/retail prices.
+## Public browsing and security verification
+
+- `public_store_directory` and `public_marketplace_products` are invoker-security views (`security_invoker=true`) and expose allowlisted public fields only.
+- Anonymous catalogue queries execute successfully.
+- Anonymous users do not have permission to read `business_profiles.contact_phone`, support tickets, or the FX cache.
+- Public view columns omit owner IDs, phone numbers, inventory quantities, wholesale/retail prices, and staff assignment fields.
 - Product moderation status cannot be set by a merchant through client grants.
 - Merchant level cannot be changed through ordinary client grants; the upgrade/downgrade workflow and capability matrix still need an explicit decision.
 - Support ticket status and staff assignment are not writable by the requester.
-- FX cache has no anon/authenticated grants; backend/service role only.
-- Frankfurter rates are for display only, not checkout or settlement. SDG conversion remains disabled in the FX service pending suitability review.
+- Supabase issue checks returned no current warnings after policy consolidation.
+
+The anonymous catalogue query returned zero rows because no stores or products have been seeded yet. Authenticated cross-user tests with real test accounts and negative insert/update tests remain pending.
+
+## Country/currency seed
+
+Twenty-one Arab League country mappings are seeded. Palestine is intentionally omitted from the one-country/one-currency map because ILS, JOD, and USD are all used in practice; a multi-currency country model or explicit product decision is needed before setting a default. Sudan maps to SDG for display context, but SDG FX conversion remains blocked until the USD/SDG quote and market suitability are verified.
 
 ## Not included yet
 
-Orders, checkout, payments, invoices, messaging, friendships/follows, feed/reels, notifications, calls, identity/selfie verification, OTP provider configuration, and support staff role/assignment policies are intentionally not fabricated in this first migration. The existing registration-profile workflow also remains unresolved and is not created as a separate table.
+Orders, checkout, payments, invoices, messaging, friendships/follows, feed/reels, notifications, calls, identity/selfie verification, OTP provider configuration, and support staff role/assignment policies are not implemented. Do not treat visible UI controls as proof that these services exist.
 
-## Before live execution
+## Frontend integration boundary
 
-1. Confirm this is the correct Supabase development project.
-2. Review and apply the SQL migration in Supabase SQL Editor (or through a configured migration runner).
-3. Verify tables, grants, RLS flags, and public-view column allowlists in the database.
-4. Run anonymous and cross-user negative security tests.
-5. Configure Supabase Auth and then implement the signup/login → profile → one-store vertical slice.
+The original root `index.html` is unchanged. The frontend remains a bundled Meta AI export whose data helper calls the relative `actions` endpoint. It has not yet been migrated to Supabase Auth or the Data API. The repository currently has no `package.json`, Vite build, or maintainable React source entry point. The next step is to establish a separate app source/build and implement an Auth-first vertical slice without replacing the original export.
 
-Never put the service-role key, database password, or other secret in the client, repository, or chat. No live database change is claimed until the migration is applied and verified in Supabase.
+Never put the service-role key, database password, or other secret in the client, repository, or chat.
