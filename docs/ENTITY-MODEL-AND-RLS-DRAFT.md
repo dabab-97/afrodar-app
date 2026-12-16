@@ -155,3 +155,13 @@ After the remaining questions above are answered:
 - Convert displayed values using a replaceable exchange-rate provider. Retain the rate, provider/source, and timestamp (`updated_at`) used for each conversion so the displayed equivalence is traceable.
 - Show when the exchange rate was last updated. If offline, the app may use its last cached rate but must clearly label the rate as cached/stale rather than current.
 - This decision approves dual-currency display only. Currency conversion and settlement behavior in cart, checkout, invoices, and actual payments remains a separate decision and must not be inferred from the display feature.
+
+
+## Confirmed exchange-rate provider decision — 2026-12-16
+
+- Select **Frankfurter API v2** as Afrodar's initial exchange-rate provider for indicative marketplace display conversions. Public API base: `https://api.frankfurter.dev`; use v2 endpoints, not the deprecated v1 interface.
+- Rationale: no API key or signup, no fixed daily/monthly quota (abuse-prevention rate limiting still applies), free commercial use for Frankfurter's blended rates, open-source/self-hosting option, and broad currency coverage. This is appropriate for the early product stage and avoids introducing a paid dependency before usage is known.
+- Treat the values as reference/mid-market display estimates, not executable market quotes or payment/settlement rates. Frankfurter states that its rates are published once or a few times per day by sources and that it provides no public-service SLA.
+- Cache rates on Afrodar's backend; do not call the provider separately for every product card or directly expose the provider as a critical client dependency. Store the currency pair, rate, observation date, provider/source metadata (use `expand=providers` where useful), and retrieval/update timestamp. Label stale cached data clearly and never represent it as live.
+- Frankfurter's currency catalogue includes `SDG` (Sudanese Pound), but catalogue presence alone does not establish a current usable USD/SDG quote or that the published reference rate reflects Sudan's market conditions. Before enabling SDG conversions, verify the live pair/coverage and assess whether the reference rate is suitable. If not, leave the SDG converted display unavailable or use a separately reviewed, explicitly labelled source; never silently substitute an assumed or unofficial rate.
+- Keep the provider behind an internal exchange-rate adapter so it can be replaced or supplemented if Afrodar later needs intraday rates, stronger service guarantees, or market-specific coverage. Actual checkout, invoices, and payment settlement remain outside this decision.
