@@ -7,7 +7,6 @@ gate.lang = 'ar';
 gate.innerHTML = `
   <div class="af-auth-card" role="main" aria-labelledby="af-auth-title">
     <header class="af-auth-brand">
-      <div class="af-auth-mark" aria-hidden="true">A</div>
       <h1 id="af-auth-title">AFRODAR</h1>
       <p>منصتك للتواصل والتجارة</p>
     </header>
