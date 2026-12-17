@@ -20,6 +20,15 @@
     .status.success{background:#eaf7ef;color:#17643a}.status.error{background:#fff0ef;color:#9a2922}
     .store-summary{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.pill{display:inline-block;background:#fff7df;color:#8a6410;border-radius:30px;padding:5px 10px;font-size:12px;font-weight:800}
     .product{border:1px solid #e7ebf1;border-radius:14px;padding:14px;margin-top:10px}.product-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.product h3{margin:0 0 6px;font-size:15px}.meta{font-size:12px;color:#66758a;line-height:1.7}.product-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.product-actions button{padding:8px 12px;font-size:12px}
+    .image-tools{border:1px solid #e3e8ef;border-radius:13px;padding:13px;margin:4px 0 14px;background:#fbfcfe}
+    .image-tools-title{font-size:13px;font-weight:800;color:#34445b;margin:0 0 8px}
+    .image-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .image-actions button{flex:1;min-width:125px}
+    .image-hint{font-size:12px;color:#718096;line-height:1.6;margin:8px 0}
+    .image-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+    .image-preview-item{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e9edf3}
+    .image-preview-item img{width:100%;height:100%;object-fit:cover}
+    .image-preview-item button{position:absolute;top:5px;left:5px;padding:4px 7px;border-radius:20px;background:#071f45;color:#fff;font-size:11px}
     .hidden{display:none!important}.section-actions{display:flex;gap:9px;flex-wrap:wrap}.divider{height:1px;background:#edf0f4;margin:16px 0}
     .merchant-dashboard{margin:14px 0 4px;padding:15px;border-radius:15px;background:#f4f7fb;border:1px solid #e3eaf3}
     .merchant-dashboard[data-level="large"]{background:linear-gradient(135deg,#071f45,#12396a);border-color:#d4af37;color:#fff}
@@ -102,6 +111,17 @@
           <label class="field"><span>عملة المنتج</span><select id="product-currency" required><option value="AED">AED — الدرهم الإماراتي</option><option value="BHD">BHD — الدينار البحريني</option><option value="DZD">DZD — الدينار الجزائري</option><option value="DJF">DJF — الفرنك الجيبوتي</option><option value="EGP">EGP — الجنيه المصري</option><option value="IQD">IQD — الدينار العراقي</option><option value="JOD">JOD — الدينار الأردني</option><option value="KWD">KWD — الدينار الكويتي</option><option value="KMF">KMF — الفرنك القمري</option><option value="LBP">LBP — الليرة اللبنانية</option><option value="LYD">LYD — الدينار الليبي</option><option value="MAD">MAD — الدرهم المغربي</option><option value="MRU">MRU — الأوقية الموريتانية</option><option value="OMR">OMR — الريال العُماني</option><option value="QAR">QAR — الريال القطري</option><option value="SAR">SAR — الريال السعودي</option><option value="SDG">SDG — الجنيه السوداني</option><option value="SOS">SOS — الشلن الصومالي</option><option value="SYP">SYP — الليرة السورية</option><option value="TND">TND — الدينار التونسي</option><option value="USD">USD — الدولار الأمريكي</option><option value="YER">YER — الريال اليمني</option></select></label>
           <label class="field"><span>الكمية</span><input id="product-quantity" type="number" min="0" step="1" value="1" required></label>
           <label class="field"><span>التصنيف</span><select id="product-category"><option value="">اختر التصنيف</option><option value="إلكترونيات">إلكترونيات</option><option value="هواتف وملحقاتها">هواتف وملحقاتها</option><option value="ملابس وأزياء">ملابس وأزياء</option><option value="أحذية وحقائب">أحذية وحقائب</option><option value="المنزل والأثاث">المنزل والأثاث</option><option value="المطبخ والأجهزة المنزلية">المطبخ والأجهزة المنزلية</option><option value="الجمال والعناية الشخصية">الجمال والعناية الشخصية</option><option value="الصحة والعناية الطبية">الصحة والعناية الطبية</option><option value="أغذية ومشروبات">أغذية ومشروبات</option><option value="سيارات ومركبات">سيارات ومركبات</option><option value="رياضة ولياقة">رياضة ولياقة</option><option value="أطفال وألعاب">أطفال وألعاب</option><option value="كتب وقرطاسية">كتب وقرطاسية</option><option value="حيوانات أليفة">حيوانات أليفة</option><option value="خدمات">خدمات</option><option value="أخرى">أخرى</option></select></label>
+        </div>
+        <div class="image-tools">
+          <p class="image-tools-title">صور المنتج</p>
+          <div class="image-actions">
+            <button id="gallery-pick" type="button" class="secondary">اختيار من المعرض</button>
+            <button id="camera-pick" type="button" class="secondary">فتح الكاميرا</button>
+          </div>
+          <input id="product-gallery" type="file" accept="image/*" multiple hidden>
+          <input id="product-camera" type="file" accept="image/*" capture="environment" hidden>
+          <p class="image-hint">اختَر حتى 6 صور. الحد الأقصى 5 ميجابايت للصورة. تقدر تراجع الصور قبل الحفظ.</p>
+          <div id="product-image-preview" class="image-preview" aria-live="polite"></div>
         </div>
         <div class="section-actions"><button id="product-save" type="submit" class="gold">حفظ المنتج كمسودة</button><button id="product-cancel" type="button" class="secondary hidden">إلغاء التعديل</button></div>
         <div id="product-status" class="status" role="status"></div>
