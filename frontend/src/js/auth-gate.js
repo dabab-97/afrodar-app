@@ -116,34 +116,74 @@ guestButton.addEventListener('click', () => {
 });
 
 const guestActionTerms = [
-  'إعجاب','تعليق','مشاركة','إرسال','شراء','تواصل','مراسلة','رسالة',
-  'إضافة منتج','أضف منتج','نشر','متابعة','حفظ','اتصال','اطلب الآن','اشترِ'
+  'إعجاب','تعليق','مشاركة','إرسال','شراء','تسوق','تواصل','مراسلة','رسالة',
+  'إضافة','أضف','نشر','متابعة','حفظ','تعديل','حذف','اشتراك','تسجيل','خروج',
+  'حظر','إبلاغ','أبلغ','قبول','رفض','تأكيد','رفع','تحميل','صورة','فيديو',
+  'صوت','ميكروفون','مرفق','منازعة','دعم','اتصال','اتصل','اطلب','طلب',
+  'دردشة','مكالمة','تغيير','كلمة المرور',
+  'like','comment','share','follow','message','send','buy','purchase','order',
+  'checkout','add','save','edit','delete','upload','download','call','chat',
+  'block','report','subscribe','publish','post','reply','submit','contact',
+  'support','dispute','voice','record','microphone','camera','attach'
 ];
+function stopGuestAction(event, message='لإجراء هذه العملية، سجّل الدخول أو أنشئ حساباً في أفرو دار.') {
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  window.alert(message);
+}
 document.addEventListener('click', (event) => {
   if (!window.AfrodarGuestMode) return;
-  const button = event.target?.closest?.('button,[role="button"]');
+  const target = event.target;
+  const button = target?.closest?.('button,[role="button"]');
+  const link = target?.closest?.('a[href^="tel:"],a[href^="mailto:"]');
+  if (link) {
+    stopGuestAction(event, 'للتواصل مع التاجر، سجّل الدخول أو أنشئ حساباً في أفرو دار.');
+    return;
+  }
   if (!button) return;
   const label = [
     button.textContent || '',
     button.getAttribute('aria-label') || '',
     button.getAttribute('title') || ''
-  ].join(' ').replace(/\s+/g, ' ').trim();
-  if (!guestActionTerms.some(term => label.includes(term))) return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  window.alert('لإجراء هذه العملية، سجّل الدخول أو أنشئ حساباً في أفرو دار.');
+  ].join(' ').replace(/\\s+/g, ' ').trim().toLowerCase();
+  if (guestActionTerms.some(term => label.includes(term.toLowerCase()))) {
+    stopGuestAction(event);
+    return;
+  }
+  const fileInput = button.matches('input[type="file"]')
+    ? button
+    : button.querySelector?.('input[type="file"]');
+  if (fileInput) stopGuestAction(event, 'رفع الصور والملفات يتطلب تسجيل الدخول.');
 }, true);
 
+function isGuestSearchForm(formElement) {
+  const fields = [...(formElement?.querySelectorAll?.('input,textarea,select') || [])];
+  if (!fields.length || fields.some(field => field.matches('input[type="file"],textarea,input[type="password"]'))) return false;
+  return fields.some(field => {
+    const hint = [field.type, field.name, field.placeholder, field.getAttribute('aria-label')].join(' ').toLowerCase();
+    return hint.includes('search') || hint.includes('بحث') || hint.includes('ابحث');
+  }) && fields.every(field => {
+    const hint = [field.type, field.name, field.placeholder, field.getAttribute('aria-label')].join(' ').toLowerCase();
+    return field.tagName === 'SELECT' || hint.includes('search') || hint.includes('بحث') || hint.includes('ابحث') || field.type === 'hidden';
+  });
+}
 document.addEventListener('submit', (event) => {
+  if (!window.AfrodarGuestMode || isGuestSearchForm(event.target)) return;
+  stopGuestAction(event, 'إرسال البيانات والتفاعل يتطلب تسجيل الدخول أو إنشاء حساب في أفرو دار.');
+}, true);
+document.addEventListener('beforeinput', (event) => {
   if (!window.AfrodarGuestMode) return;
-  const formElement = event.target;
-  const hasMessageField = formElement?.querySelector?.('textarea,[name*="comment" i],[name*="message" i]');
-  if (!hasMessageField) return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  window.alert('لإرسال تعليق أو رسالة، سجّل الدخول أو أنشئ حساباً في أفرو دار.');
+  const target = event.target;
+  if (target?.matches?.('textarea,[contenteditable="true"],input[type="file"]')) {
+    stopGuestAction(event, 'إرسال الرسائل والتعليقات ورفع الملفات يتطلب تسجيل الدخول.');
+  }
+}, true);
+document.addEventListener('change', (event) => {
+  if (!window.AfrodarGuestMode) return;
+  if (event.target?.matches?.('input[type="file"]')) {
+    stopGuestAction(event, 'رفع الصور والملفات يتطلب تسجيل الدخول.');
+  }
 }, true);
 
 gate.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode;render()}));
