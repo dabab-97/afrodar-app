@@ -53,6 +53,26 @@
     .merchant-dashboard[data-level="large"] .dashboard-tile{background:#ffffff12;border-color:#ffffff2b}
     .merchant-dashboard[data-level="large"] .dashboard-tile strong{color:#fff}
     .merchant-dashboard[data-level="large"] .dashboard-tile span{color:#d7e2f2}
+
+    .pricing-panel{background:#fff;border:1px solid #e3e8ef;border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 10px 30px #071f450c}
+    .pricing-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .pricing-head button{padding:8px 12px;font-size:13px}
+    .pricing-description{margin:0 0 18px;color:#65748a;font-size:13px;line-height:1.7}
+    .pricing-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .price-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:17px;border:1px solid #dfe6ef;border-radius:16px;background:#fff;color:#14243b;text-align:right;white-space:normal}
+    .price-card.featured{border:2px solid #b18b25;background:linear-gradient(180deg,#fffdf7,#fff)}
+    .price-card .price-period{font-size:14px;color:#071f45;font-weight:850}
+    .price-card .price-amount{font-size:34px;line-height:1.2;color:#071f45;font-weight:900}
+    .price-card .price-note{font-size:12px;color:#65748a;line-height:1.7;min-height:38px}
+    .price-card .saving{align-self:flex-start;border-radius:30px;background:#fff3ce;color:#805d0b;padding:5px 10px;font-size:11px;font-weight:900}
+    .price-card .choose-plan{width:100%;margin-top:auto;background:#071f45;color:#fff}
+    .pricing-footnote{font-size:11px;line-height:1.7;color:#718096;margin:12px 0 0}
+    .app-bottom-nav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e5eaf1;box-shadow:0 -6px 22px #071f4510}
+    .app-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#526176;text-decoration:none;font-size:10px;font-weight:700;min-width:0}
+    .app-bottom-nav .nav-icon{font-size:20px;line-height:1.2}
+    body{padding-bottom:105px}
+    @media(max-width:420px){.pricing-grid{grid-template-columns:1fr}.price-card{min-height:0}}
+
     @media(max-width:420px){.level-grid{grid-template-columns:1fr}.level-card{min-height:0}}
     @media(max-width:380px){.dashboard-tiles{grid-template-columns:1fr}}
     @media(max-width:560px){body{padding:12px 10px 30px}.grid{grid-template-columns:1fr}.panel{padding:15px}.top h1{font-size:24px}}
@@ -85,6 +105,15 @@
         </button>
       </div>
     </div>
+    <section id="pricing-panel" class="pricing-panel hidden" aria-live="polite">
+      <div class="pricing-head"><h2 id="pricing-title">التاجر الصغير</h2><button id="pricing-back" type="button" class="secondary">رجوع</button></div>
+      <p id="pricing-description" class="pricing-description">للمشاريع الصغيرة والبدايات</p>
+      <div class="pricing-grid">
+        <article class="price-card"><div class="price-period">اشتراك شهري</div><div class="price-amount" id="monthly-price">5$</div><div class="price-note" id="monthly-note">شهرياً<br>مرونة كاملة من شهر لشهر</div><button type="button" class="choose-plan" data-plan="monthly">اختر الباقة</button></article>
+        <article class="price-card featured"><span class="saving" id="yearly-saving">وفّر 10$</span><div class="price-period">اشتراك سنوي</div><div class="price-amount" id="yearly-price">50$</div><div class="price-note" id="yearly-note">سنوياً<br>شهرين تقريباً مجاناً</div><button type="button" class="choose-plan" data-plan="yearly">اختر الباقة</button></article>
+      </div>
+      <p class="pricing-footnote">اختيار الباقة هنا يحدد خطتك المفضلة للمتابعة. الدفع وتفعيل الاشتراك غير مفعّلين في هذه المرحلة.</p>
+    </section>
     <form id="create-form" class="hidden">
       <div class="chosen-level"><span id="chosen-level-label">نوع المتجر: تاجر صغير</span><button id="change-level" type="button">تغيير الاختيار</button></div>
       <label class="field"><span>اسم المتجر</span><input id="create-name" required maxlength="120" placeholder="اسم المتجر"></label>
@@ -165,6 +194,14 @@
   </div>
 
   <p style="text-align:center"><a class="linkbtn secondary" href="./">العودة إلى أفرو دار</a></p>
+
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+  <a href="./#chats"><span class="nav-icon">💬</span><span>الدردشات</span></a>
+  <a href="./#store"><span class="nav-icon">👜</span><span>المتجر</span></a>
+  <a href="./#reels"><span class="nav-icon">＋</span><span>الريلز</span></a>
+  <a href="./#invoices"><span class="nav-icon">🧾</span><span>الفواتير</span></a>
+  <a href="./#settings"><span class="nav-icon">⚙️</span><span>الضبط</span></a>
+</nav>
 </main>
 <script type="module" src="/src/js/my-store.js"></script>
 </body>
