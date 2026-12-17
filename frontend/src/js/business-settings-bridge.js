@@ -25,6 +25,7 @@ let busy=false;
 let activePanel=null;
 let activeStore=null;
 let lastLoadKey='';
+let blockBusy=false;
 
 function labelControl(key) {
   const labels=[...document.querySelectorAll('label')];
@@ -227,6 +228,180 @@ function removeSubscriptionSection(target) {
     .forEach(heading=>(heading.closest('section')||heading.parentElement)?.remove());
 }
 
+
+function blockMessage(panel,message,isError=false) {
+  const box=panel.querySelector('[data-afrodar-block-message]');
+  if(!box) return;
+  box.textContent=message;
+  box.style.color=isError?'#b91c1c':'#166534';
+}
+function renderBlockRows(panel,rows) {
+  const list=panel.querySelector('[data-afrodar-blocked-list]');
+  list.replaceChildren();
+  if(!rows?.length) {
+    const empty=document.createElement('p');
+    empty.className='mt-3 text-sm font-bold text-slate-500';
+    empty.textContent='لا توجد حسابات محظورة.';
+    list.append(empty);
+    return;
+  }
+  rows.forEach(row=>{
+    const item=document.createElement('div');
+    item.className='flex items-center justify-between gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200';
+    const details=document.createElement('div');
+    details.className='min-w-0';
+    const name=document.createElement('p');
+    name.className='truncate text-sm font-black text-slate-800';
+    name.textContent=row.display_name||'مستخدم أفرو دار';
+    const phone=document.createElement('p');
+    phone.className='mt-1 text-xs font-bold text-slate-500';
+    phone.textContent=row.masked_phone||'رقم غير متاح';
+    details.append(name,phone);
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='shrink-0 rounded-full px-3 py-2 text-xs font-black text-red-700 ring-1 ring-red-200';
+    button.textContent='إلغاء الحظر';
+    button.addEventListener('click',()=>unblockAccount(panel,row.target_user_id));
+    item.append(details,button);
+    list.append(item);
+  });
+}
+async function loadBlockedAccounts(panel) {
+  const {data,error}=await supabase.rpc('list_blocked_users_for_current_user');
+  if(error) throw error;
+  renderBlockRows(panel,data||[]);
+}
+async function searchBlockAccounts(panel) {
+  if(blockBusy) return;
+  const input=panel.querySelector('[data-afrodar-block-search]');
+  const query=input.value.trim();
+  if(query.length<3) {
+    blockMessage(panel,'اكتب 3 أحرف على الأقل للاسم، أو رقم الهاتف كاملاً.',true);
+    return;
+  }
+  blockBusy=true;
+  const button=panel.querySelector('[data-afrodar-block-search-button]');
+  button.disabled=true;
+  blockMessage(panel,'جارٍ البحث...');
+  const results=panel.querySelector('[data-afrodar-block-results]');
+  results.replaceChildren();
+  try {
+    const {data,error}=await supabase.rpc('search_accounts_for_block',{p_query:query});
+    if(error) throw error;
+    if(!data?.length) {
+      blockMessage(panel,'ما لقينا حساب مطابق. راجع الاسم أو رقم الهاتف.');
+      return;
+    }
+    data.forEach(account=>{
+      const item=document.createElement('div');
+      item.className='flex items-center justify-between gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200';
+      const details=document.createElement('div');
+      details.className='min-w-0';
+      const name=document.createElement('p');
+      name.className='truncate text-sm font-black text-slate-800';
+      name.textContent=account.display_name||'مستخدم أفرو دار';
+      const phone=document.createElement('p');
+      phone.className='mt-1 text-xs font-bold text-slate-500';
+      phone.textContent=account.masked_phone||'رقم غير متاح';
+      details.append(name,phone);
+      const action=document.createElement('button');
+      action.type='button';
+      action.className='shrink-0 rounded-full bg-[var(--navy)] px-3 py-2 text-xs font-black text-white';
+      action.textContent='حظر';
+      action.addEventListener('click',async()=>{
+        if(!window.confirm('متأكد داير تحظر '+(account.display_name||'الحساب ده')+'؟')) return;
+        action.disabled=true;
+        try {
+          const {error:blockError}=await supabase.rpc('block_user_for_current_user',{p_target_user_id:account.target_user_id});
+          if(blockError) throw blockError;
+          blockMessage(panel,'تم حظر الحساب بنجاح.');
+          results.replaceChildren();
+          await loadBlockedAccounts(panel);
+        } catch(error) {
+          blockMessage(panel,error?.message||'تعذر حظر الحساب.',true);
+          action.disabled=false;
+        }
+      });
+      item.append(details,action);
+      results.append(item);
+    });
+    blockMessage(panel,'ظهرت '+data.length+' نتيجة. رقم الهاتف معروض بصورة مخفية للتأكد من الحساب.');
+  } catch(error) {
+    blockMessage(panel,error?.message||'تعذر البحث عن الحسابات.',true);
+  } finally {
+    blockBusy=false;
+    button.disabled=false;
+  }
+}
+async function unblockAccount(panel,targetUserId) {
+  if(blockBusy) return;
+  if(!window.confirm('إلغاء حظر الحساب ده؟')) return;
+  blockBusy=true;
+  try {
+    const {error}=await supabase.rpc('unblock_user_for_current_user',{p_target_user_id:targetUserId});
+    if(error) throw error;
+    blockMessage(panel,'تم إلغاء الحظر.');
+    await loadBlockedAccounts(panel);
+  } catch(error) {
+    blockMessage(panel,error?.message||'تعذر إلغاء الحظر.',true);
+  } finally {
+    blockBusy=false;
+  }
+}
+function ensureBlockPanel(target) {
+  const existing=target.panel.querySelector('[data-afrodar-block-panel]');
+  if(existing) return existing;
+  const heading=[...target.panel.querySelectorAll('h4')].find(node=>(node.textContent||'').trim()==='حظر');
+  const oldCard=heading?.parentElement;
+  const panel=document.createElement('section');
+  panel.dataset.afrodarBlockPanel='true';
+  panel.className='mt-5 border-t border-[var(--line)] pt-4';
+  const title=document.createElement('h4');
+  title.className='text-base font-black text-slate-900';
+  title.textContent='حظر الحسابات';
+  const hint=document.createElement('p');
+  hint.className='mt-2 text-xs font-bold leading-6 text-slate-500';
+  hint.textContent='ابحث باسم الشخص أو رقم هاتفه. البحث بالاسم يحتاج 3 أحرف على الأقل، والبحث بالهاتف يحتاج الرقم كاملاً. لن يظهر رقم الهاتف كاملاً.';
+  const row=document.createElement('div');
+  row.className='mt-3 flex items-center gap-2';
+  const input=document.createElement('input');
+  input.type='search';
+  input.autocomplete='off';
+  input.placeholder='اسم الشخص أو رقم الهاتف';
+  input.setAttribute('aria-label','البحث عن حساب للحظر بالاسم أو رقم الهاتف');
+  input.dataset.afrodarBlockSearch='true';
+  input.className='min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-sky-400';
+  const button=document.createElement('button');
+  button.type='button';
+  button.dataset.afrodarBlockSearchButton='true';
+  button.className='shrink-0 rounded-xl bg-[var(--navy)] px-4 py-3 text-sm font-black text-white';
+  button.textContent='بحث';
+  row.append(input,button);
+  const message=document.createElement('p');
+  message.dataset.afrodarBlockMessage='true';
+  message.className='mt-3 text-xs font-bold leading-6';
+  message.setAttribute('role','status');
+  const results=document.createElement('div');
+  results.dataset.afrodarBlockResults='true';
+  results.className='mt-3 space-y-2';
+  const listTitle=document.createElement('h5');
+  listTitle.className='mt-5 text-sm font-black text-slate-800';
+  listTitle.textContent='قائمة المحظورين';
+  const list=document.createElement('div');
+  list.dataset.afrodarBlockedList='true';
+  list.className='mt-3 space-y-2';
+  panel.append(title,hint,row,message,results,listTitle,list);
+  if(oldCard) oldCard.replaceWith(panel);
+  else {
+    const privacy=[...target.panel.querySelectorAll('h3')].find(node=>(node.textContent||'').includes('الخصوصية والأمان'));
+    (privacy?.parentElement||target.panel).append(panel);
+  }
+  button.addEventListener('click',()=>void searchBlockAccounts(panel));
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void searchBlockAccounts(panel);}});
+  void loadBlockedAccounts(panel).catch(error=>blockMessage(panel,error?.message||'تعذر تحميل قائمة الحظر.',true));
+  return panel;
+}
+
 async function loadBusiness(target) {
   if(!afrodarAuth.isConfigured) throw new Error('إعداد الاتصال بقاعدة البيانات غير مكتمل.');
   const session=await afrodarAuth.getSession();
@@ -281,6 +456,7 @@ async function loadBusiness(target) {
     privacyHeading.insertAdjacentElement('afterend',note);
   }
   removeSubscriptionSection(target);
+  ensureBlockPanel(target);
   showMessage(target.panel,'تم تحميل بيانات متجرك وإعدادات الخصوصية من قاعدة البيانات.');
 }
 async function saveBusiness(target) {
@@ -331,6 +507,7 @@ function attach() {
   activePanel=target.panel;
   ensureCityField(target);
   ensureLogoCard(target);
+  ensureBlockPanel(target);
   target.fields.email.readOnly=true;
   target.panel.addEventListener('click',event=>{
     const button=event.target.closest('button');
