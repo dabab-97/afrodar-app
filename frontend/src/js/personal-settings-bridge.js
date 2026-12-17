@@ -1,0 +1,146 @@
+import { supabase, afrodarAuth, afrodarData } from './data/supabase-client.js';
+
+const COUNTRY_NAMES = {
+  SD:'السودان', EG:'مصر', SA:'السعودية', QA:'قطر', CN:'الصين',
+  DZ:'الجزائر', BH:'البحرين', KM:'جزر القمر', DJ:'جيبوتي', IQ:'العراق',
+  JO:'الأردن', KW:'الكويت', LB:'لبنان', LY:'ليبيا', MR:'موريتانيا',
+  MA:'المغرب', OM:'عُمان', PS:'فلسطين', AE:'الإمارات', SO:'الصومال',
+  SY:'سوريا', TN:'تونس', YE:'اليمن'
+};
+const COUNTRY_CODES = Object.fromEntries(Object.entries(COUNTRY_NAMES).map(([code,name])=>[name,code]));
+const LABELS = {
+  name:['الاسم الشخصي','Personal name'],
+  phone:['رقم الهاتف الشخصي','Personal phone'],
+  email:['البريد الإلكتروني الشخصي','Personal email'],
+  birthdate:['تاريخ الميلاد','Date of birth'],
+  country:['الدولة','Country']
+};
+let busy=false;
+let lastPanel=null;
+
+function labelControl(key) {
+  const candidates=[...document.querySelectorAll('label')];
+  const label=candidates.find(node=>LABELS[key].some(value=>(node.innerText||node.textContent||'').includes(value)));
+  return label?.querySelector('input,select') || null;
+}
+function commonAncestor(nodes) {
+  if(!nodes.length) return null;
+  let node=nodes[0];
+  while(node && !nodes.every(other=>node.contains(other))) node=node.parentElement;
+  return node;
+}
+function setReactValue(element,value) {
+  if(!element || value===undefined || value===null) return;
+  const next=String(value);
+  if(element.value===next) return;
+  const proto=element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;
+  if(setter) setter.call(element,next); else element.value=next;
+  element.dispatchEvent(new Event('input',{bubbles:true}));
+  element.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function ensureCountryOption(select,code) {
+  if(!select || !code) return;
+  const name=COUNTRY_NAMES[code] || code;
+  if(![...select.options].some(option=>option.value===name)) {
+    const option=document.createElement('option');
+    option.value=name; option.textContent=name;
+    select.append(option);
+  }
+}
+function findPanel() {
+  const fields=Object.fromEntries(Object.keys(LABELS).map(key=>[key,labelControl(key)]));
+  if(Object.values(fields).some(value=>!value)) return null;
+  const panel=commonAncestor(Object.values(fields));
+  if(!panel) return null;
+  const save=[...panel.querySelectorAll('button')].find(button=>['حفظ','Save'].includes((button.innerText||button.textContent||'').trim()));
+  return save ? {panel,fields,save} : null;
+}
+function showMessage(panel,message,kind='success') {
+  let box=panel.querySelector('[data-afrodar-profile-message]');
+  if(!box) {
+    box=document.createElement('p');
+    box.dataset.afrodarProfileMessage='true';
+    box.setAttribute('role','status');
+    box.style.cssText='margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;';
+    panel.append(box);
+  }
+  box.textContent=message;
+  box.style.background=kind==='error'?'#fff1f1':'#ecfdf3';
+  box.style.color=kind==='error'?'#991b1b':'#166534';
+}
+async function loadPersonalFields(target) {
+  if(!afrodarAuth.isConfigured) return;
+  const session=await afrodarAuth.getSession();
+  if(!session) return;
+  const [{data:userResult,error:userError},{data:personal,error:personalError}]=await Promise.all([
+    supabase.auth.getUser().then(result=>({data:result.data.user,error:result.error})),
+    supabase.from('personal_profiles').select('birthdate').eq('user_id',session.user.id).maybeSingle()
+  ]);
+  if(userError) throw userError;
+  if(personalError) throw personalError;
+  const profile=await afrodarData.getCurrentProfile();
+  if(profile?.display_name) setReactValue(target.fields.name,profile.display_name);
+  if(userResult?.email) {
+    target.fields.email.readOnly=true;
+    target.fields.email.setAttribute('aria-readonly','true');
+    setReactValue(target.fields.email,userResult.email);
+  }
+  if(userResult?.phone) {
+    target.fields.phone.readOnly=true;
+    target.fields.phone.setAttribute('aria-readonly','true');
+    setReactValue(target.fields.phone,userResult.phone);
+  }
+  if(profile?.country_code) {
+    ensureCountryOption(target.fields.country,profile.country_code);
+    const countryName=COUNTRY_NAMES[profile.country_code] || profile.country_code;
+    setReactValue(target.fields.country,countryName);
+  }
+  if(personal?.birthdate) setReactValue(target.fields.birthdate,personal.birthdate);
+}
+async function savePersonalFields(target) {
+  if(busy) return;
+  busy=true;
+  target.save.disabled=true;
+  const original=target.save.textContent;
+  target.save.textContent='جارٍ الحفظ…';
+  try {
+    const session=await afrodarAuth.getSession();
+    if(!session) throw new Error('انتهت الجلسة. سجّل الدخول مرة أخرى.');
+    const countryCode=COUNTRY_CODES[target.fields.country.value];
+    if(!countryCode) throw new Error('اختَر دولة من القائمة قبل الحفظ.');
+    const displayName=target.fields.name.value.trim();
+    if(!displayName) throw new Error('أدخل الاسم الشخصي.');
+    await afrodarData.updateCurrentProfile({displayName,countryCode});
+    const {error}=await supabase.from('personal_profiles').upsert({
+      user_id:session.user.id,
+      birthdate:target.fields.birthdate.value || null
+    },{onConflict:'user_id'});
+    if(error) throw error;
+    showMessage(target.panel,'تم حفظ بيانات الحساب الشخصي في قاعدة البيانات بنجاح.');
+  } catch(error) {
+    showMessage(target.panel,error?.message || 'تعذر حفظ بيانات الحساب الشخصي.', 'error');
+  } finally {
+    target.save.disabled=false;
+    target.save.textContent=original || 'حفظ';
+    busy=false;
+  }
+}
+async function attachPersonalSettings() {
+  const target=findPanel();
+  if(!target || target.panel===lastPanel) return;
+  lastPanel=target.panel;
+  try {
+    await loadPersonalFields(target);
+    target.save.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      savePersonalFields(target);
+    },true);
+  } catch(error) {
+    showMessage(target.panel,error?.message || 'تعذر تحميل بيانات الحساب من قاعدة البيانات.','error');
+  }
+}
+const observer=new MutationObserver(()=>{ void attachPersonalSettings(); });
+observer.observe(document.documentElement,{childList:true,subtree:true});
+void attachPersonalSettings();
