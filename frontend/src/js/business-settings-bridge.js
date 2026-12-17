@@ -97,6 +97,125 @@ function ensureCityField(target) {
   countryLabel.parentElement.insertBefore(label,countryLabel);
   return label.querySelector('input');
 }
+
+function ensureLogoCard(target) {
+  let card=target.panel.querySelector('[data-afrodar-store-logo]');
+  if(card) return card;
+  const descriptionLabel=target.fields.description.closest('label');
+  if(!descriptionLabel) return null;
+  card=document.createElement('section');
+  card.dataset.afrodarStoreLogo='true';
+  card.className='rounded-2xl bg-white p-4 ring-1 ring-[var(--line)]';
+  const heading=document.createElement('h3');
+  heading.className='text-base font-black text-slate-900';
+  heading.textContent='صورة المتجر / الشعار';
+  const row=document.createElement('div');
+  row.className='mt-3 flex items-center gap-3';
+  const previewWrap=document.createElement('div');
+  previewWrap.className='grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[var(--primary-soft)] text-3xl';
+  const placeholder=document.createElement('span');
+  placeholder.dataset.logoPlaceholder='true';
+  placeholder.textContent='🏪';
+  const preview=document.createElement('img');
+  preview.dataset.logoPreview='true';
+  preview.alt='شعار المتجر';
+  preview.className='h-full w-full object-cover';
+  preview.hidden=true;
+  previewWrap.append(placeholder,preview);
+  const controls=document.createElement('div');
+  controls.className='min-w-0 flex-1';
+  const hint=document.createElement('p');
+  hint.className='text-xs font-bold leading-6 text-slate-500';
+  hint.textContent='اختار صورة من الاستديو لتظهر كشعار لمتجرك. الصيغ JPG وPNG وWEBP، والحد الأقصى 5 ميجابايت.';
+  const button=document.createElement('button');
+  button.type='button';
+  button.dataset.logoPick='true';
+  button.className='mt-2 rounded-xl bg-[var(--navy)] px-4 py-2.5 text-sm font-black text-white';
+  button.textContent='اختيار صورة من الاستديو';
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='image/jpeg,image/png,image/webp';
+  input.hidden=true;
+  input.dataset.logoInput='true';
+  const status=document.createElement('p');
+  status.dataset.logoStatus='true';
+  status.className='mt-2 text-xs font-bold leading-5 text-slate-500';
+  controls.append(hint,button,input,status);
+  row.append(previewWrap,controls);
+  card.append(heading,row);
+  descriptionLabel.insertAdjacentElement('afterend',card);
+  button.addEventListener('click',()=>input.click());
+  input.addEventListener('change',()=>{void uploadStoreLogo(target,card,input,button);});
+  return card;
+}
+function renderStoreLogo(target,path) {
+  const card=ensureLogoCard(target);
+  if(!card) return;
+  const preview=card.querySelector('[data-logo-preview]');
+  const placeholder=card.querySelector('[data-logo-placeholder]');
+  const button=card.querySelector('[data-logo-pick]');
+  const status=card.querySelector('[data-logo-status]');
+  if(path) {
+    preview.src=supabase.storage.from('store-logos').getPublicUrl(path).data.publicUrl;
+    preview.hidden=false;
+    placeholder.hidden=true;
+    button.textContent='تغيير صورة المتجر';
+    status.textContent='صورة المتجر محفوظة.';
+  } else {
+    preview.removeAttribute('src');
+    preview.hidden=true;
+    placeholder.hidden=false;
+    button.textContent='اختيار صورة من الاستديو';
+    status.textContent='لم تتم إضافة صورة للمتجر بعد.';
+  }
+}
+async function uploadStoreLogo(target,card,input,button) {
+  const file=input.files?.[0];
+  if(!file) return;
+  const status=card.querySelector('[data-logo-status]');
+  const setStatus=(message,isError=false)=>{
+    status.textContent=message;
+    status.style.color=isError?'#b91c1c':'#475569';
+  };
+  try {
+    if(!activeStore) throw new Error('لم يتم العثور على متجرك في قاعدة البيانات.');
+    const session=await afrodarAuth.getSession();
+    if(!session||session.user.id!==activeStore.user_id) throw new Error('انتهت الجلسة. سجّل الدخول مرة أخرى.');
+    const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+    const extension=extensions[file.type];
+    if(!extension) throw new Error('اختار صورة بصيغة JPG أو PNG أو WEBP.');
+    if(file.size>5*1024*1024) throw new Error('حجم الصورة أكبر من 5 ميجابايت.');
+    button.disabled=true;
+    setStatus('جارٍ رفع الصورة...');
+    const oldPath=activeStore.logo_path||null;
+    const path=session.user.id+'/'+activeStore.id+'/'+crypto.randomUUID()+'.'+extension;
+    const {error:uploadError}=await supabase.storage.from('store-logos').upload(path,file,{
+      cacheControl:'3600',upsert:false,contentType:file.type
+    });
+    if(uploadError) throw uploadError;
+    const {data,error:updateError}=await supabase.from('business_profiles')
+      .update({logo_path:path})
+      .eq('id',activeStore.id).eq('user_id',session.user.id)
+      .select('id,logo_path').single();
+    if(updateError) {
+      await supabase.storage.from('store-logos').remove([path]);
+      throw updateError;
+    }
+    activeStore.logo_path=data.logo_path;
+    renderStoreLogo(target,data.logo_path);
+    setStatus('تم رفع صورة المتجر وحفظها بنجاح.');
+    if(oldPath&&oldPath!==path) {
+      const {error:removeError}=await supabase.storage.from('store-logos').remove([oldPath]);
+      if(removeError) console.warn('[Afrodar] Previous store logo cleanup failed:',removeError);
+    }
+  } catch(error) {
+    setStatus(error?.message||'تعذر رفع صورة المتجر. حاول مرة تانية.',true);
+  } finally {
+    button.disabled=false;
+    input.value='';
+  }
+}
+
 function applySubscription(target,request,store) {
   const headings=[...target.panel.querySelectorAll('h3')];
   const heading=headings.find(node=>(node.textContent||'').includes('الدفع والاشتراك'));
@@ -132,7 +251,7 @@ async function loadBusiness(target) {
   if(!session) throw new Error('سجّل الدخول أولاً لعرض بيانات المتجر.');
   const [{data:store,error:storeError},{data:requests,error:requestError}]=await Promise.all([
     supabase.from('business_profiles')
-      .select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,hide_phone,who_sees,hide_last_seen,who_can_message,who_can_see_products')
+      .select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,hide_phone,who_sees,hide_last_seen,who_can_message,who_can_see_products,logo_path')
       .eq('user_id',session.user.id).maybeSingle(),
     supabase.from('subscription_requests')
       .select('plan_code,status,created_at')
@@ -149,6 +268,7 @@ async function loadBusiness(target) {
   activeStore=store;
   lastLoadKey=session.user.id+':'+store.id;
   setReactValue(target.fields.name,store.store_name||'');
+  renderStoreLogo(target,store.logo_path||null);
   setReactValue(target.fields.phone,store.contact_phone||'');
   setReactValue(target.fields.description,store.description||'');
   const city=ensureCityField(target);
@@ -216,7 +336,7 @@ async function saveBusiness(target) {
     if(values.store_name.length>120||values.description.length>1000||city?.length>80) throw new Error('تجاوزت الحد المسموح لأحد الحقول.');
     const {data,error}=await supabase.from('business_profiles').update(values)
       .eq('id',activeStore.id).eq('user_id',session.user.id)
-      .select('id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,hide_phone,who_sees,hide_last_seen,who_can_message,who_can_see_products')
+      .select('id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,hide_phone,who_sees,hide_last_seen,who_can_message,who_can_see_products,logo_path')
       .single();
     if(error) throw error;
     activeStore=data;
@@ -233,6 +353,7 @@ function attach() {
   if(!target||target.panel===activePanel) return;
   activePanel=target.panel;
   ensureCityField(target);
+  ensureLogoCard(target);
   target.fields.email.readOnly=true;
   target.panel.addEventListener('click',event=>{
     const button=event.target.closest('button');
