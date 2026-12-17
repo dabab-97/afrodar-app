@@ -63,7 +63,7 @@ if (!supabase) {
     });
   } else {
     show('أدخل رمز التأكيد الموجود في رسالة البريد لإكمال التفعيل.');
-    form.hidden = true;
+    form.hidden = false;
   }
 }
 
