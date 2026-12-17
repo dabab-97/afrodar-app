@@ -452,7 +452,7 @@ async function loadBusiness(target) {
     const note=document.createElement('p');
     note.dataset.afrodarPrivacyNote='true';
     note.className='mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold leading-6 text-amber-800';
-    note.textContent='تنبيه: الخيارات تُحفظ كتفضيلات حالياً، لكن تطبيقها الكامل على ظهور المتجر والمنتجات والمراسلة لم يكتمل بعد. لا تعتمد عليها كحماية نهائية الآن.';
+    note.textContent='إعداد «من يرى متجري؟» يتحكم في ظهور متجرك بالدليل العام، وإعداد «من يقدر يشوف منتجاتي؟» يتحكم في ظهور منتجاتك بالسوق. خيار الأصدقاء غير مفعّل حتى الآن.';
     privacyHeading.insertAdjacentElement('afterend',note);
   }
   removeSubscriptionSection(target);
@@ -491,7 +491,7 @@ async function saveBusiness(target) {
       .single();
     if(error) throw error;
     activeStore=data;
-    showMessage(target.panel,'تم حفظ بيانات المتجر وتفضيلات الخصوصية في قاعدة البيانات. تطبيق قيود الخصوصية على السوق والرسائل لم يكتمل بعد.');
+    showMessage(target.panel,'تم حفظ بيانات المتجر. إعدادات ظهور المتجر والمنتجات تُطبّق الآن على الدليل والسوق العام. خيار الأصدقاء والمراسلة لم يكتمل بعد.');
   } catch(error) {
     showMessage(target.panel,error?.message||'تعذر حفظ بيانات المتجر.','error');
   } finally {
