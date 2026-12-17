@@ -136,7 +136,7 @@ export const afrodarData = {
     return data;
   },
 
-  async listPublicProducts({ limit = 24, countryCode, category } = {}) {
+  async listPublicProducts({ limit = 24, countryCode, category, search } = {}) {
     requireClient();
     let query = supabase
       .from('public_marketplace_products')
@@ -146,6 +146,11 @@ export const afrodarData = {
 
     if (countryCode) query = query.eq('country_code', countryCode);
     if (category) query = query.eq('category', category);
+
+    // Search only the public product name; keep the query parameterized by the SDK.
+    const term = typeof search === 'string' ? search.trim().slice(0, 80) : '';
+    if (term) query = query.ilike('name', `%${term}%`);
+
     const { data, error } = await query;
     if (error) throw error;
     return data ?? [];
