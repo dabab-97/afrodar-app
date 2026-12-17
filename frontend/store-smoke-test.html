@@ -4,31 +4,73 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071F45">
-  <title>Afrodar — اختبار إنشاء متجر</title>
+  <title>Afrodar — اختبار المتجر والمنتجات</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f5f8;color:#14243b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:20px}
-    main{width:min(100%,480px);background:#fff;border:1px solid #e3e8ef;border-radius:20px;padding:24px;box-shadow:0 12px 40px #071f4512}
-    h1{margin:0 0 8px;color:#071F45;font-size:23px}p{line-height:1.7;color:#5c6878;margin:0 0 20px}
-    label{display:block;font-weight:650;margin:14px 0 7px}input{width:100%;padding:13px;border:1px solid #cbd4df;border-radius:11px;font:inherit}
-    button{width:100%;border:0;border-radius:11px;background:#071F45;color:#fff;padding:14px;font:inherit;font-weight:700;margin-top:18px}
-    button:disabled{opacity:.55}#status{margin-top:16px;padding:12px;border-radius:10px;background:#f1f4f8;color:#26364b;white-space:pre-wrap;overflow-wrap:anywhere}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f5f8;color:#14243b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px}
+    main{width:min(100%,620px);margin:3vh auto;background:#fff;border:1px solid #e3e8ef;border-radius:20px;padding:22px;box-shadow:0 12px 40px #071f4512}
+    h1{margin:0 0 8px;color:#071F45;font-size:23px}h2{font-size:18px;color:#071F45;margin:22px 0 8px}
+    p{line-height:1.7;color:#5c6878;margin:0 0 16px}
+    label{display:block;font-weight:650;margin:12px 0 6px}
+    input,textarea{width:100%;padding:12px;border:1px solid #cbd4df;border-radius:11px;font:inherit;background:#fff;color:#14243b}
+    textarea{min-height:78px;resize:vertical}
+    button{width:100%;border:0;border-radius:11px;background:#071F45;color:#fff;padding:13px;font:inherit;font-weight:700;margin-top:14px}
+    button:disabled{opacity:.55}
+    #status,.result{margin-top:14px;padding:12px;border-radius:10px;background:#f1f4f8;color:#26364b;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+    .section{border-top:1px solid #e8edf3;margin-top:22px;padding-top:4px}
+    .note{font-size:13px;color:#68778a;margin-top:8px}
     a{display:inline-block;margin-top:18px;color:#0a2a5e}
-    small{display:block;margin-top:12px;color:#68778a;line-height:1.6}
+    [hidden]{display:none!important}
   </style>
 </head>
 <body>
   <main>
     <h1>اختبار قاعدة بيانات أفرو دار</h1>
-    <p>اختبار مؤقت لإنشاء متجر تجريبي واحد مرتبط بحسابك. المتجر سيُحفظ كمسودة ولن يظهر للزوار.</p>
+    <p>اختبار اتصال المتجر بحسابك، وتعديل بياناته، وإضافة منتج تجريبي كمسودة غير منشورة.</p>
+
     <form id="store-form">
       <label for="store-name">اسم المتجر</label>
       <input id="store-name" value="متجر اختبار أفرو دار" maxlength="100" required>
-      <label for="store-city">المدينة (اختياري)</label>
+      <label for="store-city">المدينة</label>
       <input id="store-city" maxlength="80" placeholder="اكتب المدينة">
       <button id="submit" type="submit">إنشاء المتجر التجريبي</button>
     </form>
+
     <div id="status" role="status">جارٍ التحقق من جلسة الدخول…</div>
-    <small>هذا الاختبار لا ينشئ حساباً جديداً ولا يغيّر بيانات تسجيل الدخول. إذا كان لديك متجر بالفعل، سيعرضه بدلاً من إنشاء متجر ثانٍ.</small>
+
+    <section id="edit-section" class="section" hidden>
+      <h2>اختبار تعديل المتجر</h2>
+      <form id="edit-form">
+        <label for="edit-store-name">اسم المتجر</label>
+        <input id="edit-store-name" maxlength="100" required>
+        <label for="edit-store-city">المدينة</label>
+        <input id="edit-store-city" maxlength="80">
+        <button id="edit-submit" type="submit">حفظ التعديل والتحقق منه</button>
+      </form>
+      <div id="edit-result" class="result" role="status">لم يتم اختبار التعديل بعد.</div>
+    </section>
+
+    <section id="product-section" class="section" hidden>
+      <h2>اختبار إضافة منتج</h2>
+      <form id="product-form">
+        <label for="product-name">اسم المنتج</label>
+        <input id="product-name" value="منتج تجريبي — أفرو دار" maxlength="120" required>
+        <label for="product-description">الوصف</label>
+        <textarea id="product-description" maxlength="1000">منتج تجريبي لاختبار الحفظ في قاعدة البيانات، ولن يُنشر للزوار.</textarea>
+        <label for="product-price">السعر التجريبي</label>
+        <input id="product-price" type="number" min="0" step="0.01" value="0" required>
+        <label for="product-currency">العملة (رمز ISO)</label>
+        <input id="product-currency" value="SDG" minlength="3" maxlength="3" required>
+        <label for="product-quantity">الكمية</label>
+        <input id="product-quantity" type="number" min="0" step="1" value="1" required>
+        <label for="product-category">التصنيف</label>
+        <input id="product-category" value="اختبار" maxlength="80">
+        <button id="product-submit" type="submit">حفظ المنتج كمسودة</button>
+      </form>
+      <div id="product-result" class="result" role="status">لم تتم إضافة منتج بعد.</div>
+      <div class="note">سيُحفظ المنتج بحالة draft ومراجعة pending؛ لن يظهر في السوق العام.</div>
+    </section>
+
+    <p class="note">الاختبار لا ينشئ حساباً جديداً ولا يغيّر بيانات تسجيل الدخول. لا يمكن للحساب إنشاء متجر ثانٍ.</p>
     <a href="./">العودة إلى أفرو دار</a>
   </main>
   <script type="module" src="/src/js/store-smoke-test.js"></script>
