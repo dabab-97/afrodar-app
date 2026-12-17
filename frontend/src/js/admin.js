@@ -111,6 +111,8 @@ async function loadUsers() {
   try {
     const data = await callAdmin({ action: "list_users" });
     statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.className = "status-card";
     workspace.hidden = false;
     renderUsers(data.users || []);
   } catch (error) {
@@ -143,6 +145,8 @@ async function loadQueue() {
     counters.products.textContent = summary.products ?? "—";
     counters.requests.textContent = summary.pendingRequests ?? queue.requests.length;
     statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.className = "status-card";
     workspace.hidden = false;
     render();
   } catch (error) {
