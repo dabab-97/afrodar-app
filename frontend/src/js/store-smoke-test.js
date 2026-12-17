@@ -21,9 +21,14 @@ const productResult = document.querySelector('#product-result');
 let activeStore = null;
 let currencyByCountry = new Map();
 const currencyInput = document.querySelector('#product-currency');
+const currencyNames = {"AED":"الدرهم الإماراتي","BHD":"الدينار البحريني","DZD":"الدينار الجزائري","DJF":"الفرنك الجيبوتي","EGP":"الجنيه المصري","IQD":"الدينار العراقي","JOD":"الدينار الأردني","KWD":"الدينار الكويتي","KMF":"الفرنك القمري","LBP":"الليرة اللبنانية","LYD":"الدينار الليبي","MAD":"الدرهم المغربي","MRU":"الأوقية الموريتانية","OMR":"الريال العُماني","QAR":"الريال القطري","SAR":"الريال السعودي","SDG":"الجنيه السوداني","SOS":"الشلن الصومالي","SYP":"الليرة السورية","TND":"الدينار التونسي","USD":"الدولار الأمريكي","YER":"الريال اليمني"};
 function setCurrencyForCountry(countryCode) {
   const code = currencyByCountry.get(countryCode);
-  if (code) currencyInput.value = code;
+  currencyInput.value = code || '';
+  const preview = document.querySelector('#store-currency-preview');
+  preview.textContent = code
+    ? 'العملة الافتراضية: ' + code + ' — ' + (currencyNames[code] || 'عملة الدولة')
+    : 'لا توجد عملة افتراضية محددة لهذه الدولة؛ اختر العملة يدوياً.';
 }
 async function loadCurrencyMap() {
   const { data, error } = await supabase.from('country_currency_map').select('country_code,currency_code');
