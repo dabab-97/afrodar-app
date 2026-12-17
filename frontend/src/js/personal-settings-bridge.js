@@ -64,10 +64,16 @@ function ensureCountryOption(select,code) {
 function findPanel() {
   const fields=Object.fromEntries(Object.keys(LABELS).map(key=>[key,labelControl(key)]));
   if(Object.values(fields).some(value=>!value)) return null;
-  const panel=commonAncestor(Object.values(fields));
+  let panel=commonAncestor(Object.values(fields));
   if(!panel) return null;
-  const save=[...panel.querySelectorAll('button')].find(button=>['حفظ','Save'].includes((button.innerText||button.textContent||'').trim()));
-  return save ? {panel,fields,save} : null;
+  let save=null;
+  while(panel && !save) {
+    save=[...panel.querySelectorAll('button')].find(button=>
+      ['حفظ','Save'].includes((button.innerText||button.textContent||'').trim())
+    ) || null;
+    if(!save) panel=panel.parentElement;
+  }
+  return panel && save ? {panel,fields,save} : null;
 }
 function showMessage(panel,message,kind='success') {
   let box=panel.querySelector('[data-afrodar-profile-message]');
