@@ -121,8 +121,8 @@ const guestActionTerms = [
   'حظر','إبلاغ','أبلغ','قبول','رفض','تأكيد','رفع','تحميل','صورة','فيديو',
   'صوت','ميكروفون','مرفق','منازعة','دعم','اتصال','اتصل','اطلب','طلب',
   'دردشة','مكالمة','تغيير','كلمة المرور','الدردشات','الأصدقاء','الضبط','الإعدادات',
-  'إدارة','حساب','الملف الشخصي','حساب العمل',
-  'like','comment','share','follow','message','send','buy','purchase','order',
+  'إدارة','حساب','الملف الشخصي','حساب العمل','السلة','الدفع','دفع','المفضلة',
+  'like','comment','share','follow','message','send','buy','purchase','order','cart','payment','wishlist','favorite',
   'checkout','add','save','edit','delete','upload','download','call','chat',
   'block','report','subscribe','publish','post','reply','submit','contact',
   'support','dispute','voice','record','microphone','camera','attach'
