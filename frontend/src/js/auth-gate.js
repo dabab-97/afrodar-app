@@ -231,7 +231,7 @@ form.addEventListener('submit',async event=>{
     if (mode==='signup') {
       const result=await afrodarAuth.signUpWithEmail({email,password,displayName:value('displayName'),countryCode:value('countryCode')||'SD'});
       if (!result.session) {
-        setNote('تم إنشاء طلب الحساب. راجع بريدك لتأكيده، ثم سجّل الدخول.', 'success');
+        setNote('تم إنشاء الحساب. افتح رسالة التأكيد؛ الرابط يفتح صفحة تحقق آمنة، ولو تعذّر فتحه أدخل رمز الرسالة في صفحة التأكيد.', 'success');
         return;
       }
       await completeLogin(result,value('displayName'),value('countryCode')||'SD');
