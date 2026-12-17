@@ -146,6 +146,7 @@
     <form id="create-form" class="hidden">
       <div class="chosen-level"><span id="chosen-level-label">نوع المتجر: تاجر صغير</span><button id="change-level" type="button">تغيير الاختيار</button></div>
       <label class="field"><span>اسم المتجر</span><input id="create-name" required maxlength="120" placeholder="اسم المتجر"></label>
+      <label class="field"><span>رقم التواصل</span><input id="create-phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="أدخل رقم التواصل مع مفتاح الدولة"></label>
       <div class="grid">
         <input id="create-level" type="hidden" value="small">
         <label class="field"><span>الدولة</span><select id="create-country"><option value="DZ">الجزائر</option><option value="BH">البحرين</option><option value="KM">جزر القمر</option><option value="DJ">جيبوتي</option><option value="EG">مصر</option><option value="IQ">العراق</option><option value="JO">الأردن</option><option value="KW">الكويت</option><option value="LB">لبنان</option><option value="LY">ليبيا</option><option value="MR">موريتانيا</option><option value="MA">المغرب</option><option value="OM">عُمان</option><option value="PS">فلسطين</option><option value="QA">قطر</option><option value="SA">السعودية</option><option value="SO">الصومال</option><option value="SD" selected>السودان</option><option value="SY">سوريا</option><option value="TN">تونس</option><option value="AE">الإمارات</option><option value="YE">اليمن</option></select></label>
@@ -153,7 +154,14 @@
       <p id="create-currency-preview" class="muted">العملة الافتراضية حسب الدولة المختارة: جارٍ التحميل…</p>
       <label class="field"><span>المدينة</span><input id="create-city" maxlength="100" placeholder="المدينة"></label>
       <label class="field"><span>وصف المتجر</span><textarea id="create-description" maxlength="1000" placeholder="نبذة مختصرة عن المتجر"></textarea></label>
-      <div class="section-actions"><button id="create-back" type="button" class="secondary">رجوع</button><button id="create-submit" type="submit">تسجيل المتجر</button></div>
+      <div class="divider"></div>
+      <h2>مستندات التحقق</h2>
+      <p class="muted">ارفع صوراً واضحة. الملفات تُحفظ في مساحة خاصة ولا تظهر للعامة. الصيغ المقبولة JPG وPNG وWEBP، بحد أقصى 5 ميجابايت لكل صورة.</p>
+      <label class="field"><span>صورة الهوية — الوجه الأمامي</span><input id="identity-front" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <label class="field"><span>صورة الهوية — الوجه الخلفي</span><input id="identity-back" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <label class="field"><span>صورة السيلفي</span><input id="identity-selfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required></label>
+      <p class="muted">لن يتم نشر صور الهوية أو السيلفي في المتجر أو عرضها في صفحات المنتجات.</p>
+      <div class="section-actions"><button id="create-back" type="button" class="secondary">رجوع</button><button id="create-submit" type="submit">إنشاء المتجر وإرسال الطلب للمراجعة</button></div>
     </form>
     <div id="create-status" class="status" role="status">جارٍ التحقق من حسابك…</div>
   </section>
