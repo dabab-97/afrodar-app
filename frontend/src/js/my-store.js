@@ -9,6 +9,7 @@ const productForm = $('#product-form');
 const productsList = $('#products-list');
 let activeStore = null;
 let activeUser = null;
+let currencyByCountry = new Map();
 
 function status(target, message, kind = 'info') {
   target.textContent = message;
@@ -26,7 +27,7 @@ function formatPrice(value, currency) {
 function resetProductForm() {
   productForm.reset();
   $('#product-id').value = '';
-  $('#product-currency').value = activeStore?.country_code === 'SD' ? 'SDG' : 'USD';
+  $('#product-currency').value = currencyByCountry.get(activeStore?.country_code) || '';
   $('#product-quantity').value = '1';
   $('#product-form-title').textContent = 'إضافة منتج جديد';
   $('#product-save').textContent = 'حفظ المنتج كمسودة';
@@ -39,6 +40,11 @@ async function requireUser() {
   if (!data.user) throw new Error('سجّل الدخول من صفحة أفرو دار أولاً، ثم افتح إدارة المتجر مرة أخرى.');
   activeUser = data.user;
   return data.user;
+}
+async function loadCurrencyMap() {
+  const { data, error } = await supabase.from('country_currency_map').select('country_code,currency_code');
+  if (error) throw error;
+  currencyByCountry = new Map((data || []).map(row => [row.country_code, row.currency_code]));
 }
 async function fetchStore() {
   const { data, error } = await supabase.from('business_profiles')
@@ -59,7 +65,7 @@ function renderStore(store) {
   $('#store-city').value = store.city || '';
   $('#store-country-label').value = store.country_code || '';
   $('#store-description').value = store.description || '';
-  if (!$('#product-id').value) $('#product-currency').value = store.country_code === 'SD' ? 'SDG' : 'USD';
+  if (!$('#product-id').value) $('#product-currency').value = currencyByCountry.get(store.country_code) || '';
 }
 function productCard(product) {
   const card = document.createElement('article');
@@ -226,7 +232,7 @@ productForm.addEventListener('submit', async event => {
     const quantity = Number($('#product-quantity').value);
     if (!name) throw new Error('اسم المنتج مطلوب.');
     if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
-    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('رمز العملة يجب أن يتكون من 3 أحرف كبيرة.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
     if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
     const values = {
       name,
@@ -273,6 +279,7 @@ $('#store-refresh').addEventListener('click', async () => {
 
 try {
   await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
   await refreshPage();
 } catch (error) {
   status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
