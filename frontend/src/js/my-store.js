@@ -386,7 +386,19 @@ function showPricingScreen(level) {
 function showPlanFeatures(level, plan) {
   selectedMerchantLevel = level;
   selectedPlan = plan;
-  const amount = plan === 'yearly' ? '50function showLevelForm(level, plan) {
+function showPlanFeatures(level, plan) {
+  selectedMerchantLevel = level;
+  selectedPlan = plan;
+  const amount = plan === 'yearly' ? '50' + '$' : '5' + '$';
+  const period = plan === 'yearly' ? 'اشتراك سنوي' : 'اشتراك شهري';
+  $('#features-plan-summary').textContent = 'التاجر الصغير · ' + period + ' ' + amount;
+  levelPicker.classList.add('hidden');
+  levelForm.classList.add('hidden');
+  $('#pricing-panel').classList.add('hidden');
+  $('#features-panel').classList.remove('hidden');
+  status($('#create-status'), 'راجع مميزات الباقة، وبعدها اضغط إتمام الاشتراك لمواصلة بيانات المتجر.');
+}
+function showLevelForm(level, plan) {
   selectedMerchantLevel = level;
   selectedPlan = plan || null;
   $('#create-level').value = level;
