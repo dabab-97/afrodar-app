@@ -3,10 +3,19 @@ import { supabase, afrodarAuth } from "./data/supabase-client.js";
 const statusEl = document.querySelector("#admin-status");
 const workspace = document.querySelector("#admin-workspace");
 const queueContent = document.querySelector("#queue-content");
-const productCount = document.querySelector("#product-count");
-const storeCount = document.querySelector("#store-count");
-let activeTab = "products";
-let queue = { products: [], stores: [] };
+const counters = {
+  users: document.querySelector("#user-count"),
+  stores: document.querySelector("#store-total"),
+  products: document.querySelector("#product-total"),
+  requests: document.querySelector("#request-total"),
+};
+const badges = {
+  requests: document.querySelector("#request-badge"),
+  products: document.querySelector("#product-badge"),
+  stores: document.querySelector("#store-badge"),
+};
+let activeTab = "requests";
+let queue = { requests: [], products: [], stores: [] };
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -32,44 +41,81 @@ async function callAdmin(body) {
   return data;
 }
 
+function renderRequest(item) {
+  const store = item.business_profiles || {};
+  const level = item.requested_level === "large" ? "تاجر كبير" : "تاجر صغير";
+  const plan = String(item.plan_code || "").includes("yearly") ? "سنوية" : "شهرية";
+  const images = item.verification_images || {};
+  const docs = [
+    ["front", "الهوية — الوجه الأمامي"],
+    ["back", "الهوية — الوجه الخلفي"],
+    ["selfie", "صورة السيلفي"],
+  ];
+  return `<article class="queue-card">
+    <div class="card-body">
+      <h2>${escapeHtml(store.store_name || "متجر بدون اسم")}</h2>
+      <div class="meta">طلب تسجيل تاجر · ${escapeHtml(level)} · باقة ${escapeHtml(plan)}</div>
+      <div class="request-details">
+        <div class="meta">رقم التواصل: ${escapeHtml(store.contact_phone || "غير متوفر")}<br>الموقع: ${escapeHtml([store.city, store.country_code].filter(Boolean).join("، ") || "غير محدد")}<br>تاريخ الطلب: ${escapeHtml(new Date(item.created_at).toLocaleString("ar"))}</div>
+        <p class="description">${escapeHtml(store.description || "لا يوجد وصف للمتجر.")}</p>
+        <div class="verification-grid">${docs.map(([key, label]) => {
+          const url = images[key];
+          return `<div class="verification-item"><span>${label}</span>${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(url)}" alt="${label}" loading="lazy"><span>فتح المستند</span></a>` : '<div class="verification-missing">المستند غير متاح حالياً</div>'}</div>`;
+        }).join("")}</div>
+      </div>
+      <div class="card-actions">
+        <button class="action approve" data-decision="approved" data-kind="request" data-id="${escapeHtml(item.id)}" type="button">قبول الطلب ونشر المتجر</button>
+        <button class="action reject" data-decision="rejected" data-kind="request" data-id="${escapeHtml(item.id)}" type="button">رفض الطلب</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderModerationItem(item, isProduct) {
+  const title = isProduct ? item.name : item.store_name;
+  const image = isProduct ? item.image_urls?.[0] : "";
+  const store = isProduct ? item.business_profiles?.store_name : item.store_name;
+  const location = [item.city || item.business_profiles?.city, item.country_code || item.business_profiles?.country_code].filter(Boolean).join("، ");
+  const description = item.description || "لا يوجد وصف إضافي.";
+  const price = isProduct ? `<div class="price">${escapeHtml(item.price)} ${escapeHtml(item.currency_code)}</div>` : "";
+  const category = isProduct ? `<div class="meta">التصنيف: ${escapeHtml(item.category || "غير محدد")} · الكمية: ${escapeHtml(item.quantity)}</div>` : `<div class="meta">المستوى: ${escapeHtml(item.merchant_level === "large" ? "تاجر كبير" : "تاجر صغير")}</div>`;
+  return `<article class="queue-card">
+    <div class="media">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy">` : "لا توجد صورة"}</div>
+    <div class="card-body"><h2>${escapeHtml(title)}</h2>
+      <div class="meta">${isProduct ? `المتجر: ${escapeHtml(store || "غير معروف")} · ` : ""}${escapeHtml(location || "الموقع غير محدد")}</div>
+      ${category}${price}<p class="description">${escapeHtml(description)}</p>
+      <div class="card-actions">
+        <button class="action approve" data-decision="approved" data-kind="${isProduct ? "product" : "store"}" data-id="${escapeHtml(item.id)}" type="button">اعتماد ونشر</button>
+        <button class="action reject" data-decision="rejected" data-kind="${isProduct ? "product" : "store"}" data-id="${escapeHtml(item.id)}" type="button">رفض</button>
+      </div>
+    </div>
+  </article>`;
+}
+
 function render() {
-  productCount.textContent = queue.products.length;
-  storeCount.textContent = queue.stores.length;
-  const items = queue[activeTab];
+  const items = queue[activeTab] || [];
+  badges.requests.textContent = queue.requests.length;
+  badges.products.textContent = queue.products.length;
+  badges.stores.textContent = queue.stores.length;
   if (!items.length) {
     queueContent.innerHTML = '<div class="empty">ما في عناصر بانتظار المراجعة في القسم ده حالياً.</div>';
     return;
   }
-  queueContent.innerHTML = `<div class="queue-grid">${items.map((item) => {
-    const isProduct = activeTab === "products";
-    const title = isProduct ? item.name : item.store_name;
-    const image = isProduct ? item.image_urls?.[0] : "";
-    const store = isProduct ? item.business_profiles?.store_name : item.store_name;
-    const location = [item.city || item.business_profiles?.city, item.country_code || item.business_profiles?.country_code].filter(Boolean).join("، ");
-    const description = item.description || "لا يوجد وصف إضافي.";
-    const price = isProduct ? `<div class="price">${escapeHtml(item.price)} ${escapeHtml(item.currency_code)}</div>` : "";
-    const category = isProduct ? `<div class="meta">التصنيف: ${escapeHtml(item.category || "غير محدد")} · الكمية: ${escapeHtml(item.quantity)}</div>` : `<div class="meta">المستوى: ${escapeHtml(item.merchant_level === "large" ? "تاجر كبير" : "تاجر صغير")}</div>`;
-    return `<article class="queue-card">
-      <div class="media">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy">` : "لا توجد صورة"}</div>
-      <div class="card-body">
-        <h2>${escapeHtml(title)}</h2>
-        <div class="meta">${isProduct ? `المتجر: ${escapeHtml(store || "غير معروف")} · ` : ""}${escapeHtml(location || "الموقع غير محدد")}</div>
-        ${category}${price}
-        <p class="description">${escapeHtml(description)}</p>
-        <div class="card-actions">
-          <button class="action approve" data-decision="approved" data-id="${escapeHtml(item.id)}" type="button">اعتماد ونشر</button>
-          <button class="action reject" data-decision="rejected" data-id="${escapeHtml(item.id)}" type="button">رفض</button>
-        </div>
-      </div>
-    </article>`;
-  }).join("")}</div>`;
+  queueContent.innerHTML = `<div class="queue-grid">${items.map((item) =>
+    activeTab === "requests" ? renderRequest(item) : renderModerationItem(item, activeTab === "products")
+  ).join("")}</div>`;
 }
 
 async function loadQueue() {
-  setStatus("جاري تحميل عناصر المراجعة…");
+  setStatus("جاري تحميل بيانات لوحة الإدارة…");
   try {
     const data = await callAdmin({ action: "list_queue" });
-    queue = { products: data.products || [], stores: data.stores || [] };
+    queue = { requests: data.requests || [], products: data.products || [], stores: data.stores || [] };
+    const summary = data.summary || {};
+    counters.users.textContent = summary.users ?? "—";
+    counters.stores.textContent = summary.stores ?? "—";
+    counters.products.textContent = summary.products ?? "—";
+    counters.requests.textContent = summary.pendingRequests ?? queue.requests.length;
     statusEl.hidden = true;
     workspace.hidden = false;
     render();
@@ -93,15 +139,13 @@ queueContent.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-decision]");
   if (!button) return;
   const decision = button.dataset.decision;
+  const kind = button.dataset.kind;
   let reason = "";
-  if (decision === "rejected") {
-    reason = window.prompt("اكتب سبب الرفض (اختياري):") || "";
-  }
+  if (decision === "rejected") reason = window.prompt("اكتب سبب الرفض (اختياري):") || "";
   const id = button.dataset.id;
-  const isProduct = activeTab === "products";
-  const action = isProduct ? "moderate_product" : "moderate_store";
-  const label = decision === "approved" ? "اعتماد ونشر" : "رفض";
-  if (!window.confirm(`متأكد من ${label} ${isProduct ? "العنصر" : "المتجر"}؟`)) return;
+  const action = kind === "request" ? "moderate_subscription_request" : kind === "product" ? "moderate_product" : "moderate_store";
+  const label = decision === "approved" ? "الموافقة على" : "رفض";
+  if (!window.confirm(`متأكد من ${label} ${kind === "request" ? "طلب التاجر" : kind === "product" ? "المنتج" : "المتجر"}؟`)) return;
   button.disabled = true;
   try {
     await callAdmin({ action, id, decision, reason });
