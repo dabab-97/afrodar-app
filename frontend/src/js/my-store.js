@@ -57,6 +57,42 @@ function renderStore(store) {
   activeStore = store;
   createPanel.classList.add('hidden');
   management.classList.remove('hidden');
+  management.dataset.level = store.merchant_level;
+  const dashboard = $('#merchant-dashboard');
+  dashboard.dataset.level = store.merchant_level;
+  dashboard.replaceChildren();
+  const isLarge = store.merchant_level === 'large';
+  const heading = document.createElement('h3');
+  heading.textContent = isLarge ? 'لوحة التاجر الكبير' : 'لوحة التاجر الصغير';
+  const intro = document.createElement('p');
+  intro.textContent = isLarge
+    ? 'واجهة موسعة لمتجرك. إدارة بيانات المتجر والمنتجات متاحة الآن، والخصائص المتقدمة ستظهر بعد اعتماد تفاصيلها.'
+    : 'واجهة مبسطة لإدارة متجرك ومنتجاتك ومتابعة حالة النشر والمراجعة.';
+  const tiles = document.createElement('div');
+  tiles.className = 'dashboard-tiles';
+  const tileData = isLarge
+    ? [
+        ['إدارة المنتجات', 'إضافة المنتجات وتعديل بياناتها متاح الآن.'],
+        ['بيانات المتجر', 'تحديث الاسم والمدينة والوصف متاح الآن.'],
+        ['الجملة والمخزون المتقدم', 'قيد التجهيز؛ لم تُفعّل صلاحياته بعد.'],
+        ['حالة النشر والمراجعة', 'تابع حالة كل منتج من قائمة المنتجات.']
+      ]
+    : [
+        ['إدارة المنتجات', 'إضافة المنتجات وتعديل بياناتها.'],
+        ['بيانات المتجر', 'تحديث الاسم والمدينة والوصف.'],
+        ['حالة النشر والمراجعة', 'متابعة حالة المنتجات من القائمة.']
+      ];
+  for (const [titleText, bodyText] of tileData) {
+    const tile = document.createElement('div');
+    tile.className = 'dashboard-tile';
+    const title = document.createElement('strong');
+    title.textContent = titleText;
+    const body = document.createElement('span');
+    body.textContent = bodyText;
+    tile.append(title, body);
+    tiles.append(tile);
+  }
+  dashboard.append(heading, intro, tiles);
   $('#store-title').textContent = store.store_name;
   $('#store-level').textContent = store.merchant_level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
   $('#store-state').textContent = store.publication_status === 'published' ? 'منشور' : store.publication_status === 'suspended' ? 'موقوف' : 'مسودة';
