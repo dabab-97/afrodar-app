@@ -16,6 +16,7 @@ function safeNext() {
     const candidate = new URL(raw, window.location.origin);
     if (candidate.origin !== window.location.origin) return home;
     if (!candidate.pathname.startsWith(import.meta.env.BASE_URL || '/')) return home;
+    if (candidate.pathname.endsWith('/auth-confirm.html')) return home;
     return candidate;
   } catch {
     return home;
