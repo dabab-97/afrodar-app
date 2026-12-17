@@ -1,4 +1,4 @@
-import { afrodarAuth, afrodarData } from './data/supabase-client.js';
+import { afrodarAuth, afrodarData, supabase } from './data/supabase-client.js';
 
 const gate = document.createElement('section');
 gate.id = 'afrodar-auth-gate';
@@ -24,6 +24,7 @@ gate.innerHTML = `
     </form>
     <button class="af-auth-guest" id="af-auth-guest" type="button">تصفح كزائر</button>
     <p class="af-auth-note" id="af-auth-note" role="status" aria-live="polite"></p>
+    <button class="af-auth-resend" id="af-auth-resend" type="button" hidden>إعادة إرسال رسالة التأكيد</button>
     <p class="af-auth-foot">حسابك محمي بتوثيق Supabase</p>
   </div>`;
 document.body.append(gate);
@@ -32,6 +33,7 @@ const fields = gate.querySelector('#af-auth-fields');
 const form = gate.querySelector('#af-auth-form');
 const submit = gate.querySelector('#af-auth-submit');
 const note = gate.querySelector('#af-auth-note');
+const resendButton = gate.querySelector('#af-auth-resend');
 const guestButton = gate.querySelector('#af-auth-guest');
 let mode = 'login';
 let method = 'phone';
@@ -53,6 +55,7 @@ function value(name) { return fields.querySelector(`[name="${name}"]`)?.value?.t
 function render() {
   awaitingOtp = false;
   setNote('');
+  resendButton.hidden = true;
   gate.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
   gate.querySelectorAll('[data-method]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.method===method)));
   const signupName = mode==='signup' ? `
@@ -241,7 +244,12 @@ form.addEventListener('submit',async event=>{
     }
   } catch(error) {
     console.error('[Afrodar] Authentication error:',error);
-    setNote(error?.message || 'تعذر إكمال العملية. حاول مرة أخرى.', 'error');
+    if (method === 'email' && mode === 'login' && /email not confirmed/i.test(error?.message || '')) {
+      setNote('البريد لم يُؤكَّد بعد. بعد إصلاح رسالة التأكيد، استخدم زر إعادة الإرسال مرة واحدة فقط.', 'error');
+      resendButton.hidden = false;
+    } else {
+      setNote(error?.message || 'تعذر إكمال العملية. حاول مرة أخرى.', 'error');
+    }
   } finally {
     submit.disabled=false;
   }
@@ -264,3 +272,29 @@ try {
   setNote(error?.message || 'تعذر فحص جلسة الحساب.', 'error');
 }
 render();
+
+
+resendButton.addEventListener('click', async () => {
+  const email = value('email');
+  if (!email || !supabase) {
+    setNote('اكتب البريد الإلكتروني أولاً.', 'error');
+    return;
+  }
+  resendButton.disabled = true;
+  setNote('جاري طلب رسالة تأكيد واحدة…');
+  try {
+    const emailRedirectTo = new URL(import.meta.env.BASE_URL || '/', window.location.origin).toString();
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo },
+    });
+    if (error) throw error;
+    setNote('تم طلب رسالة واحدة. افتح أحدث رسالة فقط ولا تضغط الرابط أكثر من مرة.', 'success');
+  } catch (error) {
+    console.error('[Afrodar] Confirmation resend failed:', error);
+    setNote(error?.message || 'تعذر إرسال رسالة التأكيد. انتظر قليلاً قبل المحاولة مرة أخرى.', 'error');
+  } finally {
+    resendButton.disabled = false;
+  }
+});
