@@ -153,7 +153,7 @@ export const afrodarData = {
   async getCurrentProfile() {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError) throw error;
+    if (userError) throw userError;
     if (!userData.user) return null;
     const { data, error } = await supabase.from('profiles')
       .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
