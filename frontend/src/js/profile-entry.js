@@ -1,0 +1,51 @@
+import { afrodarAuth } from './data/supabase-client.js';
+
+const ENTRY_ID = 'afrodar-profile-entry';
+
+function showProfileEntry() {
+  if (document.getElementById(ENTRY_ID)) return;
+  if (location.pathname.endsWith('/profile-settings.html')) return;
+
+  const link = document.createElement('a');
+  link.id = ENTRY_ID;
+  link.href = `${import.meta.env.BASE_URL}profile-settings.html`;
+  link.textContent = 'ملفي الشخصي';
+  link.setAttribute('aria-label', 'فتح الملف الشخصي وإعدادات الحساب');
+  link.style.cssText = [
+    'position:fixed',
+    'z-index:9998',
+    'inset-inline-start:14px',
+    'bottom:calc(78px + env(safe-area-inset-bottom, 0px))',
+    'display:inline-flex',
+    'align-items:center',
+    'justify-content:center',
+    'min-height:44px',
+    'padding:0 17px',
+    'border:1px solid #d4af37',
+    'border-radius:24px',
+    'background:#071f45',
+    'color:#f7df91',
+    'font:700 13px system-ui,sans-serif',
+    'text-decoration:none',
+    'box-shadow:0 8px 24px #071f4533'
+  ].join(';');
+  document.body.append(link);
+}
+
+window.addEventListener('afrodar:authenticated', showProfileEntry);
+window.addEventListener('afrodar:supabase-status', async (event) => {
+  if (!event.detail?.configured) return;
+  try {
+    if (await afrodarAuth.getSession()) showProfileEntry();
+  } catch (error) {
+    console.warn('[Afrodar] Profile entry could not verify the session:', error);
+  }
+});
+
+if (afrodarAuth.isConfigured) {
+  try {
+    if (await afrodarAuth.getSession()) showProfileEntry();
+  } catch (error) {
+    console.warn('[Afrodar] Profile entry session check failed:', error);
+  }
+}
