@@ -154,11 +154,15 @@ async function loadBusiness(target) {
   const city=ensureCityField(target);
   if(city) city.value=store.city||'';
   if(session.user.email) {
+    const emailLabel=target.fields.email.closest('label')?.querySelector('span');
+    if(emailLabel) emailLabel.textContent='بريد الحساب المرتبط';
     target.fields.email.readOnly=true;
     target.fields.email.setAttribute('aria-readonly','true');
     setReactValue(target.fields.email,session.user.email);
   } else {
     target.fields.email.readOnly=true;
+    const emailLabel=target.fields.email.closest('label')?.querySelector('span');
+    if(emailLabel) emailLabel.textContent='بريد الحساب المرتبط';
     target.fields.email.placeholder='لا يوجد بريد مرتبط بالحساب';
     target.fields.email.value='';
   }
@@ -173,6 +177,14 @@ async function loadBusiness(target) {
   if(whoSees) setRadio('who-sees-store-business',whoSees);
   if(whoMessage) setRadio('who-can-message-business',whoMessage);
   if(whoProducts) setRadio('who-can-see-products-business',whoProducts);
+  const privacyHeading=[...target.panel.querySelectorAll('h3')].find(node=>(node.textContent||'').includes('الخصوصية والأمان'));
+  if(privacyHeading&&!privacyHeading.parentElement.querySelector('[data-afrodar-privacy-note]')) {
+    const note=document.createElement('p');
+    note.dataset.afrodarPrivacyNote='true';
+    note.className='mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold leading-6 text-amber-800';
+    note.textContent='تنبيه: الخيارات تُحفظ كتفضيلات حالياً، لكن تطبيقها الكامل على ظهور المتجر والمنتجات والمراسلة لم يكتمل بعد. لا تعتمد عليها كحماية نهائية الآن.';
+    privacyHeading.insertAdjacentElement('afterend',note);
+  }
   applySubscription(target,requests?.[0]||null,store);
   showMessage(target.panel,'تم تحميل بيانات متجرك وإعدادات الخصوصية من قاعدة البيانات.');
 }
@@ -208,7 +220,7 @@ async function saveBusiness(target) {
       .single();
     if(error) throw error;
     activeStore=data;
-    showMessage(target.panel,'تم حفظ بيانات المتجر وإعدادات الخصوصية في قاعدة البيانات بنجاح.');
+    showMessage(target.panel,'تم حفظ بيانات المتجر وتفضيلات الخصوصية في قاعدة البيانات. تطبيق قيود الخصوصية على السوق والرسائل لم يكتمل بعد.');
   } catch(error) {
     showMessage(target.panel,error?.message||'تعذر حفظ بيانات المتجر.','error');
   } finally {
