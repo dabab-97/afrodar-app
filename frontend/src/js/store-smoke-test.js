@@ -5,6 +5,7 @@ const button = document.querySelector('#submit');
 const status = document.querySelector('#status');
 const nameInput = document.querySelector('#store-name');
 const cityInput = document.querySelector('#store-city');
+const countryInput = document.querySelector('#store-country');
 const merchantLevelInput = document.querySelector('#merchant-level');
 const editSection = document.querySelector('#edit-section');
 const editForm = document.querySelector('#edit-form');
@@ -58,6 +59,7 @@ function renderStore(store) {
   );
   nameInput.value = store.store_name;
   cityInput.value = store.city || '';
+  countryInput.value = store.country_code || 'SD';
   button.disabled = true;
   button.textContent = 'المتجر موجود بالفعل';
   editName.value = store.store_name;
@@ -99,7 +101,7 @@ form.addEventListener('submit', async (event) => {
         user_id: user.id,
         store_name: storeName,
         description: 'متجر تجريبي للتحقق من اتصال قاعدة بيانات أفرو دار.',
-        country_code: 'SD',
+        country_code: countryInput.value,
         city: cityInput.value.trim() || null,
         merchant_level: merchantLevel,
         publication_status: 'draft'
