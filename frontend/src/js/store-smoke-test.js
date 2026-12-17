@@ -87,7 +87,7 @@ function renderStore(store) {
 
 try {
   await currentUser();
-  await loadCurrencyMap();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Currency defaults unavailable:', error); }
   setCurrencyForCountry(countryInput.value);
   const store = await loadStore();
   if (store) {
