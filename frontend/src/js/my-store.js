@@ -6,6 +6,12 @@ const management = $('#management');
 const createForm = $('#create-form');
 const storeForm = $('#store-form');
 const productForm = $('#product-form');
+const galleryInput = $('#product-gallery');
+const cameraInput = $('#product-camera');
+const imagePreview = $('#product-image-preview');
+let selectedImageFiles = [];
+let existingImageUrls = [];
+let previewObjectUrls = [];
 const productsList = $('#products-list');
 let activeStore = null;
 let activeUser = null;
@@ -63,7 +69,90 @@ function formatPrice(value, currency) {
   const amount = Number(value);
   return (Number.isFinite(amount) ? amount.toLocaleString('ar', { maximumFractionDigits: 2 }) : value) + ' ' + currency;
 }
+function clearImagePreview() {
+  previewObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  previewObjectUrls = [];
+  selectedImageFiles = [];
+  existingImageUrls = [];
+  galleryInput.value = '';
+  cameraInput.value = '';
+  imagePreview.replaceChildren();
+}
+function renderImagePreview() {
+  previewObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  previewObjectUrls = [];
+  imagePreview.replaceChildren();
+  const items = [
+    ...existingImageUrls.map(url => ({ url, existing: true })),
+    ...selectedImageFiles.map((file, index) => {
+      const url = URL.createObjectURL(file);
+      previewObjectUrls.push(url);
+      return { url, existing: false, index };
+    })
+  ];
+  for (const item of items) {
+    const wrap = document.createElement('div');
+    wrap.className = 'image-preview-item';
+    const img = document.createElement('img');
+    img.src = item.url;
+    img.alt = 'معاينة صورة المنتج';
+    wrap.append(img);
+    if (!item.existing) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'حذف';
+      remove.setAttribute('aria-label', 'حذف الصورة المختارة');
+      remove.addEventListener('click', () => {
+        selectedImageFiles.splice(item.index, 1);
+        renderImagePreview();
+      });
+      wrap.append(remove);
+    }
+    imagePreview.append(wrap);
+  }
+}
+function addImageFiles(fileList) {
+  const incoming = Array.from(fileList || []);
+  for (const file of incoming) {
+    if (!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type)) {
+      status($('#product-status'), 'صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP أو AVIF.', 'error');
+      continue;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      status($('#product-status'), 'حجم كل صورة يجب ألا يتجاوز 5 ميجابايت.', 'error');
+      continue;
+    }
+    if (existingImageUrls.length + selectedImageFiles.length >= 6) {
+      status($('#product-status'), 'الحد الأقصى 6 صور للمنتج.', 'error');
+      break;
+    }
+    selectedImageFiles.push(file);
+  }
+  renderImagePreview();
+}
+async function uploadProductImages(productId, files, currentUrls = []) {
+  const uploadedPaths = [];
+  const urls = [...currentUrls];
+  try {
+    for (const file of files) {
+      const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' })[file.type];
+      const path = `${activeUser.id}/${activeStore.id}/${productId}/${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from('product-images').upload(path, file, {
+        cacheControl: '3600', upsert: false, contentType: file.type
+      });
+      if (error) throw error;
+      uploadedPaths.push(path);
+      const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+      urls.push(data.publicUrl);
+    }
+    return urls;
+  } catch (error) {
+    if (uploadedPaths.length) await supabase.storage.from('product-images').remove(uploadedPaths);
+    throw error;
+  }
+}
 function resetProductForm() {
+  clearImagePreview();
   productForm.reset();
   $('#product-id').value = '';
   setCurrencyValue(currencyByCountry.get(activeStore?.country_code) || '');
@@ -172,6 +261,14 @@ function productCard(product) {
   edit.type = 'button'; edit.className = 'secondary'; edit.textContent = 'تعديل البيانات';
   edit.addEventListener('click', () => beginProductEdit(product));
   actions.append(edit);
+  if (Array.isArray(product.image_urls) && product.image_urls.length) {
+    const image = document.createElement('img');
+    image.src = product.image_urls[0];
+    image.alt = product.name;
+    image.loading = 'lazy';
+    image.style.cssText = 'width:88px;height:88px;object-fit:cover;border-radius:10px;margin-top:10px';
+    card.append(image);
+  }
   card.append(head, review, description, actions);
   return card;
 }
@@ -179,7 +276,7 @@ async function loadProducts() {
   productsList.replaceChildren();
   statusBox('جارٍ تحميل المنتجات…');
   const { data, error } = await supabase.from('merchant_products')
-    .select('id,business_id,name,description,price,currency_code,quantity,category,publication_status,moderation_status,created_at')
+    .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at')
     .eq('business_id', activeStore.id)
     .order('created_at', { ascending: false });
   if (error) {
@@ -213,6 +310,9 @@ function setCategoryValue(value) {
   select.value = category;
 }
 function beginProductEdit(product) {
+  clearImagePreview();
+  existingImageUrls = Array.isArray(product.image_urls) ? [...product.image_urls] : [];
+  renderImagePreview();
   $('#product-id').value = product.id;
   $('#product-name').value = product.name || '';
   $('#product-description').value = product.description || '';
@@ -340,7 +440,7 @@ productForm.addEventListener('submit', async event => {
     if (id) {
       result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
         .eq('id', id).eq('business_id', activeStore.id)
-        .select('id,business_id,name,description,price,currency_code,quantity,category,publication_status,moderation_status,created_at').single();
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
     } else {
       result = await supabase.from('merchant_products').insert({
         business_id: activeStore.id,
@@ -349,9 +449,17 @@ productForm.addEventListener('submit', async event => {
         city: activeStore.city,
         publication_status: 'draft',
         moderation_status: 'pending'
-      }).select('id,business_id,name,description,price,currency_code,quantity,category,publication_status,moderation_status,created_at').single();
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
     }
     if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
     status($('#product-status'), id
       ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
       : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
@@ -363,6 +471,10 @@ productForm.addEventListener('submit', async event => {
     setBusy(button, false, originalLabel);
   }
 });
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
 $('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
 $('#store-refresh').addEventListener('click', async () => {
   const button = $('#store-refresh'); button.disabled = true;
