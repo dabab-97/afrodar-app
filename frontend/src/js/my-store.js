@@ -10,6 +10,40 @@ const productsList = $('#products-list');
 let activeStore = null;
 let activeUser = null;
 let currencyByCountry = new Map();
+const currencyNames = {"AED":"الدرهم الإماراتي","BHD":"الدينار البحريني","DZD":"الدينار الجزائري","DJF":"الفرنك الجيبوتي","EGP":"الجنيه المصري","IQD":"الدينار العراقي","JOD":"الدينار الأردني","KWD":"الدينار الكويتي","KMF":"الفرنك القمري","LBP":"الليرة اللبنانية","LYD":"الدينار الليبي","MAD":"الدرهم المغربي","MRU":"الأوقية الموريتانية","OMR":"الريال العُماني","QAR":"الريال القطري","SAR":"الريال السعودي","SDG":"الجنيه السوداني","SOS":"الشلن الصومالي","SYP":"الليرة السورية","TND":"الدينار التونسي","USD":"الدولار الأمريكي","YER":"الريال اليمني"};
+function currencyLabel(code) {
+  return code + ' — ' + (currencyNames[code] || 'عملة محفوظة سابقاً');
+}
+function configureCurrencySelect() {
+  const select = $('#product-currency');
+  const current = select.value;
+  select.replaceChildren();
+  for (const [code, name] of Object.entries(currencyNames).sort(([a], [b]) => a.localeCompare(b))) {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = code + ' — ' + name;
+    select.append(option);
+  }
+  if (current) setCurrencyValue(current);
+}
+function setCurrencyValue(value) {
+  const select = $('#product-currency');
+  const code = String(value || '');
+  if (code && !Array.from(select.options).some(option => option.value === code)) {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = currencyLabel(code);
+    select.append(option);
+  }
+  select.value = code;
+}
+function updateDefaultCurrencyPreview(countryCode) {
+  const code = currencyByCountry.get(countryCode);
+  const preview = $('#create-currency-preview');
+  if (preview) preview.textContent = code
+    ? 'العملة الافتراضية حسب الدولة المختارة: ' + currencyLabel(code) + '. ويمكن اختيار عملة أخرى لكل منتج.'
+    : 'لم تتوفر عملة افتراضية لهذه الدولة حالياً.';
+}
 
 function status(target, message, kind = 'info') {
   target.textContent = message;
@@ -27,7 +61,7 @@ function formatPrice(value, currency) {
 function resetProductForm() {
   productForm.reset();
   $('#product-id').value = '';
-  $('#product-currency').value = currencyByCountry.get(activeStore?.country_code) || '';
+  setCurrencyValue(currencyByCountry.get(activeStore?.country_code) || 'SDG');
   $('#product-quantity').value = '1';
   $('#product-form-title').textContent = 'إضافة منتج جديد';
   $('#product-save').textContent = 'حفظ المنتج كمسودة';
@@ -45,6 +79,8 @@ async function loadCurrencyMap() {
   const { data, error } = await supabase.from('country_currency_map').select('country_code,currency_code');
   if (error) throw error;
   currencyByCountry = new Map((data || []).map(row => [row.country_code, row.currency_code]));
+  configureCurrencySelect();
+  updateDefaultCurrencyPreview($('#create-country').value);
 }
 async function fetchStore() {
   const { data, error } = await supabase.from('business_profiles')
@@ -101,7 +137,7 @@ function renderStore(store) {
   $('#store-city').value = store.city || '';
   $('#store-country-label').value = store.country_code || '';
   $('#store-description').value = store.description || '';
-  if (!$('#product-id').value) $('#product-currency').value = currencyByCountry.get(store.country_code) || '';
+  if (!$('#product-id').value) setCurrencyValue(currencyByCountry.get(store.country_code) || 'SDG');
 }
 function productCard(product) {
   const card = document.createElement('article');
@@ -176,7 +212,7 @@ function beginProductEdit(product) {
   $('#product-name').value = product.name || '';
   $('#product-description').value = product.description || '';
   $('#product-price').value = product.price;
-  $('#product-currency').value = product.currency_code;
+  setCurrencyValue(product.currency_code);
   $('#product-quantity').value = product.quantity;
   setCategoryValue(product.category);
   $('#product-form-title').textContent = 'تعديل بيانات المنتج';
@@ -199,6 +235,8 @@ async function refreshPage() {
   renderStore(store);
   await loadProducts();
 }
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
 
 createForm.addEventListener('submit', async event => {
   event.preventDefault();
