@@ -341,6 +341,31 @@ async function refreshPage() {
   await loadProducts();
 }
 
+const levelPicker = $('#level-picker');
+const levelForm = $('#create-form');
+const chosenLevelLabel = $('#chosen-level-label');
+
+function showLevelForm(level) {
+  $('#create-level').value = level;
+  chosenLevelLabel.textContent = 'نوع المتجر: ' + (level === 'large' ? 'تاجر كبير' : 'تاجر صغير');
+  levelPicker.classList.add('hidden');
+  levelForm.classList.remove('hidden');
+  status($('#create-status'), 'أكمل بيانات متجرك. المستوى المختار: ' + (level === 'large' ? 'تاجر كبير.' : 'تاجر صغير.'));
+  $('#create-name').focus();
+}
+
+function showLevelPicker() {
+  levelForm.classList.add('hidden');
+  levelPicker.classList.remove('hidden');
+  status($('#create-status'), 'اختَر مستوى المتجر للمتابعة.');
+}
+
+document.querySelectorAll('[data-merchant-level]').forEach(button => {
+  button.addEventListener('click', () => showLevelForm(button.dataset.merchantLevel));
+});
+$('#change-level').addEventListener('click', showLevelPicker);
+$('#create-back').addEventListener('click', showLevelPicker);
+
 $('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
 
 createForm.addEventListener('submit', async event => {
