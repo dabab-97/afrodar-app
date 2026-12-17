@@ -4,30 +4,96 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071F45">
-  <title>أفرو دار — متجري</title>
+  <title>أفرو دار — إدارة المتجر</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f5f8;color:#14243b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:22px}
-    main{width:min(100%,560px);margin:7vh auto;background:#fff;border:1px solid #e3e8ef;border-radius:20px;padding:24px;box-shadow:0 12px 40px #071f4512}
-    h1{margin:0;color:#071F45;font-size:25px}p{line-height:1.7;color:#5c6878}
-    .brand{color:#b18b25;font-weight:800;letter-spacing:2px;font-size:12px;margin-bottom:8px}
-    .store{border:1px solid #e3e8ef;border-radius:14px;padding:16px;margin-top:18px}
-    .name{font-size:20px;font-weight:800;color:#071F45;margin:0 0 12px}
-    .meta{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f4}
-    .meta:last-child{border:0}.key{color:#68778a}.value{font-weight:650;text-align:left;overflow-wrap:anywhere}
-    .status{padding:12px;border-radius:10px;background:#f1f4f8;line-height:1.6;margin-top:16px}
-    .draft{color:#8a6410;background:#fff7df;border-radius:20px;padding:4px 10px;font-size:12px}
-    a{display:inline-block;margin:18px 12px 0 0;color:#0a2a5e}
-    button{border:0;border-radius:10px;background:#071F45;color:#fff;padding:12px 18px;font:inherit;font-weight:700;margin-top:16px}
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#14243b;background:#f3f5f8;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;padding:18px 14px 40px;background:linear-gradient(180deg,#071f45 0,#071f45 190px,#f3f5f8 190px)}
+    main{width:min(100%,760px);margin:0 auto}.top{color:white;padding:10px 4px 24px}.brand{color:#d7b85b;font-weight:900;letter-spacing:2px;font-size:12px}.top h1{margin:8px 0;font-size:27px}.top p{margin:0;color:#d9e2f1;line-height:1.7;font-size:14px}
+    .panel{background:#fff;border:1px solid #e3e8ef;border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 10px 30px #071f450c}
+    h2{margin:0 0 14px;font-size:18px;color:#071f45}.muted{color:#65748a;font-size:13px;line-height:1.7;margin:-6px 0 14px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:block;margin:0 0 12px}.field span{display:block;font-size:13px;font-weight:750;margin:0 0 7px;color:#34445b}
+    input,textarea,select{width:100%;border:1px solid #dce3ec;border-radius:11px;background:#fbfcfe;padding:12px;font:inherit;color:#14243b;outline:none}
+    input:focus,textarea:focus,select:focus{border-color:#b18b25;box-shadow:0 0 0 3px #b18b251c}textarea{min-height:84px;resize:vertical}
+    button,.linkbtn{border:0;border-radius:11px;background:#071f45;color:white;padding:12px 17px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:8px}
+    button.gold{background:#b18b25;color:#071f45}button:disabled{opacity:.55;cursor:wait}.secondary{background:#edf1f6;color:#243750}
+    .status{padding:12px 14px;border-radius:11px;background:#f1f4f8;color:#34445b;line-height:1.65;font-size:13px;white-space:pre-wrap;margin:10px 0 0}
+    .status.success{background:#eaf7ef;color:#17643a}.status.error{background:#fff0ef;color:#9a2922}
+    .store-summary{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.pill{display:inline-block;background:#fff7df;color:#8a6410;border-radius:30px;padding:5px 10px;font-size:12px;font-weight:800}
+    .product{border:1px solid #e7ebf1;border-radius:14px;padding:14px;margin-top:10px}.product-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.product h3{margin:0 0 6px;font-size:15px}.meta{font-size:12px;color:#66758a;line-height:1.7}.product-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.product-actions button{padding:8px 12px;font-size:12px}
+    .hidden{display:none!important}.section-actions{display:flex;gap:9px;flex-wrap:wrap}.divider{height:1px;background:#edf0f4;margin:16px 0}
+    @media(max-width:560px){body{padding:12px 10px 30px}.grid{grid-template-columns:1fr}.panel{padding:15px}.top h1{font-size:24px}}
   </style>
 </head>
 <body>
 <main>
-  <div class="brand">AFRODAR</div>
-  <h1>متجري</h1>
-  <p>بيانات متجرك المحفوظة في قاعدة البيانات، وتظهر هنا لصاحب الحساب فقط.</p>
-  <div id="store" class="status" role="status">جارٍ تحميل بيانات المتجر…</div>
-  <button id="refresh" type="button">تحديث البيانات</button>
-  <div><a href="./">العودة إلى أفرو دار</a></div>
+  <header class="top">
+    <div class="brand">AFRODAR</div>
+    <h1>إدارة متجرك</h1>
+    <p>سجّل متجرك أولاً، وبعد نجاح التسجيل بتظهر ليك إدارة المنتجات. كل حساب عنده متجر واحد.</p>
+  </header>
+
+  <section id="create-panel" class="panel">
+    <h2>تسجيل متجر جديد</h2>
+    <p class="muted">اختَر مستوى التاجر. المستوى يحدد نوع لوحة المتجر، ويمكن تطويره لاحقاً وفق قواعد أفرو دار.</p>
+    <form id="create-form">
+      <label class="field"><span>اسم المتجر</span><input id="create-name" required maxlength="120" placeholder="اسم المتجر"></label>
+      <div class="grid">
+        <label class="field"><span>نوع التاجر</span><select id="create-level"><option value="small">تاجر صغير</option><option value="large">تاجر كبير</option></select></label>
+        <label class="field"><span>الدولة</span><select id="create-country"><option value="SD">السودان</option><option value="EG">مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="DZ">الجزائر</option><option value="MA">المغرب</option><option value="IQ">العراق</option><option value="JO">الأردن</option><option value="LY">ليبيا</option><option value="TN">تونس</option><option value="YE">اليمن</option><option value="SO">الصومال</option><option value="SS">جنوب السودان</option></select></label>
+      </div>
+      <label class="field"><span>المدينة</span><input id="create-city" maxlength="100" placeholder="المدينة"></label>
+      <label class="field"><span>وصف المتجر</span><textarea id="create-description" maxlength="1000" placeholder="نبذة مختصرة عن المتجر"></textarea></label>
+      <button id="create-submit" type="submit">تسجيل المتجر</button>
+    </form>
+    <div id="create-status" class="status" role="status">جارٍ التحقق من حسابك…</div>
+  </section>
+
+  <div id="management" class="hidden">
+    <section class="panel">
+      <div class="store-summary">
+        <div><h2 id="store-title">متجري</h2><div id="store-level" class="pill"></div></div>
+        <span id="store-state" class="pill">مسودة</span>
+      </div>
+      <div id="store-meta" class="muted"></div>
+      <div class="divider"></div>
+      <h2>تعديل بيانات المتجر</h2>
+      <form id="store-form">
+        <label class="field"><span>اسم المتجر</span><input id="store-name" required maxlength="120"></label>
+        <div class="grid">
+          <label class="field"><span>المدينة</span><input id="store-city" maxlength="100"></label>
+          <label class="field"><span>الدولة</span><input id="store-country-label" disabled></label>
+        </div>
+        <label class="field"><span>وصف المتجر</span><textarea id="store-description" maxlength="1000"></textarea></label>
+        <div class="section-actions"><button id="store-save" type="submit">حفظ بيانات المتجر</button><button id="store-refresh" type="button" class="secondary">تحديث</button></div>
+        <div id="store-status" class="status" role="status"></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>منتجات متجرك</h2>
+      <p class="muted">المنتج الجديد يُحفظ كمسودة وبانتظار المراجعة. لا يمكن نشره أو تغيير حالة المراجعة من هذه الصفحة.</p>
+      <div id="products-list"><div class="status">جارٍ تحميل المنتجات…</div></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="product-form-title">إضافة منتج جديد</h2>
+      <form id="product-form">
+        <input id="product-id" type="hidden">
+        <label class="field"><span>اسم المنتج</span><input id="product-name" required maxlength="160" placeholder="اسم المنتج"></label>
+        <label class="field"><span>الوصف</span><textarea id="product-description" maxlength="3000" placeholder="وصف المنتج"></textarea></label>
+        <div class="grid">
+          <label class="field"><span>السعر</span><input id="product-price" type="number" min="0" step="0.01" required></label>
+          <label class="field"><span>العملة (ISO)</span><input id="product-currency" value="SDG" minlength="3" maxlength="3" required></label>
+          <label class="field"><span>الكمية</span><input id="product-quantity" type="number" min="0" step="1" value="1" required></label>
+          <label class="field"><span>التصنيف</span><input id="product-category" maxlength="100" placeholder="مثلاً: إلكترونيات"></label>
+        </div>
+        <div class="section-actions"><button id="product-save" type="submit" class="gold">حفظ المنتج كمسودة</button><button id="product-cancel" type="button" class="secondary hidden">إلغاء التعديل</button></div>
+        <div id="product-status" class="status" role="status"></div>
+      </form>
+    </section>
+  </div>
+
+  <p style="text-align:center"><a class="linkbtn secondary" href="./">العودة إلى أفرو دار</a></p>
 </main>
 <script type="module" src="/src/js/my-store.js"></script>
 </body>
