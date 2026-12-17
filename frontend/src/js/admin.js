@@ -92,6 +92,32 @@ function renderModerationItem(item, isProduct) {
   </article>`;
 }
 
+function renderUsers(users) {
+  queueContent.innerHTML = `<div class="users-heading"><div><h2>مستخدمو أفرو دار</h2><p class="meta">إجمالي الحسابات: ${users.length}</p></div><button class="refresh-button" id="back-to-queues" type="button">رجوع للمراجعة</button></div>
+    <div class="queue-grid">${users.map((user) => `<article class="queue-card user-card"><div class="card-body">
+      <h2>${escapeHtml(user.display_name || "مستخدم بدون اسم")}</h2>
+      <div class="user-email">${escapeHtml(user.email || "لا يوجد بريد إلكتروني")}</div>
+      <div class="meta">الدولة: ${escapeHtml(user.country_code || "غير محددة")}<br>الحساب: ${escapeHtml(user.account_status || "غير معروف")}<br>تأكيد البريد: ${user.email_confirmed ? "مؤكد" : "غير مؤكد"}<br>تاريخ التسجيل: ${escapeHtml(user.created_at ? new Date(user.created_at).toLocaleString("ar") : "غير متوفر")}</div>
+    </div></article>`).join("")}</div>`;
+  queueContent.querySelector("#back-to-queues").addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === "requests"));
+    activeTab = "requests";
+    render();
+  });
+}
+
+async function loadUsers() {
+  setStatus("جاري تحميل حسابات المستخدمين…");
+  try {
+    const data = await callAdmin({ action: "list_users" });
+    statusEl.hidden = true;
+    workspace.hidden = false;
+    renderUsers(data.users || []);
+  } catch (error) {
+    setStatus(error.message, "error");
+  }
+}
+
 function render() {
   const items = queue[activeTab] || [];
   badges.requests.textContent = queue.requests.length;
@@ -134,6 +160,7 @@ document.querySelectorAll(".tab").forEach((button) => {
 });
 
 document.querySelector("#refresh-queue").addEventListener("click", loadQueue);
+document.querySelector("#users-card").addEventListener("click", loadUsers);
 
 queueContent.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-decision]");
