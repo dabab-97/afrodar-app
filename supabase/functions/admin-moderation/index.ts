@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
             images[key] = null;
             continue;
           }
-          const { data, error } = await admin.storage.from("merchant-verification").createSignedUrl(path, 120);
+          const { data, error } = await admin.storage.from("merchant-verification").createSignedUrl(path, 300);
           if (error) {
             console.error("[admin-moderation] Signed document URL failed:", error.message);
             images[key] = null;
