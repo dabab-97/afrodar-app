@@ -1,0 +1,71 @@
+import { supabase } from './data/supabase-client.js';
+
+const status = document.querySelector('#status');
+const form = document.querySelector('#code-form');
+const home = new URL(import.meta.env.BASE_URL || '/', window.location.origin);
+document.querySelector('#home-link').href = home.href;
+
+function show(message, kind = '') {
+  status.textContent = message;
+  status.dataset.kind = kind;
+}
+function safeNext() {
+  const raw = new URLSearchParams(window.location.search).get('next');
+  if (!raw) return home;
+  try {
+    const candidate = new URL(raw, window.location.origin);
+    if (candidate.origin !== window.location.origin) return home;
+    if (!candidate.pathname.startsWith(import.meta.env.BASE_URL || '/')) return home;
+    return candidate;
+  } catch {
+    return home;
+  }
+}
+function finish() {
+  show('تم تأكيد بريدك بنجاح. جاري فتح أفرو دار…', 'success');
+  window.location.replace(safeNext().href);
+}
+
+if (!supabase) {
+  show('تعذر الاتصال بخدمة التحقق. ارجع للتطبيق وحاول لاحقاً.', 'error');
+  form.hidden = false;
+} else {
+  const params = new URLSearchParams(window.location.search);
+  const tokenHash = params.get('token_hash');
+  const type = params.get('type') || 'email';
+
+  if (tokenHash) {
+    try {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+      if (error) throw error;
+      finish();
+    } catch (error) {
+      console.error('[Afrodar] Email confirmation link failed:', error);
+      show('الرابط لم يكتمل. استخدم رمز التأكيد الموجود في نفس الرسالة أدناه.', 'error');
+      form.hidden = false;
+    }
+  } else {
+    show('أدخل رمز التأكيد الموجود في رسالة البريد لإكمال التفعيل.', 'error');
+    form.hidden = false;
+  }
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = document.querySelector('#email').value.trim();
+  const token = document.querySelector('#token').value.trim();
+  const button = form.querySelector('button');
+  if (!email || !token) return;
+  button.disabled = true;
+  show('جاري التحقق من الرمز…');
+  try {
+    const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+    if (error) throw error;
+    finish();
+  } catch (error) {
+    console.error('[Afrodar] Email confirmation code failed:', error);
+    show('الرمز غير صحيح أو انتهت صلاحيته. لا تطلب رسالة جديدة عدة مرات؛ انتظر ثم أعد المحاولة برسالة واحدة.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
