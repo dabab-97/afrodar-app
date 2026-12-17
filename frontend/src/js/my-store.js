@@ -372,7 +372,46 @@ function showPricingScreen(level) {
   const isLarge = level === 'large';
   $('#pricing-title').textContent = isLarge ? 'التاجر الكبير' : 'التاجر الصغير';
   $('#pricing-description').textContent = isLarge ? 'للمتاجر الكبيرة' : 'للمشاريع الصغيرة والبدايات';
-  $('#monthly-price').textContent = isLarge ? '15
+  $('#monthly-price').textContent = isLarge ? '15$' : '5$';
+  $('#yearly-price').textContent = isLarge ? '150$' : '50$';
+  $('#monthly-note').innerHTML = isLarge ? 'شهرياً<br>ابدأ بقوة من أول شهر' : 'شهرياً<br>مرونة كاملة من شهر لشهر';
+  $('#yearly-note').innerHTML = isLarge ? 'سنوياً<br>شهرين كاملين مجاناً' : 'سنوياً<br>شهرين تقريباً مجاناً';
+  $('#yearly-saving').textContent = isLarge ? 'وفّر 30$' : 'وفّر 10$';
+  levelPicker.classList.add('hidden');
+  levelForm.classList.add('hidden');
+  $('#pricing-panel').classList.remove('hidden');
+  status($('#create-status'), 'اختَر الباقة المناسبة للمتابعة.');
+}
+function showLevelForm(level, plan) {
+  selectedMerchantLevel = level;
+  selectedPlan = plan || null;
+  $('#create-level').value = level;
+  const levelName = level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
+  const planName = plan === 'yearly' ? 'سنوية' : 'شهرية';
+  chosenLevelLabel.textContent = 'نوع المتجر: ' + levelName + (plan ? ' · الباقة: ' + planName : '');
+  $('#pricing-panel').classList.add('hidden');
+  levelPicker.classList.add('hidden');
+  levelForm.classList.remove('hidden');
+  status($('#create-status'), 'أكمل بيانات متجرك. اخترت ' + levelName + (plan ? ' والباقة ' + planName + '. الدفع والتفعيل لم يُفعّلا بعد.' : '.'));
+  $('#create-name').focus();
+}
+function showLevelPicker() {
+  selectedMerchantLevel = null;
+  selectedPlan = null;
+  levelForm.classList.add('hidden');
+  $('#pricing-panel').classList.add('hidden');
+  levelPicker.classList.remove('hidden');
+  status($('#create-status'), 'اختَر مستوى المتجر للمتابعة.');
+}
+document.querySelectorAll('[data-merchant-level]').forEach(button => {
+  button.addEventListener('click', () => showPricingScreen(button.dataset.merchantLevel));
+});
+document.querySelectorAll('[data-plan]').forEach(button => {
+  button.addEventListener('click', () => showLevelForm(selectedMerchantLevel, button.dataset.plan));
+});
+$('#pricing-back').addEventListener('click', showLevelPicker);
+$('#change-level').addEventListener('click', showLevelPicker);
+$('#create-back').addEventListener('click', () => showPricingScreen(selectedMerchantLevel || $('#create-level').value));
 
 $('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
 
