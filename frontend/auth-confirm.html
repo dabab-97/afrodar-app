@@ -10,7 +10,8 @@
     main{width:min(100%,440px);padding:28px;border:1px solid #334155;border-radius:22px;background:#111c2f;box-shadow:0 20px 60px #0005}
     h1{margin:0 0 8px;font-size:24px}p{color:#cbd5e1;line-height:1.8}
     label{display:block;margin:14px 0 6px;color:#e2e8f0}input{width:100%;padding:13px;border:1px solid #475569;border-radius:12px;background:#0b1220;color:white;font:inherit}
-    button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#d7a94b;color:#111827;font:inherit;font-weight:700}
+    button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#d7a94b;color:#111827;font:inherit;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
     a{display:block;margin-top:18px;color:#f2c96d;text-align:center}
     [hidden]{display:none!important}#status[data-kind="error"]{color:#fca5a5}#status[data-kind="success"]{color:#86efac}
   </style>
@@ -18,9 +19,10 @@
 <body>
   <main>
     <h1>تأكيد البريد الإلكتروني</h1>
-    <p id="status" role="status" aria-live="polite">جاري التحقق من رابط التأكيد…</p>
+    <p id="status" role="status" aria-live="polite">افتح هذه الصفحة من رسالة أفرو دار، ثم اضغط زر التأكيد لإكمال التسجيل.</p>
+    <button id="confirm-link" type="button" hidden>تأكيد البريد الإلكتروني</button>
     <form id="code-form" hidden>
-      <p>لو الرابط ما اشتغل، أدخل البريد والرمز الموجودين في رسالة التأكيد.</p>
+      <p>أو أدخل البريد والرمز الموجودين في رسالة التأكيد.</p>
       <label for="email">البريد الإلكتروني</label>
       <input id="email" type="email" autocomplete="email" required>
       <label for="token">رمز التأكيد</label>
