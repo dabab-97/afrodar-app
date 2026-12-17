@@ -49,7 +49,6 @@ function updateDefaultCurrencyPreview(countryCode) {
     : 'لم تتوفر عملة افتراضية لهذه الدولة حالياً.';
 }
 configureCurrencySelect();
-setCurrencyValue('SDG');
 
 function status(target, message, kind = 'info') {
   target.textContent = message;
