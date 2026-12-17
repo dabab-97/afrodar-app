@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") ?? "";
-    const token = authorization.replace(/^Bearer\\s+/i, "").trim();
+    const token = authorization.replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ error: "سجّل الدخول أولاً." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
