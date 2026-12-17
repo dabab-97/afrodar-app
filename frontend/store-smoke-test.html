@@ -11,7 +11,7 @@
     h1{margin:0 0 8px;color:#071F45;font-size:23px}h2{font-size:18px;color:#071F45;margin:22px 0 8px}
     p{line-height:1.7;color:#5c6878;margin:0 0 16px}
     label{display:block;font-weight:650;margin:12px 0 6px}
-    input,textarea{width:100%;padding:12px;border:1px solid #cbd4df;border-radius:11px;font:inherit;background:#fff;color:#14243b}
+    input,textarea,select{width:100%;padding:12px;border:1px solid #cbd4df;border-radius:11px;font:inherit;background:#fff;color:#14243b}
     textarea{min-height:78px;resize:vertical}
     button{width:100%;border:0;border-radius:11px;background:#071F45;color:#fff;padding:13px;font:inherit;font-weight:700;margin-top:14px}
     button:disabled{opacity:.55}
@@ -24,21 +24,26 @@
 </head>
 <body>
   <main>
-    <h1>اختبار قاعدة بيانات أفرو دار</h1>
-    <p>اختبار اتصال المتجر بحسابك، وتعديل بياناته، وإضافة منتج تجريبي كمسودة غير منشورة.</p>
+    <h1>اختبار تسجيل المتجر والمنتجات</h1>
+    <p>اختَر مستوى التاجر وسجّل المتجر أولاً. لن تظهر إدارة المنتجات إلا بعد نجاح تسجيل متجر مرتبط بحسابك.</p>
 
     <form id="store-form">
       <label for="store-name">اسم المتجر</label>
       <input id="store-name" value="متجر اختبار أفرو دار" maxlength="100" required>
+      <label for="merchant-level">نوع التاجر</label>
+      <select id="merchant-level" required>
+        <option value="small">تاجر صغير</option>
+        <option value="large">تاجر كبير</option>
+      </select>
       <label for="store-city">المدينة</label>
       <input id="store-city" maxlength="80" placeholder="اكتب المدينة">
-      <button id="submit" type="submit">إنشاء المتجر التجريبي</button>
+      <button id="submit" type="submit">تسجيل المتجر</button>
     </form>
 
     <div id="status" role="status">جارٍ التحقق من جلسة الدخول…</div>
 
     <section id="edit-section" class="section" hidden>
-      <h2>اختبار تعديل المتجر</h2>
+      <h2>تعديل بيانات المتجر</h2>
       <form id="edit-form">
         <label for="edit-store-name">اسم المتجر</label>
         <input id="edit-store-name" maxlength="100" required>
@@ -50,12 +55,13 @@
     </section>
 
     <section id="product-section" class="section" hidden>
-      <h2>اختبار إضافة منتج</h2>
+      <h2>إضافة منتج للمتجر</h2>
+      <p>هذه الخاصية متاحة بعد تسجيل المتجر فقط، والمنتج التجريبي سيُحفظ كمسودة غير منشورة.</p>
       <form id="product-form">
         <label for="product-name">اسم المنتج</label>
         <input id="product-name" value="منتج تجريبي — أفرو دار" maxlength="120" required>
         <label for="product-description">الوصف</label>
-        <textarea id="product-description" maxlength="1000">منتج تجريبي لاختبار الحفظ في قاعدة البيانات، ولن يُنشر للزوار.</textarea>
+        <textarea id="product-description" maxlength="1000">منتج تجريبي لاختبار الحفظ في قاعدة بيانات أفرو دار، ولن يُنشر للزوار.</textarea>
         <label for="product-price">السعر التجريبي</label>
         <input id="product-price" type="number" min="0" step="0.01" value="0" required>
         <label for="product-currency">العملة (رمز ISO)</label>
@@ -70,7 +76,7 @@
       <div class="note">سيُحفظ المنتج بحالة draft ومراجعة pending؛ لن يظهر في السوق العام.</div>
     </section>
 
-    <p class="note">الاختبار لا ينشئ حساباً جديداً ولا يغيّر بيانات تسجيل الدخول. لا يمكن للحساب إنشاء متجر ثانٍ.</p>
+    <p class="note">كل حساب يمكنه امتلاك متجر واحد. اختيار المستوى هنا يحدد نوع المتجر المسجل.</p>
     <a href="./">العودة إلى أفرو دار</a>
   </main>
   <script type="module" src="/src/js/store-smoke-test.js"></script>
