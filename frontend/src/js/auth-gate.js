@@ -127,7 +127,7 @@ document.addEventListener('click', (event) => {
     button.textContent || '',
     button.getAttribute('aria-label') || '',
     button.getAttribute('title') || ''
-  ].join(' ').replace(/\\s+/g, ' ').trim();
+  ].join(' ').replace(/\s+/g, ' ').trim();
   if (!guestActionTerms.some(term => label.includes(term))) return;
   event.preventDefault();
   event.stopPropagation();
