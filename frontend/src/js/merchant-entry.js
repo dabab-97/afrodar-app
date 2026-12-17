@@ -15,8 +15,9 @@ function showMerchantEntry() {
   const link = document.createElement('a');
   link.id = ENTRY_ID;
   link.href = `${import.meta.env.BASE_URL}my-store.html`;
-  link.textContent = 'إدارة متجري';
-  link.setAttribute('aria-label', 'فتح لوحة إدارة المتجر');
+  link.textContent = '🏪';
+  link.setAttribute('aria-label', 'إدارة متجري');
+  link.title = 'إدارة متجري';
   link.style.cssText = [
     'position:fixed',
     'z-index:9998',
@@ -25,10 +26,12 @@ function showMerchantEntry() {
     'display:inline-flex',
     'align-items:center',
     'justify-content:center',
-    'min-height:44px',
-    'padding:0 17px',
+    'width:52px',
+    'height:52px',
+    'padding:0',
+    'font-size:23px',
     'border:1px solid #d4af37',
-    'border-radius:24px',
+    'border-radius:50%',
     'background:#071f45',
     'color:#f7df91',
     'font:700 13px system-ui,sans-serif',
