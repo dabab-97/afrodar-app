@@ -24,3 +24,7 @@
 .af-auth-guest{width:100%;min-height:46px;margin-top:12px;border:1px solid var(--afrodar-gold);border-radius:999px;background:#fff;color:var(--afrodar-navy);font:inherit;font-weight:900;cursor:pointer;transition:background .18s ease,transform .18s ease}
 .af-auth-guest:hover{background:#fff8df}
 .af-auth-guest:active{transform:scale(.99)}
+
+.af-auth-resend{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #d4af37;border-radius:999px;background:#fff8df;color:#071f45;font:inherit;font-weight:800;cursor:pointer}
+.af-auth-resend:disabled{opacity:.55;cursor:wait}
+.af-auth-resend[hidden]{display:none}
