@@ -13,6 +13,7 @@ export default defineConfig({
         myStore: resolve(root, 'my-store.html'),
         storeSmokeTest: resolve(root, 'store-smoke-test.html'),
         authSmokeTest: resolve(root, 'auth-smoke-test.html'),
+        authConfirm: resolve(root, 'auth-confirm.html'),
         profileSettings: resolve(root, 'profile-settings.html'),
         admin: resolve(root, 'admin.html'),
       },
