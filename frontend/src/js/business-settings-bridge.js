@@ -227,9 +227,25 @@ function applySubscription(target,request,store) {
   if(labels[1]) labels[1].textContent='الباقة المطلوبة في آخر طلب';
   if(labels[2]) labels[2].textContent='تاريخ التجديد';
   if(labels[3]) labels[3].textContent='حالة طلب المتجر';
-  const level=store.merchant_level==='large'?'التاجر الكبير':
-    store.merchant_level==='small'?'التاجر الصغير':'غير مسجل';
-  const planLabels={small_monthly:'اشتراك شهري · 5
+  const level=store.merchant_level==='large'?'التاجر الكبير':store.merchant_level==='small'?'التاجر الصغير':'غير مسجل';
+  const planLabels={small_monthly:'شهري — 5 USD',small_yearly:'سنوي — 50 USD',large_monthly:'شهري — 15 USD',large_yearly:'سنوي — 150 USD'};
+  if(values[0]) values[0].textContent=level;
+  if(values[1]) values[1].textContent=request?.plan_code&&planLabels[request.plan_code]?planLabels[request.plan_code]:'لا يوجد طلب باقة مسجل لهذا المتجر';
+  if(values[2]) values[2].textContent='غير متاح — لا يوجد نظام تجديد';
+  if(values[3]) {
+    const status=request?.status;
+    values[3].textContent=status==='approved'?'تمت الموافقة على المتجر':status==='pending'?'طلب المتجر قيد المراجعة':status==='under_review'?'طلب المتجر تحت المراجعة':status==='rejected'?'تم رفض طلب المتجر':'لا توجد حالة طلب مسجلة لهذا المتجر';
+    values[3].style.color='#a16207';
+  }
+  let note=card.querySelector('[data-afrodar-subscription-note]');
+  if(!note) {
+    note=document.createElement('p');
+    note.dataset.afrodarSubscriptionNote='true';
+    note.className='mt-2 text-xs font-bold leading-5 text-slate-500';
+    heading.insertAdjacentElement('afterend',note);
+  }
+  note.textContent='المعروض هنا مستوى المتجر وحالة طلبه فقط. لا توجد حالياً عملية دفع أو اشتراك مدفوع أو تاريخ تجديد في النظام.';
+}
 async function loadBusiness(target) {
   if(!afrodarAuth.isConfigured) throw new Error('إعداد الاتصال بقاعدة البيانات غير مكتمل.');
   const session=await afrodarAuth.getSession();
