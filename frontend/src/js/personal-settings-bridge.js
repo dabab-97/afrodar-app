@@ -29,6 +29,19 @@ function commonAncestor(nodes) {
   while(node && !nodes.every(other=>node.contains(other))) node=node.parentElement;
   return node;
 }
+function hideSettingsSummaryIdentity() {
+  const summary=[...document.querySelectorAll('button')].find(button =>
+    (button.innerText||button.textContent||'').includes('إدارة الحساب الشخصي')
+  );
+  if(!summary) return;
+  const details=summary.querySelector('span.min-w-0');
+  if(!details) return;
+  const lines=[...details.children].filter(node=>node.tagName==='SPAN');
+  for(const line of lines.slice(1)) {
+    line.textContent='';
+    line.setAttribute('aria-hidden','true');
+  }
+}
 function setReactValue(element,value) {
   if(!element || value===undefined || value===null) return;
   const next=String(value);
@@ -127,6 +140,7 @@ async function savePersonalFields(target) {
   }
 }
 async function attachPersonalSettings() {
+  hideSettingsSummaryIdentity();
   const target=findPanel();
   if(!target || target.panel===lastPanel) return;
   lastPanel=target.panel;
