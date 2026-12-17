@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>إدارة أفرو دار</title>
+  <link rel="stylesheet" href="/src/css/typography.css">
+  <link rel="stylesheet" href="/src/css/admin.css">
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-header">
+      <a class="brand" href="./" aria-label="أفرو دار">Afro<span>dar</span></a>
+      <a class="back-link" href="./">العودة للتطبيق</a>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">AFRODAR CONTROL CENTER</p>
+      <h1>لوحة إدارة أفرو دار</h1>
+      <p>مراجعة المتاجر والمنتجات قبل ظهورها للناس.</p>
+    </section>
+    <section id="admin-status" class="status-card" aria-live="polite">جاري التحقق من جلسة الدخول والصلاحيات…</section>
+    <section id="admin-workspace" hidden>
+      <div class="summary-row">
+        <div><span class="summary-label">منتجات بانتظار المراجعة</span><strong id="product-count">0</strong></div>
+        <div><span class="summary-label">متاجر بانتظار المراجعة</span><strong id="store-count">0</strong></div>
+      </div>
+      <nav class="tabs" aria-label="أقسام المراجعة">
+        <button class="tab active" data-tab="products" type="button">المنتجات</button>
+        <button class="tab" data-tab="stores" type="button">المتاجر</button>
+        <button id="refresh-queue" class="refresh-button" type="button">تحديث القائمة</button>
+      </nav>
+      <div id="queue-content"></div>
+    </section>
+  </main>
+  <script type="module" src="/src/js/admin.js"></script>
+</body>
+</html>
