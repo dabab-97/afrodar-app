@@ -54,11 +54,15 @@ export const afrodarAuth = {
   async signUpWithEmail({ email, password, displayName, countryCode }) {
     requireClient();
     if (!email || !password) throw new Error('Email and password are required.');
+    const confirmationUrl = new URL(
+      `${import.meta.env.BASE_URL || '/'}auth-confirm.html`,
+      window.location.origin
+    ).toString();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: new URL(import.meta.env.BASE_URL || '/', window.location.origin).toString(),
+        emailRedirectTo: confirmationUrl,
         data: {
           display_name: displayName?.trim() || null,
           country_code: countryCode || null,
@@ -92,7 +96,7 @@ export const afrodarAuth = {
     return data;
   },
 
-  async signOut() {
+  signOut: async () => {
     requireClient();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
@@ -147,7 +151,6 @@ export const afrodarData = {
     if (countryCode) query = query.eq('country_code', countryCode);
     if (category) query = query.eq('category', category);
 
-    // Search only the public product name; keep the query parameterized by the SDK.
     const term = typeof search === 'string' ? search.trim().slice(0, 80) : '';
     if (term) query = query.ilike('name', `%${term}%`);
 
