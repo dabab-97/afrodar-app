@@ -1,22 +1,23 @@
 import { afrodarAuth } from './data/supabase-client.js';
 
-// The legacy React settings screen renders a confirmation button but its
-// handler only resets local navigation. Intercept that confirmation and
-// perform a real Supabase sign-out without editing the minified app bundle.
+// Connect the existing Settings confirmation action to the real Supabase session.
 let signingOut = false;
-const logoutLabels = new Set([
+const logoutLabels = [
   'تأكيد الخروج',
   'Confirm logout',
   'Confirm log out',
   'Confirmer la déconnexion'
-]);
+];
 
 document.addEventListener('click', async (event) => {
-  const button = event.target instanceof Element ? event.target.closest('button') : null;
+  const target = event.target;
+  const button = target && typeof target.closest === 'function'
+    ? target.closest('button')
+    : null;
   if (!button) return;
 
-  const label = (button.textContent || '').replace(/\\s+/g, ' ').trim();
-  if (!logoutLabels.has(label)) return;
+  const label = (button.textContent || '').replace(/\s+/g, ' ').trim();
+  if (!logoutLabels.some((item) => label.includes(item))) return;
 
   event.preventDefault();
   event.stopPropagation();
@@ -30,9 +31,20 @@ document.addEventListener('click', async (event) => {
 
   try {
     await afrodarAuth.signOut();
-    // Reload lets the existing auth gate detect the missing session and
-    // display the login screen again.
-    window.location.reload();
+
+    // Reveal the already-loaded auth gate immediately. This avoids depending
+    // on a reload or browser cache to return the user to the login screen.
+    const gate = document.getElementById('afrodar-auth-gate');
+    if (gate) {
+      gate.hidden = false;
+      gate.scrollTop = 0;
+      const email = gate.querySelector('input[name="email"]');
+      const phone = gate.querySelector('input[name="phone"]');
+      if (email) email.focus();
+      else if (phone) phone.focus();
+    } else {
+      window.location.reload();
+    }
   } catch (error) {
     signingOut = false;
     button.disabled = false;
