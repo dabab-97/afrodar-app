@@ -1,6 +1,12 @@
-import { afrodarAuth } from './data/supabase-client.js';
+import { afrodarAuth, afrodarData } from './data/supabase-client.js';
 
 const ENTRY_ID = 'afrodar-merchant-entry';
+let lookupInProgress = false;
+let lastUserId = null;
+
+function hideMerchantEntry() {
+  document.getElementById(ENTRY_ID)?.remove();
+}
 
 function showMerchantEntry() {
   if (document.getElementById(ENTRY_ID)) return;
@@ -14,7 +20,7 @@ function showMerchantEntry() {
   link.style.cssText = [
     'position:fixed',
     'z-index:9998',
-    'inset-inline-end:14px',
+    'inset-inline-start:14px',
     'bottom:calc(78px + env(safe-area-inset-bottom, 0px))',
     'display:inline-flex',
     'align-items:center',
@@ -32,21 +38,37 @@ function showMerchantEntry() {
   document.body.append(link);
 }
 
-window.addEventListener('afrodar:authenticated', showMerchantEntry);
-window.addEventListener('afrodar:supabase-status', async (event) => {
-  if (!event.detail?.configured) return;
+async function syncMerchantEntry() {
+  if (lookupInProgress || location.pathname.endsWith('/my-store.html')) return;
+  lookupInProgress = true;
   try {
     const session = await afrodarAuth.getSession();
-    if (session) showMerchantEntry();
-  } catch (error) {
-    console.warn('[Afrodar] Merchant entry could not verify the session:', error);
-  }
-});
+    if (!session?.user?.id) {
+      lastUserId = null;
+      hideMerchantEntry();
+      return;
+    }
+    if (lastUserId && lastUserId !== session.user.id) hideMerchantEntry();
+    lastUserId = session.user.id;
 
-if (afrodarAuth.isConfigured) {
-  try {
-    if (await afrodarAuth.getSession()) showMerchantEntry();
+    // The management shortcut is available only after a store record
+    // has actually been created for this signed-in account.
+    const store = await afrodarData.getMyStore();
+    if (store?.id) showMerchantEntry();
+    else hideMerchantEntry();
   } catch (error) {
-    console.warn('[Afrodar] Merchant entry session check failed:', error);
+    hideMerchantEntry();
+    console.warn('[Afrodar] Merchant entry could not verify store registration:', error);
+  } finally {
+    lookupInProgress = false;
   }
 }
+
+window.addEventListener('afrodar:authenticated', syncMerchantEntry);
+window.addEventListener('afrodar:guest', hideMerchantEntry);
+window.addEventListener('afrodar:supabase-status', (event) => {
+  if (event.detail?.configured) syncMerchantEntry();
+});
+window.addEventListener('pageshow', syncMerchantEntry);
+
+if (afrodarAuth.isConfigured) syncMerchantEntry();
