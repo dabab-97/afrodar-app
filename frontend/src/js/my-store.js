@@ -180,7 +180,7 @@ async function loadCurrencyMap() {
 }
 async function fetchStore() {
   const { data, error } = await supabase.from('business_profiles')
-    .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at')
+    .select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,created_at')
     .eq('user_id', activeUser.id).maybeSingle();
   if (error) throw error;
   return data;
@@ -228,7 +228,7 @@ function renderStore(store) {
   $('#store-title').textContent = store.store_name;
   $('#store-level').textContent = store.merchant_level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
   $('#store-state').textContent = store.publication_status === 'published' ? 'منشور' : store.publication_status === 'suspended' ? 'موقوف' : 'مسودة';
-  $('#store-meta').textContent = 'المدينة: ' + (store.city || 'غير محددة') + ' · الدولة: ' + store.country_code + ' · رقم المتجر: ' + store.id;
+  $('#store-meta').textContent = 'رقم التواصل: ' + (store.contact_phone || 'غير محدد') + ' · المدينة: ' + (store.city || 'غير محددة') + ' · الدولة: ' + store.country_code + ' · رقم المتجر: ' + store.id;
   $('#store-name').value = store.store_name || '';
   $('#store-city').value = store.city || '';
   $('#store-country-label').value = store.country_code || '';
@@ -439,42 +439,102 @@ $('#create-back').addEventListener('click', () => {
 
 $('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
 
+async function uploadVerificationDocument(file, userId, storeId, requestKey, kind) {
+  const mimeToExtension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  if (!file) throw new Error('أكمل رفع صور الهوية والسيلفي الثلاثة.');
+  if (!mimeToExtension[file.type]) throw new Error('صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('حجم كل صورة يجب ألا يتجاوز 5 ميجابايت.');
+  const path = `${userId}/${storeId}/${requestKey}/${kind}.${mimeToExtension[file.type]}`;
+  const { error } = await supabase.storage.from('merchant-verification').upload(path, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type
+  });
+  if (error) throw error;
+  return path;
+}
+
 createForm.addEventListener('submit', async event => {
   event.preventDefault();
   const button = $('#create-submit');
   setBusy(button, true);
-  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  status($('#create-status'), 'جارٍ إنشاء المتجر ورفع مستندات التحقق بأمان…');
+  let createdStoreId = null;
+  let uploadedVerificationPaths = [];
+  let requestSaved = false;
   try {
     await requireUser();
     const storeName = $('#create-name').value.trim();
+    const contactPhone = $('#create-phone').value.trim();
     const level = $('#create-level').value;
     const country = $('#create-country').value;
+    const plan = selectedPlan;
+    const frontFile = $('#identity-front').files[0];
+    const backFile = $('#identity-back').files[0];
+    const selfieFile = $('#identity-selfie').files[0];
     if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!contactPhone) throw new Error('رقم التواصل مطلوب.');
     if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    if (!['monthly', 'yearly'].includes(plan)) throw new Error('ارجع واختر الباقة الشهرية أو السنوية أولاً.');
     const existing = await fetchStore();
     if (existing) {
       renderStore(existing);
       await loadProducts();
-      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      status($('#store-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
       return;
     }
-    const { data, error } = await supabase.from('business_profiles').insert({
+
+    const { data: store, error: storeError } = await supabase.from('business_profiles').insert({
       user_id: activeUser.id,
       store_name: storeName,
+      contact_phone: contactPhone,
       description: $('#create-description').value.trim(),
       country_code: country,
       city: $('#create-city').value.trim() || null,
       merchant_level: level,
       publication_status: 'draft'
-    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
-    if (error) throw error;
-    renderStore(data);
-    await loadProducts();
-    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
+    }).select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,created_at').single();
+    if (storeError) throw storeError;
+    createdStoreId = store.id;
+
+    const requestKey = crypto.randomUUID();
+    const frontPath = await uploadVerificationDocument(frontFile, activeUser.id, store.id, requestKey, 'identity-front');
+    uploadedVerificationPaths.push(frontPath);
+    const backPath = await uploadVerificationDocument(backFile, activeUser.id, store.id, requestKey, 'identity-back');
+    uploadedVerificationPaths.push(backPath);
+    const selfiePath = await uploadVerificationDocument(selfieFile, activeUser.id, store.id, requestKey, 'selfie');
+    uploadedVerificationPaths.push(selfiePath);
+
+    const { error: requestError } = await supabase.from('subscription_requests').insert({
+      requester_user_id: activeUser.id,
+      business_id: store.id,
+      requested_level: level,
+      plan_code: `${level}_${plan}`,
+      status: 'pending',
+      id_front_path: frontPath,
+      id_back_path: backPath,
+      selfie_path: selfiePath
+    });
+    if (requestError) throw requestError;
+    requestSaved = true;
+
+    renderStore(store);
+    try { await loadProducts(); } catch (loadError) { console.error('Store created; product list refresh failed', loadError); }
+    status($('#store-status'), 'تم إنشاء متجرك كمسودة بنجاح، وتم إرسال طلب الاشتراك ومستندات التحقق للمراجعة. لن يظهر المتجر للعامة قبل الموافقة، ولم يتم خصم أي مبلغ.', 'success');
   } catch (error) {
-    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+    if (!requestSaved) {
+      if (uploadedVerificationPaths.length) {
+        const { error: cleanupError } = await supabase.storage.from('merchant-verification').remove(uploadedVerificationPaths);
+        if (cleanupError) console.error('Verification file cleanup failed', cleanupError);
+      }
+      if (createdStoreId) {
+        const { error: storeCleanupError } = await supabase.from('business_profiles').delete().eq('id', createdStoreId).eq('user_id', activeUser.id);
+        if (storeCleanupError) console.error('Draft store rollback failed', storeCleanupError);
+      }
+    }
+    status($('#create-status'), error?.message || 'تعذر إنشاء المتجر أو إرسال طلب المراجعة.', 'error');
   } finally {
-    setBusy(button, false, 'تسجيل المتجر');
+    setBusy(button, false, 'إنشاء المتجر وإرسال الطلب للمراجعة');
   }
 });
 
