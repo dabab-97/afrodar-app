@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") ?? "";
-    const token = authorization.replace(/^Bearer\s+/i, "").trim();
+    const token = authorization.replace(/^Bearer\\s+/i, "").trim();
     if (!token) return json({ error: "سجّل الدخول أولاً." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -57,23 +57,59 @@ Deno.serve(async (req: Request) => {
     const action = body?.action;
 
     if (action === "list_queue") {
-      const [productsResult, storesResult] = await Promise.all([
-        admin
-          .from("merchant_products")
+      const [productsResult, storesResult, requestsResult, usersCount, storesCount, productsCount] = await Promise.all([
+        admin.from("merchant_products")
           .select("id,business_id,name,description,price,currency_code,quantity,category,country_code,city,image_urls,moderation_status,publication_status,created_at,business_profiles!merchant_products_business_id_fkey(id,store_name,city,country_code,user_id)")
-          .eq("moderation_status", "pending")
-          .order("created_at", { ascending: true })
-          .limit(100),
-        admin
-          .from("business_profiles")
+          .eq("moderation_status", "pending").order("created_at", { ascending: true }).limit(100),
+        admin.from("business_profiles")
           .select("id,store_name,description,country_code,city,merchant_level,publication_status,created_at")
-          .eq("publication_status", "draft")
-          .order("created_at", { ascending: true })
-          .limit(100),
+          .eq("publication_status", "draft").order("created_at", { ascending: true }).limit(100),
+        admin.from("subscription_requests")
+          .select("id,requester_user_id,business_id,requested_level,plan_code,status,created_at,id_front_path,id_back_path,selfie_path,business_profiles!subscription_requests_business_id_fkey(id,store_name,description,contact_phone,country_code,city,merchant_level,publication_status)")
+          .in("status", ["pending", "under_review"]).order("created_at", { ascending: true }).limit(100),
+        admin.from("profiles").select("id", { count: "exact", head: true }),
+        admin.from("business_profiles").select("id", { count: "exact", head: true }),
+        admin.from("merchant_products").select("id", { count: "exact", head: true }).eq("publication_status", "published").eq("moderation_status", "approved"),
       ]);
-      if (productsResult.error) throw productsResult.error;
-      if (storesResult.error) throw storesResult.error;
-      return json({ products: productsResult.data ?? [], stores: storesResult.data ?? [] });
+      for (const result of [productsResult, storesResult, requestsResult, usersCount, storesCount, productsCount]) {
+        if (result.error) throw result.error;
+      }
+
+      const requests = await Promise.all((requestsResult.data ?? []).map(async (request) => {
+        const paths = [
+          ["front", request.id_front_path],
+          ["back", request.id_back_path],
+          ["selfie", request.selfie_path],
+        ] as const;
+        const images: Record<string, string | null> = {};
+        for (const [key, path] of paths) {
+          if (!path || !path.startsWith(`${request.requester_user_id}/${request.business_id}/`)) {
+            images[key] = null;
+            continue;
+          }
+          const { data, error } = await admin.storage.from("merchant-verification").createSignedUrl(path, 120);
+          if (error) {
+            console.error("[admin-moderation] Signed document URL failed:", error.message);
+            images[key] = null;
+          } else {
+            images[key] = data.signedUrl;
+          }
+        }
+        const { id_front_path: _front, id_back_path: _back, selfie_path: _selfie, ...safeRequest } = request;
+        return { ...safeRequest, verification_images: images };
+      }));
+
+      return json({
+        products: productsResult.data ?? [],
+        stores: storesResult.data ?? [],
+        requests,
+        summary: {
+          users: usersCount.count ?? 0,
+          stores: storesCount.count ?? 0,
+          products: productsCount.count ?? 0,
+          pendingRequests: requests.length,
+        },
+      });
     }
 
     const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
@@ -82,43 +118,80 @@ Deno.serve(async (req: Request) => {
       return json({ error: "قرار المراجعة غير صالح." }, 400);
     }
 
-    if (action === "moderate_product") {
+    if (action === "moderate_subscription_request") {
       const id = body?.id;
-      if (typeof id !== "string") return json({ error: "معرّف المنتج غير صالح." }, 400);
+      if (typeof id !== "string") return json({ error: "معرّف الطلب غير صالح." }, 400);
       const { data: current, error: readError } = await admin
-        .from("merchant_products")
-        .select("id,name,moderation_status,publication_status")
-        .eq("id", id)
-        .maybeSingle();
+        .from("subscription_requests")
+        .select("id,business_id,requester_user_id,status,requested_level,plan_code")
+        .eq("id", id).maybeSingle();
       if (readError) throw readError;
-      if (!current) return json({ error: "المنتج غير موجود." }, 404);
-      if (current.moderation_status !== "pending") {
-        return json({ error: "تمت مراجعة هذا المنتج مسبقاً." }, 409);
+      if (!current) return json({ error: "طلب التاجر غير موجود." }, 404);
+      if (!["pending", "under_review"].includes(current.status)) {
+        return json({ error: "تمت مراجعة هذا الطلب مسبقاً." }, 409);
       }
 
-      const next = {
-        moderation_status: decision,
-        publication_status: decision === "approved" ? "published" : "draft",
-        updated_at: new Date().toISOString(),
-      };
-      const { data: updated, error: updateError } = await admin
-        .from("merchant_products")
-        .update(next)
-        .eq("id", id)
-        .eq("moderation_status", "pending")
-        .select("id,name,moderation_status,publication_status")
-        .maybeSingle();
-      if (updateError) throw updateError;
-      if (!updated) return json({ error: "تغيرت حالة المنتج قبل إكمال المراجعة. حدّث القائمة." }, 409);
+      let storeBefore: Record<string, unknown> | null = null;
+      if (current.business_id) {
+        const { data: store, error: storeReadError } = await admin
+          .from("business_profiles").select("id,store_name,publication_status")
+          .eq("id", current.business_id).maybeSingle();
+        if (storeReadError) throw storeReadError;
+        if (!store) return json({ error: "المتجر المرتبط بالطلب غير موجود." }, 404);
+        storeBefore = store;
+      }
+
+      const { data: updatedRequest, error: requestUpdateError } = await admin
+        .from("subscription_requests")
+        .update({ status: decision, updated_at: new Date().toISOString() })
+        .eq("id", id).in("status", ["pending", "under_review"])
+        .select("id,status,business_id").maybeSingle();
+      if (requestUpdateError) throw requestUpdateError;
+      if (!updatedRequest) return json({ error: "تغيرت حالة الطلب قبل إكمال المراجعة. حدّث القائمة." }, 409);
+
+      let publishedStore = false;
+      if (decision === "approved" && storeBefore?.publication_status === "draft") {
+        const { data: updatedStore, error: publishError } = await admin
+          .from("business_profiles")
+          .update({ publication_status: "published", updated_at: new Date().toISOString() })
+          .eq("id", current.business_id).eq("publication_status", "draft")
+          .select("id").maybeSingle();
+        if (publishError || !updatedStore) {
+          await admin.from("subscription_requests").update({ status: current.status, updated_at: new Date().toISOString() }).eq("id", id);
+          throw publishError ?? new Error("تعذر نشر المتجر بعد اعتماد الطلب.");
+        }
+        publishedStore = true;
+      }
 
       const { error: auditError } = await admin.from("admin_moderation_events").insert({
         actor_user_id: userData.user.id,
-        object_type: "product",
+        object_type: "subscription_request",
         object_id: id,
         decision,
         reason: reason || null,
-        previous_state: { moderation_status: current.moderation_status, publication_status: current.publication_status },
-        new_state: next,
+        previous_state: { status: current.status, store_publication_status: storeBefore?.publication_status ?? null },
+        new_state: { status: decision, store_publication_status: decision === "approved" && storeBefore?.publication_status === "draft" ? "published" : storeBefore?.publication_status ?? null },
+      });
+      if (auditError) throw auditError;
+      return json({ ok: true, request: updatedRequest, publishedStore, paymentCharged: false, subscriptionActivated: false });
+    }
+
+    if (action === "moderate_product") {
+      const id = body?.id;
+      if (typeof id !== "string") return json({ error: "معرّف المنتج غير صالح." }, 400);
+      const { data: current, error: readError } = await admin.from("merchant_products")
+        .select("id,name,moderation_status,publication_status").eq("id", id).maybeSingle();
+      if (readError) throw readError;
+      if (!current) return json({ error: "المنتج غير موجود." }, 404);
+      if (current.moderation_status !== "pending") return json({ error: "تمت مراجعة هذا المنتج مسبقاً." }, 409);
+      const next = { moderation_status: decision, publication_status: decision === "approved" ? "published" : "draft", updated_at: new Date().toISOString() };
+      const { data: updated, error: updateError } = await admin.from("merchant_products").update(next)
+        .eq("id", id).eq("moderation_status", "pending").select("id,name,moderation_status,publication_status").maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json({ error: "تغيرت حالة المنتج قبل إكمال المراجعة. حدّث القائمة." }, 409);
+      const { error: auditError } = await admin.from("admin_moderation_events").insert({
+        actor_user_id: userData.user.id, object_type: "product", object_id: id, decision, reason: reason || null,
+        previous_state: { moderation_status: current.moderation_status, publication_status: current.publication_status }, new_state: next,
       });
       if (auditError) throw auditError;
       return json({ ok: true, item: updated });
@@ -127,36 +200,20 @@ Deno.serve(async (req: Request) => {
     if (action === "moderate_store") {
       const id = body?.id;
       if (typeof id !== "string") return json({ error: "معرّف المتجر غير صالح." }, 400);
-      const { data: current, error: readError } = await admin
-        .from("business_profiles")
-        .select("id,store_name,publication_status")
-        .eq("id", id)
-        .maybeSingle();
+      const { data: current, error: readError } = await admin.from("business_profiles")
+        .select("id,store_name,publication_status").eq("id", id).maybeSingle();
       if (readError) throw readError;
       if (!current) return json({ error: "المتجر غير موجود." }, 404);
-      if (current.publication_status !== "draft") {
-        return json({ error: "حالة المتجر لم تعد بانتظار المراجعة." }, 409);
-      }
-
+      if (current.publication_status !== "draft") return json({ error: "حالة المتجر لم تعد بانتظار المراجعة." }, 409);
       const nextStatus = decision === "approved" ? "published" : "suspended";
-      const { data: updated, error: updateError } = await admin
-        .from("business_profiles")
+      const { data: updated, error: updateError } = await admin.from("business_profiles")
         .update({ publication_status: nextStatus, updated_at: new Date().toISOString() })
-        .eq("id", id)
-        .eq("publication_status", "draft")
-        .select("id,store_name,publication_status")
-        .maybeSingle();
+        .eq("id", id).eq("publication_status", "draft").select("id,store_name,publication_status").maybeSingle();
       if (updateError) throw updateError;
       if (!updated) return json({ error: "تغيرت حالة المتجر قبل إكمال المراجعة. حدّث القائمة." }, 409);
-
       const { error: auditError } = await admin.from("admin_moderation_events").insert({
-        actor_user_id: userData.user.id,
-        object_type: "store",
-        object_id: id,
-        decision,
-        reason: reason || null,
-        previous_state: { publication_status: current.publication_status },
-        new_state: { publication_status: nextStatus },
+        actor_user_id: userData.user.id, object_type: "store", object_id: id, decision, reason: reason || null,
+        previous_state: { publication_status: current.publication_status }, new_state: { publication_status: nextStatus },
       });
       if (auditError) throw auditError;
       return json({ ok: true, item: updated });
