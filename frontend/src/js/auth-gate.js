@@ -234,7 +234,7 @@ form.addEventListener('submit',async event=>{
     if (mode==='signup') {
       const result=await afrodarAuth.signUpWithEmail({email,password,displayName:value('displayName'),countryCode:value('countryCode')||'SD'});
       if (!result.session) {
-        setNote('تم إنشاء الحساب. افتح رسالة التأكيد؛ الرابط يفتح صفحة تحقق آمنة، ولو تعذّر فتحه أدخل رمز الرسالة في صفحة التأكيد.', 'success');
+        setNote('تم إنشاء الحساب. افتح أحدث رسالة من أفرو دار واضغط تأكيد البريد مرة واحدة؛ سيعود الرابط مباشرة إلى التطبيق.', 'success');
         return;
       }
       await completeLogin(result,value('displayName'),value('countryCode')||'SD');
@@ -245,7 +245,7 @@ form.addEventListener('submit',async event=>{
   } catch(error) {
     console.error('[Afrodar] Authentication error:',error);
     if (method === 'email' && mode === 'login' && /email not confirmed/i.test(error?.message || '')) {
-      setNote('البريد لم يُؤكَّد بعد. بعد إصلاح رسالة التأكيد، استخدم زر إعادة الإرسال مرة واحدة فقط.', 'error');
+      setNote('البريد لم يُؤكَّد بعد. يمكنك طلب رسالة جديدة من الزر أدناه، واستخدم أحدث رسالة فقط.', 'error');
       resendButton.hidden = false;
     } else {
       setNote(error?.message || 'تعذر إكمال العملية. حاول مرة أخرى.', 'error');
