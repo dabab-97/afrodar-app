@@ -19,6 +19,17 @@ const productButton = document.querySelector('#product-submit');
 const productResult = document.querySelector('#product-result');
 
 let activeStore = null;
+let currencyByCountry = new Map();
+const currencyInput = document.querySelector('#product-currency');
+function setCurrencyForCountry(countryCode) {
+  const code = currencyByCountry.get(countryCode);
+  if (code) currencyInput.value = code;
+}
+async function loadCurrencyMap() {
+  const { data, error } = await supabase.from('country_currency_map').select('country_code,currency_code');
+  if (error) throw error;
+  currencyByCountry = new Map((data || []).map(row => [row.country_code, row.currency_code]));
+}
 
 function show(target, message, kind = 'info') {
   target.textContent = message;
@@ -60,6 +71,7 @@ function renderStore(store) {
   nameInput.value = store.store_name;
   cityInput.value = store.city || '';
   countryInput.value = store.country_code || 'SD';
+  setCurrencyForCountry(countryInput.value);
   button.disabled = true;
   button.textContent = 'المتجر موجود بالفعل';
   editName.value = store.store_name;
@@ -69,6 +81,9 @@ function renderStore(store) {
 }
 
 try {
+  await currentUser();
+  await loadCurrencyMap();
+  setCurrencyForCountry(countryInput.value);
   const store = await loadStore();
   if (store) {
     renderStore(store);
@@ -79,6 +94,8 @@ try {
   show(status, error?.message || 'تعذر التحقق من المتجر.', 'error');
   button.disabled = true;
 }
+
+countryInput.addEventListener('change', () => setCurrencyForCountry(countryInput.value));
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -158,13 +175,13 @@ productForm.addEventListener('submit', async (event) => {
     const name = document.querySelector('#product-name').value.trim();
     const description = document.querySelector('#product-description').value.trim();
     const price = Number(document.querySelector('#product-price').value);
-    const currencyCode = document.querySelector('#product-currency').value.trim().toUpperCase();
+    const currencyCode = currencyInput.value;
     const quantity = Number.parseInt(document.querySelector('#product-quantity').value, 10);
     const category = document.querySelector('#product-category').value.trim() || null;
 
     if (!name) throw new Error('اسم المنتج مطلوب.');
     if (!Number.isFinite(price) || price < 0) throw new Error('السعر يجب أن يكون صفراً أو أكبر.');
-    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('اكتب رمز عملة صحيحاً من 3 أحرف.');
+    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('اختَر عملة صحيحة من القائمة.');
     if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
 
     const { data: existing, error: existingError } = await supabase
