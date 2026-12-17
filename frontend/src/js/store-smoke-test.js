@@ -5,6 +5,7 @@ const button = document.querySelector('#submit');
 const status = document.querySelector('#status');
 const nameInput = document.querySelector('#store-name');
 const cityInput = document.querySelector('#store-city');
+const merchantLevelInput = document.querySelector('#merchant-level');
 const editSection = document.querySelector('#edit-section');
 const editForm = document.querySelector('#edit-form');
 const editName = document.querySelector('#edit-store-name');
@@ -89,7 +90,9 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     const storeName = nameInput.value.trim();
+    const merchantLevel = merchantLevelInput.value;
     if (!storeName) throw new Error('اكتب اسم المتجر أولاً.');
+    if (!['small', 'large'].includes(merchantLevel)) throw new Error('اختَر نوع تاجر صحيحاً.');
     const { data, error } = await supabase
       .from('business_profiles')
       .insert({
@@ -98,7 +101,7 @@ form.addEventListener('submit', async (event) => {
         description: 'متجر تجريبي للتحقق من اتصال قاعدة بيانات أفرو دار.',
         country_code: 'SD',
         city: cityInput.value.trim() || null,
-        merchant_level: 'small',
+        merchant_level: merchantLevel,
         publication_status: 'draft'
       })
       .select('id,user_id,store_name,description,publication_status,merchant_level,country_code,city,created_at')
