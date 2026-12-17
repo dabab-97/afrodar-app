@@ -173,6 +173,40 @@ export const afrodarData = {
     return data;
   },
 
+  async updateCurrentProfile({ displayName, countryCode, preferredLanguage, themePreference } = {}) {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('You must be signed in to update a profile.');
+
+    const existing = await this.getCurrentProfile();
+    const next = {
+      id: userData.user.id,
+      display_name: displayName === undefined ? (existing?.display_name || '') : String(displayName).trim(),
+      country_code: countryCode === undefined ? (existing?.country_code || null) : countryCode,
+      preferred_language: preferredLanguage === undefined ? (existing?.preferred_language || 'ar') : preferredLanguage,
+      theme_preference: themePreference === undefined ? (existing?.theme_preference || 'system') : themePreference,
+    };
+
+    if (!['ar', 'en'].includes(next.preferred_language)) {
+      throw new Error('اللغة المختارة غير مدعومة حالياً.');
+    }
+    if (!['system', 'light', 'dark'].includes(next.theme_preference)) {
+      throw new Error('خيار المظهر غير صالح.');
+    }
+    if (next.country_code && !/^[A-Z]{2}$/.test(next.country_code)) {
+      throw new Error('رمز الدولة غير صالح.');
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert(next, { onConflict: 'id' })
+      .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   async getCurrentProfile() {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
