@@ -20,3 +20,7 @@
 .af-auth-note[data-kind=success]{color:#047857}
 .af-auth-foot{margin:18px 0 0;text-align:center;color:#64748b;font-size:11px}
 @media(max-width:420px){.af-auth-card{padding:25px 19px;border-radius:23px}}
+
+.af-auth-guest{width:100%;min-height:46px;margin-top:12px;border:1px solid var(--afrodar-gold);border-radius:999px;background:#fff;color:var(--afrodar-navy);font:inherit;font-weight:900;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.af-auth-guest:hover{background:#fff8df}
+.af-auth-guest:active{transform:scale(.99)}
