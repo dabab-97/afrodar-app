@@ -1,7 +1,7 @@
 # Afrodar Admin Moderation
 
 ## Initial administrator
-The first active administrator is the authenticated account whose Supabase user ID is `863132c7-6225-4cce-8c2a-16547111ffb0`. The user explicitly approved assigning this account as the first administrator on 2026-12-17.
+The first active administrator is the user's existing Afrodar account. The user explicitly approved assigning this account as the first administrator on 2026-12-17. The account UUID is stored only in the protected database role table, not in the repository.
 
 ## Security model
 - The browser never receives a service-role or secret API key.
