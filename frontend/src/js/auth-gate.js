@@ -84,15 +84,21 @@ async function completeLogin(authData, displayName='', countryCode='SD') {
     return false;
   }
   try {
-    await afrodarData.saveCurrentProfile({
-      displayName,
-      countryCode,
-      preferredLanguage: 'ar',
-      themePreference: 'system'
-    });
+    // Preserve an existing profile: signing in must not reset the user's
+    // country, language, or theme to the login form defaults.
+    const existingProfile = await afrodarData.getCurrentProfile();
+    if (!existingProfile) {
+      const metadata = session.user?.user_metadata || {};
+      await afrodarData.saveCurrentProfile({
+        displayName: displayName || metadata.display_name || '',
+        countryCode: countryCode || metadata.country_code || 'SD',
+        preferredLanguage: 'ar',
+        themePreference: 'system'
+      });
+    }
   } catch (profileError) {
-    console.error('[Afrodar] Profile save failed:', profileError);
-    setNote('تم تسجيل الدخول، لكن تعذر حفظ الملف الشخصي الآن: '+(profileError.message||'خطأ غير معروف'), 'error');
+    console.error('[Afrodar] Profile check/save failed:', profileError);
+    setNote('تم تسجيل الدخول، لكن تعذر التحقق من الملف الشخصي الآن: '+(profileError.message||'خطأ غير معروف'), 'error');
     return false;
   }
   gate.hidden = true;
