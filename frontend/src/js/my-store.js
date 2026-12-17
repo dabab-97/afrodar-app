@@ -18,6 +18,10 @@ function configureCurrencySelect() {
   const select = $('#product-currency');
   const current = select.value;
   select.replaceChildren();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'اختر العملة';
+  select.append(placeholder);
   for (const [code, name] of Object.entries(currencyNames).sort(([a], [b]) => a.localeCompare(b))) {
     const option = document.createElement('option');
     option.value = code;
@@ -63,7 +67,7 @@ function formatPrice(value, currency) {
 function resetProductForm() {
   productForm.reset();
   $('#product-id').value = '';
-  setCurrencyValue(currencyByCountry.get(activeStore?.country_code) || 'SDG');
+  setCurrencyValue(currencyByCountry.get(activeStore?.country_code) || '');
   $('#product-quantity').value = '1';
   $('#product-form-title').textContent = 'إضافة منتج جديد';
   $('#product-save').textContent = 'حفظ المنتج كمسودة';
@@ -139,7 +143,7 @@ function renderStore(store) {
   $('#store-city').value = store.city || '';
   $('#store-country-label').value = store.country_code || '';
   $('#store-description').value = store.description || '';
-  if (!$('#product-id').value) setCurrencyValue(currencyByCountry.get(store.country_code) || 'SDG');
+  if (!$('#product-id').value) setCurrencyValue(currencyByCountry.get(store.country_code) || '');
 }
 function productCard(product) {
   const card = document.createElement('article');
