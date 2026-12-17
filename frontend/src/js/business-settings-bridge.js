@@ -216,36 +216,12 @@ async function uploadStoreLogo(target,card,input,button) {
   }
 }
 
-function applySubscription(target,request,store) {
-  const headings=[...target.panel.querySelectorAll('h3')];
-  const heading=headings.find(node=>(node.textContent||'').includes('الدفع والاشتراك'));
+function removeSubscriptionSection(target) {
+  const heading=[...target.panel.querySelectorAll('h3')].find(node=>(node.textContent||'').trim()==='الدفع والاشتراك');
   const card=heading?.parentElement;
-  if(!card) return;
-  const values=[...card.querySelectorAll('dd')];
-  const labels=[...card.querySelectorAll('dt')];
-  if(labels[0]) labels[0].textContent='مستوى المتجر المسجل';
-  if(labels[1]) labels[1].textContent='الباقة المطلوبة في آخر طلب';
-  if(labels[2]) labels[2].textContent='تاريخ التجديد';
-  if(labels[3]) labels[3].textContent='حالة طلب المتجر';
-  const level=store.merchant_level==='large'?'التاجر الكبير':store.merchant_level==='small'?'التاجر الصغير':'غير مسجل';
-  const planLabels={small_monthly:'شهري — 5 USD',small_yearly:'سنوي — 50 USD',large_monthly:'شهري — 15 USD',large_yearly:'سنوي — 150 USD'};
-  if(values[0]) values[0].textContent=level;
-  if(values[1]) values[1].textContent=request?.plan_code&&planLabels[request.plan_code]?planLabels[request.plan_code]:'لا يوجد طلب باقة مسجل لهذا المتجر';
-  if(values[2]) values[2].textContent='غير متاح — لا يوجد نظام تجديد';
-  if(values[3]) {
-    const status=request?.status;
-    values[3].textContent=status==='approved'?'تمت الموافقة على المتجر':status==='pending'?'طلب المتجر قيد المراجعة':status==='under_review'?'طلب المتجر تحت المراجعة':status==='rejected'?'تم رفض طلب المتجر':'لا توجد حالة طلب مسجلة لهذا المتجر';
-    values[3].style.color='#a16207';
-  }
-  let note=card.querySelector('[data-afrodar-subscription-note]');
-  if(!note) {
-    note=document.createElement('p');
-    note.dataset.afrodarSubscriptionNote='true';
-    note.className='mt-2 text-xs font-bold leading-5 text-slate-500';
-    heading.insertAdjacentElement('afterend',note);
-  }
-  note.textContent='المعروض هنا مستوى المتجر وحالة طلبه فقط. لا توجد حالياً عملية دفع أو اشتراك مدفوع أو تاريخ تجديد في النظام.';
+  if(card) card.remove();
 }
+
 async function loadBusiness(target) {
   if(!afrodarAuth.isConfigured) throw new Error('إعداد الاتصال بقاعدة البيانات غير مكتمل.');
   const session=await afrodarAuth.getSession();
@@ -259,11 +235,6 @@ async function loadBusiness(target) {
     showMessage(target.panel,'ما عندك متجر مسجل في قاعدة البيانات حتى الآن. أنشئ متجرك أولاً من شاشة إدارة المتجر.','error');
     return;
   }
-  const {data:requests,error:requestError}=await supabase.from('subscription_requests')
-    .select('business_id,plan_code,status,created_at')
-    .eq('requester_user_id',session.user.id).eq('business_id',store.id)
-    .order('created_at',{ascending:false}).limit(1);
-  if(requestError) throw requestError;
   activeStore=store;
   lastLoadKey=session.user.id+':'+store.id;
   setReactValue(target.fields.name,store.store_name||'');
@@ -304,7 +275,7 @@ async function loadBusiness(target) {
     note.textContent='تنبيه: الخيارات تُحفظ كتفضيلات حالياً، لكن تطبيقها الكامل على ظهور المتجر والمنتجات والمراسلة لم يكتمل بعد. لا تعتمد عليها كحماية نهائية الآن.';
     privacyHeading.insertAdjacentElement('afterend',note);
   }
-  applySubscription(target,requests?.[0]||null,store);
+  removeSubscriptionSection(target);
   showMessage(target.panel,'تم تحميل بيانات متجرك وإعدادات الخصوصية من قاعدة البيانات.');
 }
 async function saveBusiness(target) {
@@ -349,7 +320,9 @@ async function saveBusiness(target) {
 }
 function attach() {
   const target=findTarget();
-  if(!target||target.panel===activePanel) return;
+  if(!target) return;
+  removeSubscriptionSection(target);
+  if(target.panel===activePanel) return;
   activePanel=target.panel;
   ensureCityField(target);
   ensureLogoCard(target);
