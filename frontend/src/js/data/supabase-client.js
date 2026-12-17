@@ -7,23 +7,14 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
 
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublishableKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       db: { schema: 'public' },
     })
   : null;
 
 function requireClient() {
-  if (!supabase) {
-    throw new Error(
-      'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.'
-    );
-  }
+  if (!supabase) throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.');
 }
-
 function safeLimit(value, fallback = 24) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
@@ -32,76 +23,53 @@ function safeLimit(value, fallback = 24) {
 
 export const afrodarAuth = {
   isConfigured: isSupabaseConfigured,
-
   async getSession() {
     requireClient();
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     return data.session ?? null;
   },
-
   async signInWithEmail({ email, password }) {
     requireClient();
     if (!email || !password) throw new Error('Email and password are required.');
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw error;
     return data;
   },
-
   async signUpWithEmail({ email, password, displayName, countryCode }) {
     requireClient();
     if (!email || !password) throw new Error('Email and password are required.');
-    const confirmationUrl = new URL(
-      `${import.meta.env.BASE_URL || '/'}auth-confirm.html`,
-      window.location.origin
-    ).toString();
+    const appHome = new URL(import.meta.env.BASE_URL || '/', window.location.origin).toString();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: confirmationUrl,
-        data: {
-          display_name: displayName?.trim() || null,
-          country_code: countryCode || null,
-        },
+        emailRedirectTo: appHome,
+        data: { display_name: displayName?.trim() || null, country_code: countryCode || null },
       },
     });
     if (error) throw error;
     return data;
   },
-
   async requestPhoneOtp({ phone, shouldCreateUser = false }) {
     requireClient();
     if (!phone) throw new Error('A phone number is required.');
-    const { data, error } = await supabase.auth.signInWithOtp({
-      phone: phone.trim(),
-      options: { shouldCreateUser },
-    });
+    const { data, error } = await supabase.auth.signInWithOtp({ phone: phone.trim(), options: { shouldCreateUser } });
     if (error) throw error;
     return data;
   },
-
   async verifyPhoneOtp({ phone, token }) {
     requireClient();
     if (!phone || !token) throw new Error('Phone number and verification code are required.');
-    const { data, error } = await supabase.auth.verifyOtp({
-      phone: phone.trim(),
-      token: token.trim(),
-      type: 'sms',
-    });
+    const { data, error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: token.trim(), type: 'sms' });
     if (error) throw error;
     return data;
   },
-
-  signOut: async () => {
+  async signOut() {
     requireClient();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   },
-
   onAuthStateChange(callback) {
     requireClient();
     return supabase.auth.onAuthStateChange(callback);
@@ -110,61 +78,45 @@ export const afrodarAuth = {
 
 export const afrodarData = {
   isConfigured: isSupabaseConfigured,
-
   async listPublicStores({ limit = 24, countryCode } = {}) {
     requireClient();
-    let query = supabase
-      .from('public_store_directory')
+    let query = supabase.from('public_store_directory')
       .select('store_id,store_name,description,country_code,city,merchant_level,created_at')
-      .order('created_at', { ascending: false })
-      .limit(safeLimit(limit));
-
+      .order('created_at', { ascending: false }).limit(safeLimit(limit));
     if (countryCode) query = query.eq('country_code', countryCode);
     const { data, error } = await query;
     if (error) throw error;
     return data ?? [];
   },
-
   async getMyStore() {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!userData.user) throw new Error('سجّل الدخول أولاً لعرض متجرك.');
-
-    const { data, error } = await supabase
-      .from('business_profiles')
+    const { data, error } = await supabase.from('business_profiles')
       .select('id,store_name,description,country_code,city,merchant_level,publication_status,created_at')
-      .eq('user_id', userData.user.id)
-      .maybeSingle();
+      .eq('user_id', userData.user.id).maybeSingle();
     if (error) throw error;
     return data;
   },
-
   async listPublicProducts({ limit = 24, countryCode, category, search } = {}) {
     requireClient();
-    let query = supabase
-      .from('public_marketplace_products')
+    let query = supabase.from('public_marketplace_products')
       .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls')
-      .order('created_at', { ascending: false })
-      .limit(safeLimit(limit));
-
+      .order('created_at', { ascending: false }).limit(safeLimit(limit));
     if (countryCode) query = query.eq('country_code', countryCode);
     if (category) query = query.eq('category', category);
-
     const term = typeof search === 'string' ? search.trim().slice(0, 80) : '';
     if (term) query = query.ilike('name', `%${term}%`);
-
     const { data, error } = await query;
     if (error) throw error;
     return data ?? [];
   },
-
   async saveCurrentProfile({ displayName, countryCode, preferredLanguage = 'ar', themePreference = 'system' } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!userData.user) throw new Error('You must be signed in to save a profile.');
-
     const profile = {
       id: userData.user.id,
       display_name: displayName?.trim() || userData.user.user_metadata?.display_name || '',
@@ -172,21 +124,16 @@ export const afrodarData = {
       preferred_language: preferredLanguage,
       theme_preference: themePreference,
     };
-    const { data, error } = await supabase
-      .from('profiles')
-      .upsert(profile, { onConflict: 'id' })
-      .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
-      .single();
+    const { data, error } = await supabase.from('profiles').upsert(profile, { onConflict: 'id' })
+      .select('id,display_name,country_code,preferred_language,theme_preference,account_status').single();
     if (error) throw error;
     return data;
   },
-
   async updateCurrentProfile({ displayName, countryCode, preferredLanguage, themePreference } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!userData.user) throw new Error('You must be signed in to update a profile.');
-
     const existing = await this.getCurrentProfile();
     const next = {
       id: userData.user.id,
@@ -195,38 +142,22 @@ export const afrodarData = {
       preferred_language: preferredLanguage === undefined ? (existing?.preferred_language || 'ar') : preferredLanguage,
       theme_preference: themePreference === undefined ? (existing?.theme_preference || 'system') : themePreference,
     };
-
-    if (!['ar', 'en'].includes(next.preferred_language)) {
-      throw new Error('اللغة المختارة غير مدعومة حالياً.');
-    }
-    if (!['system', 'light', 'dark'].includes(next.theme_preference)) {
-      throw new Error('خيار المظهر غير صالح.');
-    }
-    if (next.country_code && !/^[A-Z]{2}$/.test(next.country_code)) {
-      throw new Error('رمز الدولة غير صالح.');
-    }
-
-    const { data, error } = await supabase
-      .from('profiles')
-      .upsert(next, { onConflict: 'id' })
-      .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
-      .single();
+    if (!['ar', 'en'].includes(next.preferred_language)) throw new Error('اللغة المختارة غير مدعومة حالياً.');
+    if (!['system', 'light', 'dark'].includes(next.theme_preference)) throw new Error('خيار المظهر غير صالح.');
+    if (next.country_code && !/^[A-Z]{2}$/.test(next.country_code)) throw new Error('رمز الدولة غير صالح.');
+    const { data, error } = await supabase.from('profiles').upsert(next, { onConflict: 'id' })
+      .select('id,display_name,country_code,preferred_language,theme_preference,account_status').single();
     if (error) throw error;
     return data;
   },
-
   async getCurrentProfile() {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
+    if (userError) throw error;
     if (!userData.user) return null;
-
-    const { data, error } = await supabase
-      .from('profiles')
+    const { data, error } = await supabase.from('profiles')
       .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
-      .eq('id', userData.user.id)
-      .maybeSingle();
-
+      .eq('id', userData.user.id).maybeSingle();
     if (error) throw error;
     return data;
   },
