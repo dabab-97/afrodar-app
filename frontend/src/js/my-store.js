@@ -105,7 +105,11 @@ async function loadProducts() {
     .select('id,business_id,name,description,price,currency_code,quantity,category,publication_status,moderation_status,created_at')
     .eq('business_id', activeStore.id)
     .order('created_at', { ascending: false });
-  if (error) throw error;
+  if (error) {
+    productsList.replaceChildren();
+    statusBox(error.message || 'تعذر تحميل المنتجات.', 'error');
+    return;
+  }
   productsList.replaceChildren();
   if (!data?.length) {
     const empty = document.createElement('div');
