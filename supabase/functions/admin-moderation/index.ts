@@ -1,0 +1,170 @@
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  try {
+    const authorization = req.headers.get("Authorization") ?? "";
+    const token = authorization.replace(/^Bearer\s+/i, "").trim();
+    if (!token) return json({ error: "سجّل الدخول أولاً." }, 401);
+
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !anonKey || !serviceKey) {
+      console.error("[admin-moderation] Missing Supabase function environment.");
+      return json({ error: "خدمة الإدارة غير مهيأة بالكامل." }, 500);
+    }
+
+    const userClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: userData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !userData.user) return json({ error: "جلسة الدخول غير صالحة." }, 401);
+
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: adminRecord, error: adminError } = await admin
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", userData.user.id)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (adminError) {
+      console.error("[admin-moderation] Admin lookup failed:", adminError.message);
+      return json({ error: "تعذر التحقق من صلاحيات الإدارة." }, 500);
+    }
+    if (!adminRecord) return json({ error: "الحساب غير مخوّل لدخول لوحة الإدارة." }, 403);
+
+    const body = await req.json().catch(() => ({}));
+    const action = body?.action;
+
+    if (action === "list_queue") {
+      const [productsResult, storesResult] = await Promise.all([
+        admin
+          .from("merchant_products")
+          .select("id,business_id,name,description,price,currency_code,quantity,category,country_code,city,image_urls,moderation_status,publication_status,created_at,business_profiles!merchant_products_business_id_fkey(id,store_name,city,country_code,user_id)")
+          .eq("moderation_status", "pending")
+          .order("created_at", { ascending: true })
+          .limit(100),
+        admin
+          .from("business_profiles")
+          .select("id,store_name,description,country_code,city,merchant_level,publication_status,created_at")
+          .eq("publication_status", "draft")
+          .order("created_at", { ascending: true })
+          .limit(100),
+      ]);
+      if (productsResult.error) throw productsResult.error;
+      if (storesResult.error) throw storesResult.error;
+      return json({ products: productsResult.data ?? [], stores: storesResult.data ?? [] });
+    }
+
+    const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+    const decision = body?.decision;
+    if (!["approved", "rejected"].includes(decision)) {
+      return json({ error: "قرار المراجعة غير صالح." }, 400);
+    }
+
+    if (action === "moderate_product") {
+      const id = body?.id;
+      if (typeof id !== "string") return json({ error: "معرّف المنتج غير صالح." }, 400);
+      const { data: current, error: readError } = await admin
+        .from("merchant_products")
+        .select("id,name,moderation_status,publication_status")
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw readError;
+      if (!current) return json({ error: "المنتج غير موجود." }, 404);
+      if (current.moderation_status !== "pending") {
+        return json({ error: "تمت مراجعة هذا المنتج مسبقاً." }, 409);
+      }
+
+      const next = {
+        moderation_status: decision,
+        publication_status: decision === "approved" ? "published" : "draft",
+        updated_at: new Date().toISOString(),
+      };
+      const { data: updated, error: updateError } = await admin
+        .from("merchant_products")
+        .update(next)
+        .eq("id", id)
+        .eq("moderation_status", "pending")
+        .select("id,name,moderation_status,publication_status")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json({ error: "تغيرت حالة المنتج قبل إكمال المراجعة. حدّث القائمة." }, 409);
+
+      const { error: auditError } = await admin.from("admin_moderation_events").insert({
+        actor_user_id: userData.user.id,
+        object_type: "product",
+        object_id: id,
+        decision,
+        reason: reason || null,
+        previous_state: { moderation_status: current.moderation_status, publication_status: current.publication_status },
+        new_state: next,
+      });
+      if (auditError) throw auditError;
+      return json({ ok: true, item: updated });
+    }
+
+    if (action === "moderate_store") {
+      const id = body?.id;
+      if (typeof id !== "string") return json({ error: "معرّف المتجر غير صالح." }, 400);
+      const { data: current, error: readError } = await admin
+        .from("business_profiles")
+        .select("id,store_name,publication_status")
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw readError;
+      if (!current) return json({ error: "المتجر غير موجود." }, 404);
+      if (current.publication_status !== "draft") {
+        return json({ error: "حالة المتجر لم تعد بانتظار المراجعة." }, 409);
+      }
+
+      const nextStatus = decision === "approved" ? "published" : "suspended";
+      const { data: updated, error: updateError } = await admin
+        .from("business_profiles")
+        .update({ publication_status: nextStatus, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("publication_status", "draft")
+        .select("id,store_name,publication_status")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json({ error: "تغيرت حالة المتجر قبل إكمال المراجعة. حدّث القائمة." }, 409);
+
+      const { error: auditError } = await admin.from("admin_moderation_events").insert({
+        actor_user_id: userData.user.id,
+        object_type: "store",
+        object_id: id,
+        decision,
+        reason: reason || null,
+        previous_state: { publication_status: current.publication_status },
+        new_state: { publication_status: nextStatus },
+      });
+      if (auditError) throw auditError;
+      return json({ ok: true, item: updated });
+    }
+
+    return json({ error: "طلب غير معروف." }, 400);
+  } catch (error) {
+    console.error("[admin-moderation] Request failed:", error?.message ?? error);
+    return json({ error: "حصل خطأ أثناء تنفيذ طلب الإدارة. حاول مرة تانية." }, 500);
+  }
+});
