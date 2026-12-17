@@ -22,6 +22,7 @@ gate.innerHTML = `
       <div id="af-auth-fields"></div>
       <button class="af-auth-primary" id="af-auth-submit" type="submit">متابعة</button>
     </form>
+    <button class="af-auth-guest" id="af-auth-guest" type="button">تصفح كزائر</button>
     <p class="af-auth-note" id="af-auth-note" role="status" aria-live="polite"></p>
     <p class="af-auth-foot">حسابك محمي بتوثيق Supabase</p>
   </div>`;
@@ -31,6 +32,7 @@ const fields = gate.querySelector('#af-auth-fields');
 const form = gate.querySelector('#af-auth-form');
 const submit = gate.querySelector('#af-auth-submit');
 const note = gate.querySelector('#af-auth-note');
+const guestButton = gate.querySelector('#af-auth-guest');
 let mode = 'login';
 let method = 'phone';
 let awaitingOtp = false;
@@ -101,10 +103,48 @@ async function completeLogin(authData, displayName='', countryCode='SD') {
     setNote('تم تسجيل الدخول، لكن تعذر التحقق من الملف الشخصي الآن: '+(profileError.message||'خطأ غير معروف'), 'error');
     return false;
   }
+  window.AfrodarGuestMode = false;
   gate.hidden = true;
   window.dispatchEvent(new CustomEvent('afrodar:authenticated', {detail:{userId:session.user.id}}));
   return true;
 }
+
+guestButton.addEventListener('click', () => {
+  window.AfrodarGuestMode = true;
+  gate.hidden = true;
+  window.dispatchEvent(new CustomEvent('afrodar:guest'));
+});
+
+const guestActionTerms = [
+  'إعجاب','تعليق','مشاركة','إرسال','شراء','تواصل','مراسلة','رسالة',
+  'إضافة منتج','أضف منتج','نشر','متابعة','حفظ','اتصال','اطلب الآن','اشترِ'
+];
+document.addEventListener('click', (event) => {
+  if (!window.AfrodarGuestMode) return;
+  const button = event.target?.closest?.('button,[role="button"]');
+  if (!button) return;
+  const label = [
+    button.textContent || '',
+    button.getAttribute('aria-label') || '',
+    button.getAttribute('title') || ''
+  ].join(' ').replace(/\\s+/g, ' ').trim();
+  if (!guestActionTerms.some(term => label.includes(term))) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  window.alert('لإجراء هذه العملية، سجّل الدخول أو أنشئ حساباً في أفرو دار.');
+}, true);
+
+document.addEventListener('submit', (event) => {
+  if (!window.AfrodarGuestMode) return;
+  const formElement = event.target;
+  const hasMessageField = formElement?.querySelector?.('textarea,[name*="comment" i],[name*="message" i]');
+  if (!hasMessageField) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  window.alert('لإرسال تعليق أو رسالة، سجّل الدخول أو أنشئ حساباً في أفرو دار.');
+}, true);
 
 gate.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode;render()}));
 gate.querySelectorAll('[data-method]').forEach(button=>button.addEventListener('click',()=>{method=button.dataset.method;render()}));
