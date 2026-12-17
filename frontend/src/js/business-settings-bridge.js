@@ -1,3 +1,4 @@
+// Work settings UI hardening: enforce a true circular logo frame and remove inactive billing UI.
 import { supabase, afrodarAuth } from './data/supabase-client.js';
 
 const COUNTRY_NAMES = {
