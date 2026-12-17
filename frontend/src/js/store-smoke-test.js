@@ -5,11 +5,23 @@ const button = document.querySelector('#submit');
 const status = document.querySelector('#status');
 const nameInput = document.querySelector('#store-name');
 const cityInput = document.querySelector('#store-city');
+const editSection = document.querySelector('#edit-section');
+const editForm = document.querySelector('#edit-form');
+const editName = document.querySelector('#edit-store-name');
+const editCity = document.querySelector('#edit-store-city');
+const editButton = document.querySelector('#edit-submit');
+const editResult = document.querySelector('#edit-result');
+const productSection = document.querySelector('#product-section');
+const productForm = document.querySelector('#product-form');
+const productButton = document.querySelector('#product-submit');
+const productResult = document.querySelector('#product-result');
 
-function show(message, kind = 'info') {
-  status.textContent = message;
-  status.style.background = kind === 'success' ? '#eaf7ef' : kind === 'error' ? '#fff0ef' : '#f1f4f8';
-  status.style.color = kind === 'success' ? '#17643a' : kind === 'error' ? '#9a2922' : '#26364b';
+let activeStore = null;
+
+function show(target, message, kind = 'info') {
+  target.textContent = message;
+  target.style.background = kind === 'success' ? '#eaf7ef' : kind === 'error' ? '#fff0ef' : '#f1f4f8';
+  target.style.color = kind === 'success' ? '#17643a' : kind === 'error' ? '#9a2922' : '#26364b';
 }
 
 async function currentUser() {
@@ -24,7 +36,7 @@ async function loadStore() {
   const user = await currentUser();
   const { data, error } = await supabase
     .from('business_profiles')
-    .select('id,store_name,publication_status,merchant_level,country_code,city,created_at')
+    .select('id,user_id,store_name,description,publication_status,merchant_level,country_code,city,created_at')
     .eq('user_id', user.id)
     .maybeSingle();
   if (error) throw error;
@@ -32,31 +44,43 @@ async function loadStore() {
 }
 
 function renderStore(store) {
+  activeStore = store;
   show(
+    status,
     'تم العثور على متجر مرتبط بحسابك.\n' +
     'الاسم: ' + store.store_name + '\n' +
     'الحالة: ' + store.publication_status + '\n' +
     'المستوى: ' + store.merchant_level + '\n' +
+    'المدينة: ' + (store.city || 'غير محددة') + '\n' +
     'معرّف المتجر: ' + store.id,
     'success'
   );
+  nameInput.value = store.store_name;
+  cityInput.value = store.city || '';
   button.disabled = true;
   button.textContent = 'المتجر موجود بالفعل';
+  editName.value = store.store_name;
+  editCity.value = store.city || '';
+  editSection.hidden = false;
+  productSection.hidden = false;
 }
 
 try {
   const store = await loadStore();
-  if (store) renderStore(store);
-  else show('جلسة الدخول سليمة. لا يوجد متجر بعد؛ يمكنك إنشاء متجر تجريبي كمسودة.');
+  if (store) {
+    renderStore(store);
+  } else {
+    show(status, 'جلسة الدخول سليمة. لا يوجد متجر بعد؛ يمكنك إنشاء متجر تجريبي كمسودة.');
+  }
 } catch (error) {
-  show(error?.message || 'تعذر التحقق من المتجر.', 'error');
+  show(status, error?.message || 'تعذر التحقق من المتجر.', 'error');
   button.disabled = true;
 }
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   button.disabled = true;
-  show('جارٍ إنشاء المتجر التجريبي…');
+  show(status, 'جارٍ إنشاء المتجر التجريبي…');
   try {
     const user = await currentUser();
     const existing = await loadStore();
@@ -77,13 +101,112 @@ form.addEventListener('submit', async (event) => {
         merchant_level: 'small',
         publication_status: 'draft'
       })
-      .select('id,store_name,publication_status,merchant_level,country_code,city,created_at')
+      .select('id,user_id,store_name,description,publication_status,merchant_level,country_code,city,created_at')
       .single();
     if (error) throw error;
     renderStore(data);
-    status.textContent += '\nنجح الحفظ في Supabase. حدّث الصفحة للتأكد من بقاء البيانات.';
+    show(status, status.textContent + '\nنجح الحفظ في Supabase. حدّث الصفحة للتأكد من بقاء البيانات.', 'success');
   } catch (error) {
-    show(error?.message || 'تعذر إنشاء المتجر.', 'error');
+    show(status, error?.message || 'تعذر إنشاء المتجر.', 'error');
     button.disabled = false;
+  }
+});
+
+editForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!activeStore) return;
+  editButton.disabled = true;
+  show(editResult, 'جارٍ حفظ تعديل المتجر والتحقق منه…');
+  try {
+    const user = await currentUser();
+    const updates = {
+      store_name: editName.value.trim(),
+      city: editCity.value.trim() || null,
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase
+      .from('business_profiles')
+      .update(updates)
+      .eq('id', activeStore.id)
+      .eq('user_id', user.id)
+      .select('id,user_id,store_name,city,publication_status,merchant_level,country_code,updated_at')
+      .single();
+    if (error) throw error;
+    activeStore = { ...activeStore, ...data };
+    renderStore(activeStore);
+    show(editResult, 'نجح التعديل وتمت قراءة البيانات المحدّثة من قاعدة البيانات.\nالاسم: ' + data.store_name + '\nالمدينة: ' + (data.city || 'غير محددة'), 'success');
+  } catch (error) {
+    show(editResult, error?.message || 'تعذر تعديل المتجر.', 'error');
+  } finally {
+    editButton.disabled = false;
+  }
+});
+
+productForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!activeStore) return;
+  productButton.disabled = true;
+  show(productResult, 'جارٍ حفظ المنتج التجريبي…');
+  try {
+    const user = await currentUser();
+    const name = document.querySelector('#product-name').value.trim();
+    const description = document.querySelector('#product-description').value.trim();
+    const price = Number(document.querySelector('#product-price').value);
+    const currencyCode = document.querySelector('#product-currency').value.trim().toUpperCase();
+    const quantity = Number.parseInt(document.querySelector('#product-quantity').value, 10);
+    const category = document.querySelector('#product-category').value.trim() || null;
+
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('السعر يجب أن يكون صفراً أو أكبر.');
+    if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('اكتب رمز عملة صحيحاً من 3 أحرف.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+
+    const { data: existing, error: existingError } = await supabase
+      .from('merchant_products')
+      .select('id,name,price,currency_code,quantity,publication_status,moderation_status')
+      .eq('business_id', activeStore.id)
+      .eq('name', name)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) {
+      show(productResult, 'يوجد منتج بهذا الاسم في متجرك بالفعل؛ لم ننشئ نسخة مكررة.\nمعرّف المنتج: ' + existing.id, 'success');
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('merchant_products')
+      .insert({
+        business_id: activeStore.id,
+        name,
+        description,
+        price,
+        currency_code: currencyCode,
+        quantity,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        category,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      })
+      .select('id,business_id,name,description,price,currency_code,quantity,country_code,city,category,publication_status,moderation_status,created_at')
+      .single();
+    if (error) throw error;
+
+    show(
+      productResult,
+      'تم حفظ المنتج وقراءته من قاعدة البيانات بنجاح.\n' +
+      'المنتج: ' + data.name + '\n' +
+      'السعر: ' + data.price + ' ' + data.currency_code + '\n' +
+      'الكمية: ' + data.quantity + '\n' +
+      'حالة النشر: ' + data.publication_status + '\n' +
+      'حالة المراجعة: ' + data.moderation_status + '\n' +
+      'معرّف المنتج: ' + data.id,
+      'success'
+    );
+  } catch (error) {
+    show(productResult, error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    productButton.disabled = false;
   }
 });
