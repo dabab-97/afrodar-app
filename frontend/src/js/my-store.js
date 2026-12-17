@@ -326,6 +326,28 @@ function beginProductEdit(product) {
   $('#product-status').textContent = 'يمكن تعديل بيانات المنتج فقط. حالة النشر والمراجعة لا تتغير من هنا.';
   productForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+async function deleteCurrentStore() {
+  if (!activeStore || !activeUser) throw new Error('ما في متجر محدد للحذف.');
+  const button = $('#delete-store'), box = $('#delete-store-status');
+  if (!window.confirm('سيتم حذف المتجر وكل المنتجات والصور وطلبات الاشتراك المرتبطة به نهائياً. حسابك الشخصي لن يُحذف. هل تريد المتابعة؟')) return;
+  if (window.prompt('للتأكيد النهائي، اكتب: حذف المتجر') !== 'حذف المتجر') {
+    status(box, 'تم إلغاء الحذف. لم يتم تغيير أي بيانات.'); return;
+  }
+  button.disabled = true; status(box, 'جارٍ حذف بيانات المتجر وصوره…');
+  try {
+    const { data, error } = await supabase.functions.invoke('delete-my-store', { body: { store_id: activeStore.id } });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || 'تعذر إكمال حذف المتجر.');
+    activeStore = null; management.classList.add('hidden'); createPanel.classList.remove('hidden');
+    levelForm.classList.add('hidden'); levelPicker.classList.remove('hidden'); createForm.reset();
+    status($('#create-status'), 'تم حذف المتجر وبياناته وصوره. اختَر نوع التاجر وابدأ التسجيل من جديد.', 'success');
+    status(box, 'تم حذف المتجر بالكامل بنجاح.', 'success');
+  } catch (error) { status(box, error?.message || 'حصل خطأ أثناء حذف المتجر.', 'error'); }
+  finally { button.disabled = false; }
+}
+$('#delete-store')?.addEventListener('click', deleteCurrentStore);
+
 async function refreshPage() {
   const store = await fetchStore();
   if (!store) {
