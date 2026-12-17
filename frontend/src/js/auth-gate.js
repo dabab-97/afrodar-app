@@ -118,18 +118,18 @@ guestButton.addEventListener('click', () => {
 const guestActionTerms = [
   'إعجاب','تعليق','مشاركة','إرسال','شراء','تسوق','تواصل','مراسلة','رسالة',
   'إضافة','أضف','نشر','متابعة','حفظ','تعديل','حذف','اشتراك','تسجيل','خروج',
-  'حظر','إبلاغ','أبلغ','قبول','رفض','تأكيد','رفع','تحميل','صورة','فيديو',
+  'حظر','إبلاغ','أبلغ','قبول','رفض','تأكيد','رفع','تحميل','صورة','فيديو','الفواتير','فاتورة',
   'صوت','ميكروفون','مرفق','منازعة','دعم','اتصال','اتصل','اطلب','طلب المنتج','إرسال الطلب','تأكيد الطلب','إنشاء طلب','الطلبات','طلباتي',
   'دردشة','مكالمة','تغيير','كلمة المرور','الدردشات','الأصدقاء','الضبط','الإعدادات',
   'إدارة','حساب','الملف الشخصي','حساب العمل','السلة','الدفع','دفع','المفضلة',
   'المخزون','المخزن','المستودع','الكمية',
-  'like','comment','share','follow','message','send','buy','purchase','order','cart','payment','wishlist','favorite',
+  'like','comment','share','follow','message','send','buy','purchase','order','cart','payment','wishlist','favorite','invoice','invoices',
   'checkout','add','save','edit','delete','upload','download','call','chat',
   'block','report','subscribe','publish','post','reply','submit','contact',
   'support','dispute','voice','record','microphone','camera','attach','inventory','warehouse','stock'
 ];
 const guestBrowseTerms = [
-  'السوق','متجر','المنتج','المنتجات','بحث','ابحث','فلتر','تصفية','تصنيف',
+  'السوق','متجر','المنتج','المنتجات','الريلز','ريلز','reels','reel','بحث','ابحث','فلتر','تصفية','تصنيف',
   'الدولة','المدينة','السعر','رجوع','عودة','السابق','التالي','إغلاق','تفاصيل',
   'عرض','فتح','الرئيسية','home','market','store','product','search','filter',
   'category','country','city','price','back','previous','next','close','details','view','open'
@@ -154,12 +154,15 @@ document.addEventListener('click', (event) => {
     button.textContent || '',
     button.getAttribute('aria-label') || '',
     button.getAttribute('title') || ''
-  ].join(' ').replace(/\\s+/g, ' ').trim().toLowerCase();
+  ].join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
   if (guestActionTerms.some(term => label.includes(term.toLowerCase()))) {
     stopGuestAction(event);
     return;
   }
-  if (!guestBrowseTerms.some(term => label.includes(term.toLowerCase()))) {
+  // Main navigation must remain usable in guest mode. Restricted tabs
+  // (chats, settings, invoices) are rejected above by guestActionTerms.
+  const isMainNavigation = !!button.closest('nav[aria-label="التنقل الرئيسي"], [role="navigation"]');
+  if (!isMainNavigation && !guestBrowseTerms.some(term => label.includes(term.toLowerCase()))) {
     stopGuestAction(event);
     return;
   }
