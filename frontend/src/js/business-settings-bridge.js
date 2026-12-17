@@ -112,14 +112,17 @@ function ensureLogoCard(target) {
   const row=document.createElement('div');
   row.className='mt-3 flex flex-col items-center gap-3 text-center';
   const previewWrap=document.createElement('div');
-  previewWrap.className='grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-[var(--primary)] bg-[var(--primary-soft)] text-4xl shadow-md';
+  previewWrap.className='shrink-0 overflow-hidden rounded-full border-4 border-[var(--primary)] bg-[var(--primary-soft)] text-4xl shadow-md';
+  previewWrap.style.cssText='position:relative;display:block;width:112px;height:112px;min-width:112px;max-width:112px;min-height:112px;max-height:112px;aspect-ratio:1/1;flex:0 0 112px;overflow:hidden;border-radius:50%;';
   const placeholder=document.createElement('span');
   placeholder.dataset.logoPlaceholder='true';
+  placeholder.style.cssText='position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;';
   placeholder.textContent='🏪';
   const preview=document.createElement('img');
   preview.dataset.logoPreview='true';
   preview.alt='شعار المتجر';
-  preview.className='block h-full w-full rounded-full object-cover object-center';
+  preview.className='object-cover object-center';
+  preview.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;min-width:100%;max-width:100%;min-height:100%;max-height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;';
   preview.hidden=true;
   previewWrap.append(placeholder,preview);
   const controls=document.createElement('div');
@@ -217,9 +220,10 @@ async function uploadStoreLogo(target,card,input,button) {
 }
 
 function removeSubscriptionSection(target) {
-  const heading=[...target.panel.querySelectorAll('h3')].find(node=>(node.textContent||'').trim()==='الدفع والاشتراك');
-  const card=heading?.parentElement;
-  if(card) card.remove();
+  target.panel.querySelectorAll('[aria-label="الدفع والاشتراك"]').forEach(node=>node.remove());
+  [...target.panel.querySelectorAll('h3')]
+    .filter(node=>(node.textContent||'').trim()==='الدفع والاشتراك')
+    .forEach(heading=>(heading.closest('section')||heading.parentElement)?.remove());
 }
 
 async function loadBusiness(target) {
