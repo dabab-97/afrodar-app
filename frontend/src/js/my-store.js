@@ -44,6 +44,8 @@ function updateDefaultCurrencyPreview(countryCode) {
     ? 'العملة الافتراضية حسب الدولة المختارة: ' + currencyLabel(code) + '. ويمكن اختيار عملة أخرى لكل منتج.'
     : 'لم تتوفر عملة افتراضية لهذه الدولة حالياً.';
 }
+configureCurrencySelect();
+setCurrencyValue('SDG');
 
 function status(target, message, kind = 'info') {
   target.textContent = message;
