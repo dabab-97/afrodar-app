@@ -160,6 +160,17 @@ function statusBox(message, kind = 'info') {
   box.textContent = message;
   productsList.append(box);
 }
+function setCategoryValue(value) {
+  const select = $('#product-category');
+  const category = String(value || '');
+  if (category && !Array.from(select.options).some(option => option.value === category)) {
+    const legacyOption = document.createElement('option');
+    legacyOption.value = category;
+    legacyOption.textContent = category + ' (تصنيف سابق)';
+    select.append(legacyOption);
+  }
+  select.value = category;
+}
 function beginProductEdit(product) {
   $('#product-id').value = product.id;
   $('#product-name').value = product.name || '';
@@ -167,7 +178,7 @@ function beginProductEdit(product) {
   $('#product-price').value = product.price;
   $('#product-currency').value = product.currency_code;
   $('#product-quantity').value = product.quantity;
-  $('#product-category').value = product.category || '';
+  setCategoryValue(product.category);
   $('#product-form-title').textContent = 'تعديل بيانات المنتج';
   $('#product-save').textContent = 'حفظ التعديلات';
   $('#product-cancel').classList.remove('hidden');
