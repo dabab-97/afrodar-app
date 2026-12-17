@@ -66,8 +66,9 @@
         <textarea id="product-description" maxlength="1000">منتج تجريبي لاختبار الحفظ في قاعدة بيانات أفرو دار، ولن يُنشر للزوار.</textarea>
         <label for="product-price">السعر التجريبي</label>
         <input id="product-price" type="number" min="0" step="0.01" value="0" required>
-        <label for="product-currency">العملة (رمز ISO)</label>
-        <input id="product-currency" value="SDG" minlength="3" maxlength="3" required>
+        <label for="product-currency">عملة المنتج</label>
+        <select id="product-currency" required><option value="AED">AED — الدرهم الإماراتي</option><option value="BHD">BHD — الدينار البحريني</option><option value="DZD">DZD — الدينار الجزائري</option><option value="DJF">DJF — الفرنك الجيبوتي</option><option value="EGP">EGP — الجنيه المصري</option><option value="IQD">IQD — الدينار العراقي</option><option value="JOD">JOD — الدينار الأردني</option><option value="KWD">KWD — الدينار الكويتي</option><option value="KMF">KMF — الفرنك القمري</option><option value="LBP">LBP — الليرة اللبنانية</option><option value="LYD">LYD — الدينار الليبي</option><option value="MAD">MAD — الدرهم المغربي</option><option value="MRU">MRU — الأوقية الموريتانية</option><option value="OMR">OMR — الريال العُماني</option><option value="QAR">QAR — الريال القطري</option><option value="SAR">SAR — الريال السعودي</option><option value="SDG" selected>SDG — الجنيه السوداني</option><option value="SOS">SOS — الشلن الصومالي</option><option value="SYP">SYP — الليرة السورية</option><option value="TND">TND — الدينار التونسي</option><option value="USD">USD — الدولار الأمريكي</option><option value="YER">YER — الريال اليمني</option></select>
+        <div class="note">العملة الافتراضية بتتحدد حسب دولة المتجر، ويمكنك اختيار الدولار أو عملة أخرى للمنتج.</div>
         <label for="product-quantity">الكمية</label>
         <input id="product-quantity" type="number" min="0" step="1" value="1" required>
         <label for="product-category">التصنيف</label>
