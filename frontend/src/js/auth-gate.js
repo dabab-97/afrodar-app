@@ -122,10 +122,17 @@ const guestActionTerms = [
   'صوت','ميكروفون','مرفق','منازعة','دعم','اتصال','اتصل','اطلب','طلب',
   'دردشة','مكالمة','تغيير','كلمة المرور','الدردشات','الأصدقاء','الضبط','الإعدادات',
   'إدارة','حساب','الملف الشخصي','حساب العمل','السلة','الدفع','دفع','المفضلة',
+  'المخزون','المخزن','المستودع','الكمية',
   'like','comment','share','follow','message','send','buy','purchase','order','cart','payment','wishlist','favorite',
   'checkout','add','save','edit','delete','upload','download','call','chat',
   'block','report','subscribe','publish','post','reply','submit','contact',
-  'support','dispute','voice','record','microphone','camera','attach'
+  'support','dispute','voice','record','microphone','camera','attach','inventory','warehouse','stock'
+];
+const guestBrowseTerms = [
+  'السوق','متجر','المنتج','المنتجات','بحث','ابحث','فلتر','تصفية','تصنيف',
+  'الدولة','المدينة','السعر','رجوع','عودة','السابق','التالي','إغلاق','تفاصيل',
+  'عرض','فتح','الرئيسية','home','market','store','product','search','filter',
+  'category','country','city','price','back','previous','next','close','details','view','open'
 ];
 function stopGuestAction(event, message='لإجراء هذه العملية، سجّل الدخول أو أنشئ حساباً في أفرو دار.') {
   event.preventDefault();
@@ -149,6 +156,10 @@ document.addEventListener('click', (event) => {
     button.getAttribute('title') || ''
   ].join(' ').replace(/\\s+/g, ' ').trim().toLowerCase();
   if (guestActionTerms.some(term => label.includes(term.toLowerCase()))) {
+    stopGuestAction(event);
+    return;
+  }
+  if (!guestBrowseTerms.some(term => label.includes(term.toLowerCase()))) {
     stopGuestAction(event);
     return;
   }
