@@ -15,6 +15,8 @@ let previewObjectUrls = [];
 const productsList = $('#products-list');
 let activeStore = null;
 let activeUser = null;
+let selectedMerchantLevel = null;
+let selectedPlan = null;
 let currencyByCountry = new Map();
 const currencyNames = {"AED":"الدرهم الإماراتي","BHD":"الدينار البحريني","DZD":"الدينار الجزائري","DJF":"الفرنك الجيبوتي","EGP":"الجنيه المصري","IQD":"الدينار العراقي","JOD":"الدينار الأردني","KWD":"الدينار الكويتي","KMF":"الفرنك القمري","LBP":"الليرة اللبنانية","LYD":"الدينار الليبي","MAD":"الدرهم المغربي","MRU":"الأوقية الموريتانية","OMR":"الريال العُماني","QAR":"الريال القطري","SAR":"الريال السعودي","SDG":"الجنيه السوداني","SOS":"الشلن الصومالي","SYP":"الليرة السورية","TND":"الدينار التونسي","USD":"الدولار الأمريكي","YER":"الريال اليمني"};
 function currencyLabel(code) {
@@ -351,7 +353,7 @@ async function refreshPage() {
     activeStore = null;
     management.classList.add('hidden');
     createPanel.classList.remove('hidden');
-    status($('#create-status'), 'حسابك جاهز. ما عندك متجر مسجل حتى الآن؛ اختَر مستوى التاجر وسجّل متجرك.');
+    levelPicker.classList.remove('hidden'); $('#pricing-panel').classList.add('hidden'); levelForm.classList.add('hidden'); status($('#create-status'), 'حسابك جاهز. ما عندك متجر مسجل حتى الآن؛ اختَر مستوى التاجر ثم الباقة وسجّل متجرك.');
     const profile = await supabase.from('profiles').select('country_code').eq('id', activeUser.id).maybeSingle();
     if (!profile.error && profile.data?.country_code) $('#create-country').value = profile.data.country_code;
     return;
@@ -364,26 +366,982 @@ const levelPicker = $('#level-picker');
 const levelForm = $('#create-form');
 const chosenLevelLabel = $('#chosen-level-label');
 
-function showLevelForm(level) {
+function showPricingScreen(level) {
+  selectedMerchantLevel = level;
+  selectedPlan = null;
+  const isLarge = level === 'large';
+  $('#pricing-title').textContent = isLarge ? 'التاجر الكبير' : 'التاجر الصغير';
+  $('#pricing-description').textContent = isLarge ? 'للمتاجر الكبيرة' : 'للمشاريع الصغيرة والبدايات';
+  $('#monthly-price').textContent = isLarge ? '15
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#create-submit');
+  setBusy(button, true);
+  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  try {
+    await requireUser();
+    const storeName = $('#create-name').value.trim();
+    const level = $('#create-level').value;
+    const country = $('#create-country').value;
+    if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    const existing = await fetchStore();
+    if (existing) {
+      renderStore(existing);
+      await loadProducts();
+      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      return;
+    }
+    const { data, error } = await supabase.from('business_profiles').insert({
+      user_id: activeUser.id,
+      store_name: storeName,
+      description: $('#create-description').value.trim(),
+      country_code: country,
+      city: $('#create-city').value.trim() || null,
+      merchant_level: level,
+      publication_status: 'draft'
+    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    await loadProducts();
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح. اختيار الباقة محفوظ في هذه الجلسة فقط، ولم يتم خصم أي مبلغ أو تفعيل اشتراك.', 'success');
+  } catch (error) {
+    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+  } finally {
+    setBusy(button, false, 'تسجيل المتجر');
+  }
+});
+
+storeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#store-save');
+  setBusy(button, true);
+  status($('#store-status'), 'جارٍ حفظ بيانات المتجر…');
+  try {
+    await requireUser();
+    const updates = {
+      store_name: $('#store-name').value.trim(),
+      city: $('#store-city').value.trim() || null,
+      description: $('#store-description').value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase.from('business_profiles').update(updates)
+      .eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
+  } catch (error) {
+    status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
+  } finally {
+    setBusy(button, false, 'حفظ بيانات المتجر');
+  }
+});
+
+productForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#product-save');
+  const originalLabel = $('#product-id').value ? 'حفظ التعديلات' : 'حفظ المنتج كمسودة';
+  setBusy(button, true);
+  status($('#product-status'), 'جارٍ حفظ المنتج…');
+  try {
+    await requireUser();
+    const id = $('#product-id').value;
+    const name = $('#product-name').value.trim();
+    const price = Number($('#product-price').value);
+    const currency = $('#product-currency').value.trim().toUpperCase();
+    const quantity = Number($('#product-quantity').value);
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+    const values = {
+      name,
+      description: $('#product-description').value.trim(),
+      price,
+      currency_code: currency,
+      quantity,
+      category: $('#product-category').value.trim() || null
+    };
+    let result;
+    if (id) {
+      result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
+        .eq('id', id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    } else {
+      result = await supabase.from('merchant_products').insert({
+        business_id: activeStore.id,
+        ...values,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    }
+    if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
+    status($('#product-status'), id
+      ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
+      : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
+    resetProductForm();
+    await loadProducts();
+  } catch (error) {
+    status($('#product-status'), error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    setBusy(button, false, originalLabel);
+  }
+});
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
+$('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
+$('#store-refresh').addEventListener('click', async () => {
+  const button = $('#store-refresh'); button.disabled = true;
+  try { await refreshPage(); status($('#store-status'), 'تم تحديث بيانات المتجر والمنتجات.', 'success'); }
+  catch (error) { status($('#store-status'), error?.message || 'تعذر التحديث.', 'error'); }
+  finally { button.disabled = false; }
+});
+
+try {
+  await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
+  await refreshPage();
+} catch (error) {
+  status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'لو ما عندك جلسة دخول، ارجع لصفحة أفرو دار وسجّل الدخول ثم افتح إدارة المتجر.';
+  createPanel.append(hint);
+}
+ : '5
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#create-submit');
+  setBusy(button, true);
+  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  try {
+    await requireUser();
+    const storeName = $('#create-name').value.trim();
+    const level = $('#create-level').value;
+    const country = $('#create-country').value;
+    if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    const existing = await fetchStore();
+    if (existing) {
+      renderStore(existing);
+      await loadProducts();
+      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      return;
+    }
+    const { data, error } = await supabase.from('business_profiles').insert({
+      user_id: activeUser.id,
+      store_name: storeName,
+      description: $('#create-description').value.trim(),
+      country_code: country,
+      city: $('#create-city').value.trim() || null,
+      merchant_level: level,
+      publication_status: 'draft'
+    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    await loadProducts();
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
+  } catch (error) {
+    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+  } finally {
+    setBusy(button, false, 'تسجيل المتجر');
+  }
+});
+
+storeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#store-save');
+  setBusy(button, true);
+  status($('#store-status'), 'جارٍ حفظ بيانات المتجر…');
+  try {
+    await requireUser();
+    const updates = {
+      store_name: $('#store-name').value.trim(),
+      city: $('#store-city').value.trim() || null,
+      description: $('#store-description').value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase.from('business_profiles').update(updates)
+      .eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
+  } catch (error) {
+    status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
+  } finally {
+    setBusy(button, false, 'حفظ بيانات المتجر');
+  }
+});
+
+productForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#product-save');
+  const originalLabel = $('#product-id').value ? 'حفظ التعديلات' : 'حفظ المنتج كمسودة';
+  setBusy(button, true);
+  status($('#product-status'), 'جارٍ حفظ المنتج…');
+  try {
+    await requireUser();
+    const id = $('#product-id').value;
+    const name = $('#product-name').value.trim();
+    const price = Number($('#product-price').value);
+    const currency = $('#product-currency').value.trim().toUpperCase();
+    const quantity = Number($('#product-quantity').value);
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+    const values = {
+      name,
+      description: $('#product-description').value.trim(),
+      price,
+      currency_code: currency,
+      quantity,
+      category: $('#product-category').value.trim() || null
+    };
+    let result;
+    if (id) {
+      result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
+        .eq('id', id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    } else {
+      result = await supabase.from('merchant_products').insert({
+        business_id: activeStore.id,
+        ...values,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    }
+    if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
+    status($('#product-status'), id
+      ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
+      : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
+    resetProductForm();
+    await loadProducts();
+  } catch (error) {
+    status($('#product-status'), error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    setBusy(button, false, originalLabel);
+  }
+});
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
+$('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
+$('#store-refresh').addEventListener('click', async () => {
+  const button = $('#store-refresh'); button.disabled = true;
+  try { await refreshPage(); status($('#store-status'), 'تم تحديث بيانات المتجر والمنتجات.', 'success'); }
+  catch (error) { status($('#store-status'), error?.message || 'تعذر التحديث.', 'error'); }
+  finally { button.disabled = false; }
+});
+
+try {
+  await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
+  await refreshPage();
+} catch (error) {
+  status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'لو ما عندك جلسة دخول، ارجع لصفحة أفرو دار وسجّل الدخول ثم افتح إدارة المتجر.';
+  createPanel.append(hint);
+}
+;
+  $('#yearly-price').textContent = isLarge ? '150
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#create-submit');
+  setBusy(button, true);
+  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  try {
+    await requireUser();
+    const storeName = $('#create-name').value.trim();
+    const level = $('#create-level').value;
+    const country = $('#create-country').value;
+    if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    const existing = await fetchStore();
+    if (existing) {
+      renderStore(existing);
+      await loadProducts();
+      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      return;
+    }
+    const { data, error } = await supabase.from('business_profiles').insert({
+      user_id: activeUser.id,
+      store_name: storeName,
+      description: $('#create-description').value.trim(),
+      country_code: country,
+      city: $('#create-city').value.trim() || null,
+      merchant_level: level,
+      publication_status: 'draft'
+    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    await loadProducts();
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
+  } catch (error) {
+    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+  } finally {
+    setBusy(button, false, 'تسجيل المتجر');
+  }
+});
+
+storeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#store-save');
+  setBusy(button, true);
+  status($('#store-status'), 'جارٍ حفظ بيانات المتجر…');
+  try {
+    await requireUser();
+    const updates = {
+      store_name: $('#store-name').value.trim(),
+      city: $('#store-city').value.trim() || null,
+      description: $('#store-description').value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase.from('business_profiles').update(updates)
+      .eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
+  } catch (error) {
+    status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
+  } finally {
+    setBusy(button, false, 'حفظ بيانات المتجر');
+  }
+});
+
+productForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#product-save');
+  const originalLabel = $('#product-id').value ? 'حفظ التعديلات' : 'حفظ المنتج كمسودة';
+  setBusy(button, true);
+  status($('#product-status'), 'جارٍ حفظ المنتج…');
+  try {
+    await requireUser();
+    const id = $('#product-id').value;
+    const name = $('#product-name').value.trim();
+    const price = Number($('#product-price').value);
+    const currency = $('#product-currency').value.trim().toUpperCase();
+    const quantity = Number($('#product-quantity').value);
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+    const values = {
+      name,
+      description: $('#product-description').value.trim(),
+      price,
+      currency_code: currency,
+      quantity,
+      category: $('#product-category').value.trim() || null
+    };
+    let result;
+    if (id) {
+      result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
+        .eq('id', id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    } else {
+      result = await supabase.from('merchant_products').insert({
+        business_id: activeStore.id,
+        ...values,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    }
+    if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
+    status($('#product-status'), id
+      ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
+      : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
+    resetProductForm();
+    await loadProducts();
+  } catch (error) {
+    status($('#product-status'), error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    setBusy(button, false, originalLabel);
+  }
+});
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
+$('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
+$('#store-refresh').addEventListener('click', async () => {
+  const button = $('#store-refresh'); button.disabled = true;
+  try { await refreshPage(); status($('#store-status'), 'تم تحديث بيانات المتجر والمنتجات.', 'success'); }
+  catch (error) { status($('#store-status'), error?.message || 'تعذر التحديث.', 'error'); }
+  finally { button.disabled = false; }
+});
+
+try {
+  await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
+  await refreshPage();
+} catch (error) {
+  status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'لو ما عندك جلسة دخول، ارجع لصفحة أفرو دار وسجّل الدخول ثم افتح إدارة المتجر.';
+  createPanel.append(hint);
+}
+ : '50
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#create-submit');
+  setBusy(button, true);
+  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  try {
+    await requireUser();
+    const storeName = $('#create-name').value.trim();
+    const level = $('#create-level').value;
+    const country = $('#create-country').value;
+    if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    const existing = await fetchStore();
+    if (existing) {
+      renderStore(existing);
+      await loadProducts();
+      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      return;
+    }
+    const { data, error } = await supabase.from('business_profiles').insert({
+      user_id: activeUser.id,
+      store_name: storeName,
+      description: $('#create-description').value.trim(),
+      country_code: country,
+      city: $('#create-city').value.trim() || null,
+      merchant_level: level,
+      publication_status: 'draft'
+    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    await loadProducts();
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
+  } catch (error) {
+    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+  } finally {
+    setBusy(button, false, 'تسجيل المتجر');
+  }
+});
+
+storeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#store-save');
+  setBusy(button, true);
+  status($('#store-status'), 'جارٍ حفظ بيانات المتجر…');
+  try {
+    await requireUser();
+    const updates = {
+      store_name: $('#store-name').value.trim(),
+      city: $('#store-city').value.trim() || null,
+      description: $('#store-description').value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase.from('business_profiles').update(updates)
+      .eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
+  } catch (error) {
+    status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
+  } finally {
+    setBusy(button, false, 'حفظ بيانات المتجر');
+  }
+});
+
+productForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#product-save');
+  const originalLabel = $('#product-id').value ? 'حفظ التعديلات' : 'حفظ المنتج كمسودة';
+  setBusy(button, true);
+  status($('#product-status'), 'جارٍ حفظ المنتج…');
+  try {
+    await requireUser();
+    const id = $('#product-id').value;
+    const name = $('#product-name').value.trim();
+    const price = Number($('#product-price').value);
+    const currency = $('#product-currency').value.trim().toUpperCase();
+    const quantity = Number($('#product-quantity').value);
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+    const values = {
+      name,
+      description: $('#product-description').value.trim(),
+      price,
+      currency_code: currency,
+      quantity,
+      category: $('#product-category').value.trim() || null
+    };
+    let result;
+    if (id) {
+      result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
+        .eq('id', id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    } else {
+      result = await supabase.from('merchant_products').insert({
+        business_id: activeStore.id,
+        ...values,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    }
+    if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
+    status($('#product-status'), id
+      ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
+      : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
+    resetProductForm();
+    await loadProducts();
+  } catch (error) {
+    status($('#product-status'), error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    setBusy(button, false, originalLabel);
+  }
+});
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
+$('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
+$('#store-refresh').addEventListener('click', async () => {
+  const button = $('#store-refresh'); button.disabled = true;
+  try { await refreshPage(); status($('#store-status'), 'تم تحديث بيانات المتجر والمنتجات.', 'success'); }
+  catch (error) { status($('#store-status'), error?.message || 'تعذر التحديث.', 'error'); }
+  finally { button.disabled = false; }
+});
+
+try {
+  await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
+  await refreshPage();
+} catch (error) {
+  status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'لو ما عندك جلسة دخول، ارجع لصفحة أفرو دار وسجّل الدخول ثم افتح إدارة المتجر.';
+  createPanel.append(hint);
+}
+;
+  $('#monthly-note').innerHTML = isLarge ? 'شهرياً<br>ابدأ بقوة من أول شهر' : 'شهرياً<br>مرونة كاملة من شهر لشهر';
+  $('#yearly-note').innerHTML = isLarge ? 'سنوياً<br>شهرين كاملين مجاناً' : 'سنوياً<br>شهرين تقريباً مجاناً';
+  $('#yearly-saving').textContent = isLarge ? 'وفّر 30
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#create-submit');
+  setBusy(button, true);
+  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  try {
+    await requireUser();
+    const storeName = $('#create-name').value.trim();
+    const level = $('#create-level').value;
+    const country = $('#create-country').value;
+    if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    const existing = await fetchStore();
+    if (existing) {
+      renderStore(existing);
+      await loadProducts();
+      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      return;
+    }
+    const { data, error } = await supabase.from('business_profiles').insert({
+      user_id: activeUser.id,
+      store_name: storeName,
+      description: $('#create-description').value.trim(),
+      country_code: country,
+      city: $('#create-city').value.trim() || null,
+      merchant_level: level,
+      publication_status: 'draft'
+    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    await loadProducts();
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
+  } catch (error) {
+    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+  } finally {
+    setBusy(button, false, 'تسجيل المتجر');
+  }
+});
+
+storeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#store-save');
+  setBusy(button, true);
+  status($('#store-status'), 'جارٍ حفظ بيانات المتجر…');
+  try {
+    await requireUser();
+    const updates = {
+      store_name: $('#store-name').value.trim(),
+      city: $('#store-city').value.trim() || null,
+      description: $('#store-description').value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase.from('business_profiles').update(updates)
+      .eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
+  } catch (error) {
+    status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
+  } finally {
+    setBusy(button, false, 'حفظ بيانات المتجر');
+  }
+});
+
+productForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#product-save');
+  const originalLabel = $('#product-id').value ? 'حفظ التعديلات' : 'حفظ المنتج كمسودة';
+  setBusy(button, true);
+  status($('#product-status'), 'جارٍ حفظ المنتج…');
+  try {
+    await requireUser();
+    const id = $('#product-id').value;
+    const name = $('#product-name').value.trim();
+    const price = Number($('#product-price').value);
+    const currency = $('#product-currency').value.trim().toUpperCase();
+    const quantity = Number($('#product-quantity').value);
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+    const values = {
+      name,
+      description: $('#product-description').value.trim(),
+      price,
+      currency_code: currency,
+      quantity,
+      category: $('#product-category').value.trim() || null
+    };
+    let result;
+    if (id) {
+      result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
+        .eq('id', id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    } else {
+      result = await supabase.from('merchant_products').insert({
+        business_id: activeStore.id,
+        ...values,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    }
+    if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
+    status($('#product-status'), id
+      ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
+      : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
+    resetProductForm();
+    await loadProducts();
+  } catch (error) {
+    status($('#product-status'), error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    setBusy(button, false, originalLabel);
+  }
+});
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
+$('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
+$('#store-refresh').addEventListener('click', async () => {
+  const button = $('#store-refresh'); button.disabled = true;
+  try { await refreshPage(); status($('#store-status'), 'تم تحديث بيانات المتجر والمنتجات.', 'success'); }
+  catch (error) { status($('#store-status'), error?.message || 'تعذر التحديث.', 'error'); }
+  finally { button.disabled = false; }
+});
+
+try {
+  await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
+  await refreshPage();
+} catch (error) {
+  status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'لو ما عندك جلسة دخول، ارجع لصفحة أفرو دار وسجّل الدخول ثم افتح إدارة المتجر.';
+  createPanel.append(hint);
+}
+ : 'وفّر 10
+
+$('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+
+createForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#create-submit');
+  setBusy(button, true);
+  status($('#create-status'), 'جارٍ تسجيل المتجر…');
+  try {
+    await requireUser();
+    const storeName = $('#create-name').value.trim();
+    const level = $('#create-level').value;
+    const country = $('#create-country').value;
+    if (!storeName) throw new Error('اسم المتجر مطلوب.');
+    if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
+    const existing = await fetchStore();
+    if (existing) {
+      renderStore(existing);
+      await loadProducts();
+      status($('#create-status'), 'عندك متجر مسجل بالفعل؛ فتحنا لوحة إدارته.', 'success');
+      return;
+    }
+    const { data, error } = await supabase.from('business_profiles').insert({
+      user_id: activeUser.id,
+      store_name: storeName,
+      description: $('#create-description').value.trim(),
+      country_code: country,
+      city: $('#create-city').value.trim() || null,
+      merchant_level: level,
+      publication_status: 'draft'
+    }).select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    await loadProducts();
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
+  } catch (error) {
+    status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
+  } finally {
+    setBusy(button, false, 'تسجيل المتجر');
+  }
+});
+
+storeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#store-save');
+  setBusy(button, true);
+  status($('#store-status'), 'جارٍ حفظ بيانات المتجر…');
+  try {
+    await requireUser();
+    const updates = {
+      store_name: $('#store-name').value.trim(),
+      city: $('#store-city').value.trim() || null,
+      description: $('#store-description').value.trim(),
+      updated_at: new Date().toISOString()
+    };
+    if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
+    const { data, error } = await supabase.from('business_profiles').update(updates)
+      .eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+    if (error) throw error;
+    renderStore(data);
+    status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
+  } catch (error) {
+    status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
+  } finally {
+    setBusy(button, false, 'حفظ بيانات المتجر');
+  }
+});
+
+productForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const button = $('#product-save');
+  const originalLabel = $('#product-id').value ? 'حفظ التعديلات' : 'حفظ المنتج كمسودة';
+  setBusy(button, true);
+  status($('#product-status'), 'جارٍ حفظ المنتج…');
+  try {
+    await requireUser();
+    const id = $('#product-id').value;
+    const name = $('#product-name').value.trim();
+    const price = Number($('#product-price').value);
+    const currency = $('#product-currency').value.trim().toUpperCase();
+    const quantity = Number($('#product-quantity').value);
+    if (!name) throw new Error('اسم المنتج مطلوب.');
+    if (!Number.isFinite(price) || price < 0) throw new Error('أدخل سعراً صحيحاً غير سالب.');
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error('اختَر رمز العملة الصحيح المكوّن من 3 أحرف كبيرة.');
+    if (!Number.isInteger(quantity) || quantity < 0) throw new Error('الكمية يجب أن تكون عدداً صحيحاً غير سالب.');
+    const values = {
+      name,
+      description: $('#product-description').value.trim(),
+      price,
+      currency_code: currency,
+      quantity,
+      category: $('#product-category').value.trim() || null
+    };
+    let result;
+    if (id) {
+      result = await supabase.from('merchant_products').update({ ...values, updated_at: new Date().toISOString() })
+        .eq('id', id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    } else {
+      result = await supabase.from('merchant_products').insert({
+        business_id: activeStore.id,
+        ...values,
+        country_code: activeStore.country_code,
+        city: activeStore.city,
+        publication_status: 'draft',
+        moderation_status: 'pending'
+      }).select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+    }
+    if (result.error) throw result.error;
+    if (selectedImageFiles.length) {
+      const currentUrls = Array.isArray(result.data.image_urls) ? result.data.image_urls : existingImageUrls;
+      const imageUrls = await uploadProductImages(result.data.id, selectedImageFiles, currentUrls);
+      result = await supabase.from('merchant_products').update({ image_urls: imageUrls, updated_at: new Date().toISOString() })
+        .eq('id', result.data.id).eq('business_id', activeStore.id)
+        .select('id,business_id,name,description,price,currency_code,quantity,category,image_urls,publication_status,moderation_status,created_at').single();
+      if (result.error) throw result.error;
+    }
+    status($('#product-status'), id
+      ? 'تم تعديل بيانات المنتج وحفظها وقراءتها من قاعدة البيانات. لم تتغير حالة النشر أو المراجعة.'
+      : 'تم حفظ المنتج كمسودة وقراءته من قاعدة البيانات. المنتج غير منشور وبانتظار المراجعة.', 'success');
+    resetProductForm();
+    await loadProducts();
+  } catch (error) {
+    status($('#product-status'), error?.message || 'تعذر حفظ المنتج.', 'error');
+  } finally {
+    setBusy(button, false, originalLabel);
+  }
+});
+$('#gallery-pick').addEventListener('click', () => galleryInput.click());
+$('#camera-pick').addEventListener('click', () => cameraInput.click());
+galleryInput.addEventListener('change', event => { addImageFiles(event.target.files); galleryInput.value = ''; });
+cameraInput.addEventListener('change', event => { addImageFiles(event.target.files); cameraInput.value = ''; });
+$('#product-cancel').addEventListener('click', () => { resetProductForm(); status($('#product-status'), 'تم إلغاء التعديل.'); });
+$('#store-refresh').addEventListener('click', async () => {
+  const button = $('#store-refresh'); button.disabled = true;
+  try { await refreshPage(); status($('#store-status'), 'تم تحديث بيانات المتجر والمنتجات.', 'success'); }
+  catch (error) { status($('#store-status'), error?.message || 'تعذر التحديث.', 'error'); }
+  finally { button.disabled = false; }
+});
+
+try {
+  await requireUser();
+  try { await loadCurrencyMap(); } catch (error) { console.warn('[Afrodar] Country currency defaults unavailable:', error); }
+  await refreshPage();
+} catch (error) {
+  status($('#create-status'), error?.message || 'تعذر التحقق من الحساب.', 'error');
+  const hint = document.createElement('p');
+  hint.className = 'muted';
+  hint.textContent = 'لو ما عندك جلسة دخول، ارجع لصفحة أفرو دار وسجّل الدخول ثم افتح إدارة المتجر.';
+  createPanel.append(hint);
+}
+;
+  levelPicker.classList.add('hidden');
+  levelForm.classList.add('hidden');
+  $('#pricing-panel').classList.remove('hidden');
+  status($('#create-status'), 'اختَر الباقة المناسبة للمتابعة.');
+}
+function showLevelForm(level, plan) {
+  selectedMerchantLevel = level;
+  selectedPlan = plan || null;
   $('#create-level').value = level;
-  chosenLevelLabel.textContent = 'نوع المتجر: ' + (level === 'large' ? 'تاجر كبير' : 'تاجر صغير');
+  const levelName = level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
+  const planName = plan === 'yearly' ? 'سنوية' : 'شهرية';
+  chosenLevelLabel.textContent = 'نوع المتجر: ' + levelName + (plan ? ' · الباقة: ' + planName : '');
+  $('#pricing-panel').classList.add('hidden');
   levelPicker.classList.add('hidden');
   levelForm.classList.remove('hidden');
-  status($('#create-status'), 'أكمل بيانات متجرك. المستوى المختار: ' + (level === 'large' ? 'تاجر كبير.' : 'تاجر صغير.'));
+  status($('#create-status'), 'أكمل بيانات متجرك. اخترت ' + levelName + (plan ? ' والباقة ' + planName + '. الدفع والتفعيل لم يُفعّلا بعد.' : '.'));
   $('#create-name').focus();
 }
-
 function showLevelPicker() {
+  selectedMerchantLevel = null;
+  selectedPlan = null;
   levelForm.classList.add('hidden');
+  $('#pricing-panel').classList.add('hidden');
   levelPicker.classList.remove('hidden');
   status($('#create-status'), 'اختَر مستوى المتجر للمتابعة.');
 }
-
 document.querySelectorAll('[data-merchant-level]').forEach(button => {
-  button.addEventListener('click', () => showLevelForm(button.dataset.merchantLevel));
+  button.addEventListener('click', () => showPricingScreen(button.dataset.merchantLevel));
 });
+document.querySelectorAll('[data-plan]').forEach(button => {
+  button.addEventListener('click', () => showLevelForm(selectedMerchantLevel, button.dataset.plan));
+});
+$('#pricing-back').addEventListener('click', showLevelPicker);
 $('#change-level').addEventListener('click', showLevelPicker);
-$('#create-back').addEventListener('click', showLevelPicker);
+$('#create-back').addEventListener('click', () => showPricingScreen(selectedMerchantLevel || $('#create-level').value));
 
 $('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
 
