@@ -18,6 +18,8 @@ let activeUser = null;
 let selectedMerchantLevel = null;
 let selectedPlan = null;
 let currencyByCountry = new Map();
+let currentStoreImageCount = 0;
+let currentStoreProducts = [];
 const currencyNames = {"AED":"الدرهم الإماراتي","BHD":"الدينار البحريني","DZD":"الدينار الجزائري","DJF":"الفرنك الجيبوتي","EGP":"الجنيه المصري","IQD":"الدينار العراقي","JOD":"الدينار الأردني","KWD":"الدينار الكويتي","KMF":"الفرنك القمري","LBP":"الليرة اللبنانية","LYD":"الدينار الليبي","MAD":"الدرهم المغربي","MRU":"الأوقية الموريتانية","OMR":"الريال العُماني","QAR":"الريال القطري","SAR":"الريال السعودي","SDG":"الجنيه السوداني","SOS":"الشلن الصومالي","SYP":"الليرة السورية","TND":"الدينار التونسي","USD":"الدولار الأمريكي","YER":"الريال اليمني"};
 function currencyLabel(code) {
   return code + ' — ' + (currencyNames[code] || 'عملة محفوظة سابقاً');
@@ -128,6 +130,11 @@ function addImageFiles(fileList) {
       status($('#product-status'), 'الحد الأقصى 6 صور للمنتج.', 'error');
       break;
     }
+    const storeImageLimit = activeStore?.merchant_level === 'large' ? 150 : 50;
+    if (currentStoreImageCount + selectedImageFiles.length >= storeImageLimit) {
+      status($('#product-status'), 'وصلت للحد الأقصى لصور المتجر (' + storeImageLimit + ' صورة).', 'error');
+      break;
+    }
     selectedImageFiles.push(file);
   }
   renderImagePreview();
@@ -198,33 +205,12 @@ function renderStore(store) {
   heading.textContent = isLarge ? 'لوحة التاجر الكبير' : 'لوحة التاجر الصغير';
   const intro = document.createElement('p');
   intro.textContent = isLarge
-    ? 'واجهة موسعة لمتجرك. إدارة بيانات المتجر والمنتجات متاحة الآن، والخصائص المتقدمة ستظهر بعد اعتماد تفاصيلها.'
-    : 'واجهة مبسطة لإدارة متجرك ومنتجاتك ومتابعة حالة النشر والمراجعة.';
+    ? 'نظرة موسعة على المنتجات والمخزون وسعة الصور في متجرك.'
+    : 'إدارة بسيطة وسريعة لمنتجاتك ومتابعة حالة متجرك.';
   const tiles = document.createElement('div');
   tiles.className = 'dashboard-tiles';
-  const tileData = isLarge
-    ? [
-        ['إدارة المنتجات', 'إضافة المنتجات وتعديل بياناتها متاح الآن.'],
-        ['بيانات المتجر', 'تحديث الاسم والمدينة والوصف متاح الآن.'],
-        ['الجملة والمخزون المتقدم', 'قيد التجهيز؛ لم تُفعّل صلاحياته بعد.'],
-        ['حالة النشر والمراجعة', 'تابع حالة كل منتج من قائمة المنتجات.']
-      ]
-    : [
-        ['إدارة المنتجات', 'إضافة المنتجات وتعديل بياناتها.'],
-        ['بيانات المتجر', 'تحديث الاسم والمدينة والوصف.'],
-        ['حالة النشر والمراجعة', 'متابعة حالة المنتجات من القائمة.']
-      ];
-  for (const [titleText, bodyText] of tileData) {
-    const tile = document.createElement('div');
-    tile.className = 'dashboard-tile';
-    const title = document.createElement('strong');
-    title.textContent = titleText;
-    const body = document.createElement('span');
-    body.textContent = bodyText;
-    tile.append(title, body);
-    tiles.append(tile);
-  }
   dashboard.append(heading, intro, tiles);
+  renderMerchantDashboard(currentStoreProducts);
   $('#store-title').textContent = store.store_name;
   $('#store-level').textContent = store.merchant_level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
   $('#store-state').textContent = store.publication_status === 'published' ? 'منشور' : store.publication_status === 'suspended' ? 'موقوف' : 'مسودة';
@@ -234,6 +220,58 @@ function renderStore(store) {
   $('#store-country-label').value = store.country_code || '';
   $('#store-description').value = store.description || '';
   if (!$('#product-id').value) setCurrencyValue(currencyByCountry.get(store.country_code) || '');
+}
+function renderMerchantDashboard(products = []) {
+  if (!activeStore) return;
+  const dashboard = $('#merchant-dashboard');
+  const isLarge = activeStore.merchant_level === 'large';
+  const imageLimit = isLarge ? 150 : 50;
+  currentStoreProducts = Array.isArray(products) ? products : [];
+  currentStoreImageCount = currentStoreProducts.reduce((total, item) =>
+    total + (Array.isArray(item.image_urls) ? item.image_urls.length : 0), 0);
+  const totalStock = currentStoreProducts.reduce((total, item) => total + Math.max(0, Number(item.quantity) || 0), 0);
+  const lowStock = currentStoreProducts.filter(item => Number(item.quantity) <= 5).length;
+  const pending = currentStoreProducts.filter(item => item.moderation_status !== 'approved').length;
+  const metrics = isLarge
+    ? [
+        ['إجمالي المنتجات', String(currentStoreProducts.length), 'كل المنتجات المسجلة في متجرك'],
+        ['إجمالي المخزون', totalStock.toLocaleString('ar'), 'مجموع الكميات المتاحة حالياً'],
+        ['مخزون منخفض', String(lowStock), 'منتجات كميتها 5 أو أقل'],
+        ['سعة الصور', currentStoreImageCount + ' / ' + imageLimit, 'صورة مستخدمة من السعة المتاحة'],
+        ['بانتظار المراجعة', String(pending), 'منتجات لم تعتمد بعد']
+      ]
+    : [
+        ['منتجات متجرك', String(currentStoreProducts.length), 'عدد المنتجات المسجلة'],
+        ['صور المنتجات', currentStoreImageCount + ' / ' + imageLimit, 'صورة مستخدمة من السعة المتاحة'],
+        ['بانتظار المراجعة', String(pending), 'تابع حالة منتجاتك من القائمة']
+      ];
+  const tiles = dashboard.querySelector('.dashboard-tiles');
+  if (!tiles) return;
+  tiles.replaceChildren();
+  for (const [label, value, note] of metrics) {
+    const tile = document.createElement('div');
+    tile.className = 'dashboard-tile';
+    const title = document.createElement('strong');
+    title.textContent = label;
+    const amount = document.createElement('b');
+    amount.className = 'dashboard-metric-value';
+    amount.textContent = value;
+    const detail = document.createElement('span');
+    detail.textContent = note;
+    tile.append(title, amount, detail);
+    tiles.append(tile);
+  }
+  const quota = document.createElement('div');
+  quota.className = 'dashboard-quota';
+  const quotaText = document.createElement('span');
+  quotaText.textContent = 'استخدمت ' + currentStoreImageCount + ' من ' + imageLimit + ' صورة';
+  const track = document.createElement('div');
+  track.className = 'dashboard-quota-track';
+  const fill = document.createElement('span');
+  fill.style.width = Math.min(100, (currentStoreImageCount / imageLimit) * 100) + '%';
+  track.append(fill);
+  quota.append(quotaText, track);
+  dashboard.append(quota);
 }
 function productCard(product) {
   const card = document.createElement('article');
@@ -287,6 +325,7 @@ async function loadProducts() {
     return;
   }
   productsList.replaceChildren();
+  renderMerchantDashboard(data || []);
   if (!data?.length) {
     const empty = document.createElement('div');
     empty.className = 'status'; empty.textContent = 'لسه ما أضفت منتجات. أضف أول منتج من النموذج أدناه.';
