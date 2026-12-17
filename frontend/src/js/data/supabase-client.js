@@ -140,7 +140,7 @@ export const afrodarData = {
     requireClient();
     let query = supabase
       .from('public_marketplace_products')
-      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at')
+      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls')
       .order('created_at', { ascending: false })
       .limit(safeLimit(limit));
 
