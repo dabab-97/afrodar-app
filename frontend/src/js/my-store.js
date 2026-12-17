@@ -339,7 +339,7 @@ async function deleteCurrentStore() {
     if (error) throw error;
     if (!data?.success) throw new Error(data?.error || 'تعذر إكمال حذف المتجر.');
     activeStore = null; management.classList.add('hidden'); createPanel.classList.remove('hidden');
-    levelForm.classList.add('hidden'); levelPicker.classList.remove('hidden'); createForm.reset();
+    levelForm.classList.add('hidden'); $('#pricing-panel').classList.add('hidden'); levelPicker.classList.remove('hidden'); createForm.reset();
     status($('#create-status'), 'تم حذف المتجر وبياناته وصوره. اختَر نوع التاجر وابدأ التسجيل من جديد.', 'success');
     status(box, 'تم حذف المتجر بالكامل بنجاح.', 'success');
   } catch (error) { status(box, error?.message || 'حصل خطأ أثناء حذف المتجر.', 'error'); }
@@ -372,46 +372,7 @@ function showPricingScreen(level) {
   const isLarge = level === 'large';
   $('#pricing-title').textContent = isLarge ? 'التاجر الكبير' : 'التاجر الصغير';
   $('#pricing-description').textContent = isLarge ? 'للمتاجر الكبيرة' : 'للمشاريع الصغيرة والبدايات';
-  $('#monthly-price').textContent = isLarge ? '15$' : '5$';
-  $('#yearly-price').textContent = isLarge ? '150$' : '50$';
-  $('#monthly-note').innerHTML = isLarge ? 'شهرياً<br>ابدأ بقوة من أول شهر' : 'شهرياً<br>مرونة كاملة من شهر لشهر';
-  $('#yearly-note').innerHTML = isLarge ? 'سنوياً<br>شهرين كاملين مجاناً' : 'سنوياً<br>شهرين تقريباً مجاناً';
-  $('#yearly-saving').textContent = isLarge ? 'وفّر 30$' : 'وفّر 10$';
-  levelPicker.classList.add('hidden');
-  levelForm.classList.add('hidden');
-  $('#pricing-panel').classList.remove('hidden');
-  status($('#create-status'), 'اختَر الباقة المناسبة للمتابعة.');
-}
-function showLevelForm(level, plan) {
-  selectedMerchantLevel = level;
-  selectedPlan = plan || null;
-  $('#create-level').value = level;
-  const levelName = level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
-  const planName = plan === 'yearly' ? 'سنوية' : 'شهرية';
-  chosenLevelLabel.textContent = 'نوع المتجر: ' + levelName + (plan ? ' · الباقة: ' + planName : '');
-  $('#pricing-panel').classList.add('hidden');
-  levelPicker.classList.add('hidden');
-  levelForm.classList.remove('hidden');
-  status($('#create-status'), 'أكمل بيانات متجرك. اخترت ' + levelName + (plan ? ' والباقة ' + planName + '. الدفع والتفعيل لم يُفعّلا بعد.' : '.'));
-  $('#create-name').focus();
-}
-function showLevelPicker() {
-  selectedMerchantLevel = null;
-  selectedPlan = null;
-  levelForm.classList.add('hidden');
-  $('#pricing-panel').classList.add('hidden');
-  levelPicker.classList.remove('hidden');
-  status($('#create-status'), 'اختَر مستوى المتجر للمتابعة.');
-}
-document.querySelectorAll('[data-merchant-level]').forEach(button => {
-  button.addEventListener('click', () => showPricingScreen(button.dataset.merchantLevel));
-});
-document.querySelectorAll('[data-plan]').forEach(button => {
-  button.addEventListener('click', () => showLevelForm(selectedMerchantLevel, button.dataset.plan));
-});
-$('#pricing-back').addEventListener('click', showLevelPicker);
-$('#change-level').addEventListener('click', showLevelPicker);
-$('#create-back').addEventListener('click', () => showPricingScreen(selectedMerchantLevel || $('#create-level').value));
+  $('#monthly-price').textContent = isLarge ? '15
 
 $('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
 
@@ -446,7 +407,7 @@ createForm.addEventListener('submit', async event => {
     if (error) throw error;
     renderStore(data);
     await loadProducts();
-    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح. اختيار الباقة محفوظ في هذه الجلسة فقط، ولم يتم خصم أي مبلغ أو تفعيل اشتراك.', 'success');
+    status($('#store-status'), 'تم تسجيل المتجر وحفظه وقراءته من قاعدة البيانات بنجاح.', 'success');
   } catch (error) {
     status($('#create-status'), error?.message || 'تعذر تسجيل المتجر.', 'error');
   } finally {
