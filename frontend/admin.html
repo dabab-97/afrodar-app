@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#071F45">
   <title>إدارة أفرو دار</title>
   <link rel="stylesheet" href="/src/css/typography.css">
   <link rel="stylesheet" href="/src/css/admin.css">
@@ -11,26 +11,34 @@
 <body>
   <main class="admin-shell">
     <header class="admin-header">
-      <a class="brand" href="./" aria-label="أفرو دار">Afro<span>dar</span></a>
+      <a class="brand" href="./" aria-label="أفرو دار">AFRO<span>DAR</span><small>ADMIN</small></a>
       <a class="back-link" href="./">العودة للتطبيق</a>
     </header>
     <section class="intro">
       <p class="eyebrow">AFRODAR CONTROL CENTER</p>
-      <h1>لوحة إدارة أفرو دار</h1>
-      <p>مراجعة المتاجر والمنتجات قبل ظهورها للناس.</p>
+      <h1>مركز إدارة أفرو دار</h1>
+      <p>إدارة المتاجر والطلبات والمنتجات ومتابعة نشاط المنصة من مكان واحد.</p>
     </section>
     <section id="admin-status" class="status-card" aria-live="polite">جاري التحقق من جلسة الدخول والصلاحيات…</section>
     <section id="admin-workspace" hidden>
-      <div class="summary-row">
-        <div><span class="summary-label">منتجات بانتظار المراجعة</span><strong id="product-count">0</strong></div>
-        <div><span class="summary-label">متاجر بانتظار المراجعة</span><strong id="store-count">0</strong></div>
+      <div class="welcome-strip">
+        <div><span class="welcome-kicker">لوحة تحكم المدير</span><strong>كل المنصة تحت متابعتك</strong><small>الأرقام تتحدث من قاعدة البيانات عند تحديث القائمة.</small></div>
+        <span class="shield-mark">✦</span>
       </div>
-      <nav class="tabs" aria-label="أقسام المراجعة">
-        <button class="tab active" data-tab="products" type="button">المنتجات</button>
-        <button class="tab" data-tab="stores" type="button">المتاجر</button>
-        <button id="refresh-queue" class="refresh-button" type="button">تحديث القائمة</button>
+      <div class="summary-row">
+        <div><span class="summary-label">المستخدمون</span><strong id="user-count">—</strong></div>
+        <div><span class="summary-label">المتاجر</span><strong id="store-total">—</strong></div>
+        <div><span class="summary-label">المنتجات المنشورة</span><strong id="product-total">—</strong></div>
+        <div><span class="summary-label">طلبات التجار المعلقة</span><strong id="request-total">—</strong></div>
+      </div>
+      <nav class="tabs" aria-label="أقسام الإدارة">
+        <button class="tab active" data-tab="requests" type="button">طلبات التجار <span id="request-badge">0</span></button>
+        <button class="tab" data-tab="products" type="button">مراجعة المنتجات <span id="product-badge">0</span></button>
+        <button class="tab" data-tab="stores" type="button">مراجعة المتاجر <span id="store-badge">0</span></button>
+        <button id="refresh-queue" class="refresh-button" type="button">تحديث البيانات ↻</button>
       </nav>
       <div id="queue-content"></div>
+      <p class="admin-footnote">المستندات الحساسة تظهر للأدمن المصرّح له فقط بروابط مؤقتة. الموافقة لا تخصم أي مبلغ ولا تفعّل اشتراكاً مدفوعاً.</p>
     </section>
   </main>
   <script type="module" src="/src/js/admin.js"></script>
