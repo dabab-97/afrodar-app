@@ -330,10 +330,7 @@ function beginProductEdit(product) {
 async function deleteCurrentStore() {
   if (!activeStore || !activeUser) throw new Error('ما في متجر محدد للحذف.');
   const button = $('#delete-store'), box = $('#delete-store-status');
-  if (!window.confirm('سيتم حذف المتجر وكل المنتجات والصور وطلبات الاشتراك المرتبطة به نهائياً. حسابك الشخصي لن يُحذف. هل تريد المتابعة؟')) return;
-  if (window.prompt('للتأكيد النهائي، اكتب: حذف المتجر') !== 'حذف المتجر') {
-    status(box, 'تم إلغاء الحذف. لم يتم تغيير أي بيانات.'); return;
-  }
+  if (!window.confirm('متأكد إنك عايز تحذف المتجر وكل المنتجات والصور وطلبات الاشتراك المرتبطة به نهائياً؟ حسابك الشخصي لن يُحذف.')) return;
   button.disabled = true; status(box, 'جارٍ حذف بيانات المتجر وصوره…');
   try {
     const { data, error } = await supabase.functions.invoke('delete-my-store', { body: { store_id: activeStore.id } });
