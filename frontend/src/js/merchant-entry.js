@@ -8,7 +8,7 @@ function showMerchantEntry() {
 
   const link = document.createElement('a');
   link.id = ENTRY_ID;
-  link.href = new URL('../../my-store.html', import.meta.url).toString();
+  link.href = `${import.meta.env.BASE_URL}my-store.html`;
   link.textContent = 'إدارة متجري';
   link.setAttribute('aria-label', 'فتح لوحة إدارة المتجر');
   link.style.cssText = [
