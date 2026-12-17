@@ -81,12 +81,17 @@ export const afrodarData = {
   async listPublicStores({ limit = 24, countryCode } = {}) {
     requireClient();
     let query = supabase.from('public_store_directory')
-      .select('store_id,store_name,description,country_code,city,merchant_level,created_at')
+      .select('store_id,store_name,description,country_code,city,merchant_level,created_at,logo_path')
       .order('created_at', { ascending: false }).limit(safeLimit(limit));
     if (countryCode) query = query.eq('country_code', countryCode);
     const { data, error } = await query;
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []).map((store) => ({
+      ...store,
+      logo_url: store.logo_path
+        ? supabase.storage.from('store-logos').getPublicUrl(store.logo_path).data.publicUrl
+        : null,
+    }));
   },
   async getMyStore() {
     requireClient();
@@ -102,7 +107,7 @@ export const afrodarData = {
   async listPublicProducts({ limit = 24, countryCode, category, search } = {}) {
     requireClient();
     let query = supabase.from('public_marketplace_products')
-      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls')
+      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls,store_logo_path')
       .order('created_at', { ascending: false }).limit(safeLimit(limit));
     if (countryCode) query = query.eq('country_code', countryCode);
     if (category) query = query.eq('category', category);
@@ -110,7 +115,12 @@ export const afrodarData = {
     if (term) query = query.ilike('name', `%${term}%`);
     const { data, error } = await query;
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []).map((product) => ({
+      ...product,
+      store_logo_url: product.store_logo_path
+        ? supabase.storage.from('store-logos').getPublicUrl(product.store_logo_path).data.publicUrl
+        : null,
+    }));
   },
   async saveCurrentProfile({ displayName, countryCode, preferredLanguage = 'ar', themePreference = 'system' } = {}) {
     requireClient();
