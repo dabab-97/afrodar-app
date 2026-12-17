@@ -222,6 +222,11 @@ function applySubscription(target,request,store) {
   const card=heading?.parentElement;
   if(!card) return;
   const values=[...card.querySelectorAll('dd')];
+  const labels=[...card.querySelectorAll('dt')];
+  if(labels[0]) labels[0].textContent='مستوى المتجر المسجل';
+  if(labels[1]) labels[1].textContent='الباقة المطلوبة في آخر طلب';
+  if(labels[2]) labels[2].textContent='تاريخ التجديد';
+  if(labels[3]) labels[3].textContent='حالة طلب المتجر';
   const level=store.merchant_level==='large'?'التاجر الكبير':
     store.merchant_level==='small'?'التاجر الصغير':'غير مسجل';
   const planLabels={small_monthly:'اشتراك شهري · 5
