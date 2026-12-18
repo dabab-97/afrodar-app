@@ -148,21 +148,27 @@ function showToast(message){
   toast.textContent=message;toast.style.display='block';clearTimeout(toast._timer);toast._timer=setTimeout(()=>toast.style.display='none',2300);
 }
 
-function showEmpty(){
+function showEmpty(message='أول فيديوهات المنصة حتظهر هنا. ارفع أول ريل وابدأ شارك لحظاتك.'){
   if(!state.feed || state.feed.querySelector('[data-af-empty]')) return;
   state.feed.replaceChildren();
   const empty=document.createElement('div');
   empty.className='af-tiktok-empty';
   empty.dataset.afEmpty='1';
-  empty.innerHTML='<div style="font-size:54px">▶</div><strong style="font-size:21px">الريلز بتاعت أفرو دار</strong><p style="max-width:270px;line-height:1.7;color:#d3dce9">أول فيديوهات المنصة حتظهر هنا. ارفع أول ريل وابدأ شارك لحظاتك.</p><button type="button">＋ إنشاء أول ريل</button>';
+  empty.innerHTML='<div style="font-size:54px">▶</div><strong style="font-size:21px">الريلز بتاعت أفرو دار</strong><p data-af-empty-message style="max-width:270px;line-height:1.7;color:#d3dce9"></p><button type="button">＋ إنشاء أول ريل</button>';
+  empty.querySelector('[data-af-empty-message]').textContent=message;
   empty.querySelector('button').addEventListener('click',openModal);
   state.feed.append(empty);
 }
 
 async function loadReels(){
-  if(!state.feed || state.loaded || !supabase) return;
+  if(!state.feed || state.loaded) return;
   state.loaded=true;
   state.feed.replaceChildren();
+  if(!supabase){
+    showEmpty('خدمة الفيديو غير متصلة حالياً. حدّث التطبيق أو أعد المحاولة بعد استعادة الاتصال.');
+    showToast('تعذر الاتصال بخدمة الريلز.');
+    return;
+  }
   try{
     const {data,error}=await supabase.from('reels').select('id,user_id,video_path,caption').eq('status','published').eq('visibility','everyone').order('created_at',{ascending:false}).limit(50);
     if(error) throw error;
