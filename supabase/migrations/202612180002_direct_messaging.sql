@@ -50,7 +50,7 @@ create policy messages_recipient_read_receipt on public.messages for update to a
 
 drop policy if exists profiles_select_chat_participant on public.profiles;
 create policy profiles_select_chat_participant on public.profiles for select to authenticated
-  using (exists (select 1 from public.conversations c where (select auth.uid()) in (c.participant_one, c.participant_two) and id in (c.participant_one, c.participant_two)));
+  using (exists (select 1 from public.conversations c where (select auth.uid()) in (c.participant_one, c.participant_two) and profiles.id in (c.participant_one, c.participant_two)));
 
 create or replace function public.create_direct_conversation(p_target_user_id uuid)
 returns uuid language plpgsql security definer set search_path = public, auth, pg_temp
