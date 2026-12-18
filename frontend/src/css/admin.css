@@ -21,3 +21,13 @@
 .dispute-status{display:inline-block;margin:9px 0;padding:5px 10px;border-radius:999px;background:#3a3324;color:#ffe0a0;width:max-content}.dispute-evidence{margin-top:12px;max-width:360px}.dispute-evidence a{display:grid;gap:7px;color:var(--gold2);text-decoration:none;font-size:12px;text-align:center}.dispute-evidence img{width:100%;max-height:260px;object-fit:contain;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
 
 .dispute-status.accepted{background:#174b3a;color:#b9f3d8;border:1px solid #26785a}.dispute-status.rejected{background:#592b34;color:#ffd0d5;border:1px solid #8c4652}.dispute-status.pending{background:#3a3324;color:#ffe0a0}
+
+.dispute-manager{display:grid;gap:12px}.table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dispute-table{width:100%;border-collapse:collapse;min-width:760px;text-align:right;font-size:12px}
+.dispute-table th,.dispute-table td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.dispute-table th{background:var(--panel2);color:var(--gold2);font-weight:700;white-space:nowrap}
+.dispute-table td{color:var(--text);line-height:1.7}
+.dispute-table td small{display:block;color:var(--muted);font-size:11px}
+.dispute-table td a{display:inline-block;color:var(--gold2);margin-top:4px}
+.dispute-table tr:last-child td{border-bottom:0}
+.delete-dispute{min-width:76px;flex:none;padding:9px 12px}
