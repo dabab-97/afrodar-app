@@ -149,6 +149,34 @@ Deno.serve(async (req: Request) => {
       return json({ disputes: safeDisputes });
     }
 
+    if (action === "delete_dispute") {
+      const id = body?.id;
+      if (typeof id !== "string" || !id.trim()) return json({ error: "معرّف المنازعة غير صالح." }, 400);
+      const { data: current, error: readError } = await admin
+        .from("merchant_disputes")
+        .select("id,user_id,evidence_path")
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw readError;
+      if (!current) return json({ error: "المنازعة غير موجودة أو تم حذفها مسبقاً." }, 404);
+
+      const { error: deleteError } = await admin
+        .from("merchant_disputes")
+        .delete()
+        .eq("id", id);
+      if (deleteError) throw deleteError;
+
+      let evidenceDeleted = true;
+      if (current.evidence_path && current.evidence_path.startsWith(`${current.user_id}/${current.id}/`)) {
+        const { error: storageError } = await admin.storage.from("dispute-evidence").remove([current.evidence_path]);
+        if (storageError) {
+          evidenceDeleted = false;
+          console.error("[admin-moderation] Dispute evidence cleanup failed:", storageError.message);
+        }
+      }
+      return json({ ok: true, deleted: true, evidenceDeleted });
+    }
+
     if (action === "list_users") {
       const { data: authUsersData, error: authUsersError } = await admin.auth.admin.listUsers({
         page: 1,
