@@ -109,7 +109,7 @@ export const afrodarMessaging = {
     const ext = (file.name?.split('.').pop() || file.type.split('/')[1] || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
     const path = conversationId + '/' + user.id + '/' + crypto.randomUUID() + '.' + ext;
     const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
-      contentType: file.type || 'application/octet-stream', upsert: false, cacheControl: '3600',
+      contentType: type === 'audio' ? (file.type.includes('mp4') ? 'audio/mp4' : 'audio/webm') : (file.type || 'application/octet-stream'), upsert: false, cacheControl: '3600',
     });
     if (uploadError) throw uploadError;
     try {
