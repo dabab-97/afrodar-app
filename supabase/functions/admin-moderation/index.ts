@@ -121,7 +121,7 @@ Deno.serve(async (req: Request) => {
         .from("merchant_disputes")
         .select("id,user_id,order_number,dispute_type,description,status,delay_days,expected_delivery_date,damage_status,evidence_path,created_at,reviewed_by,reviewed_at,review_reason")
         .order("created_at", { ascending: false })
-        .limit(200);
+        .limit(1000);
       if (disputesError) throw disputesError;
 
       const userIds = [...new Set((disputes ?? []).map((item) => item.user_id))];
