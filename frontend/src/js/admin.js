@@ -15,7 +15,7 @@ const badges = {
   stores: document.querySelector("#store-badge"),
 };
 let activeTab = "requests";
-let queue = { requests: [], products: [], stores: [] };
+let queue = { requests: [], products: [], stores: [], disputes: [] };
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -92,6 +92,23 @@ function renderModerationItem(item, isProduct) {
   </article>`;
 }
 
+function renderDispute(item) {
+  const details = item.dispute_type === "تأخير توصيل المنتج"
+    ? `<div class="meta">عدد أيام التأخير: ${escapeHtml(item.delay_days ?? "غير محدد")}<br>تاريخ التسليم المتوقع: ${escapeHtml(item.expected_delivery_date || "غير محدد")}</div>`
+    : `<div class="meta">حالة التلف: ${escapeHtml(item.damage_status || "غير محددة")}</div>`;
+  const evidence = item.evidence_url
+    ? `<div class="dispute-evidence"><a href="${escapeHtml(item.evidence_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(item.evidence_url)}" alt="صورة إثبات المنازعة" loading="lazy"><span>فتح صورة الإثبات</span></a></div>`
+    : '<div class="verification-missing">لا توجد صورة إثبات مرفقة</div>';
+  return `<article class="queue-card"><div class="card-body">
+    <h2>${escapeHtml(item.order_number || "منازعة بدون رقم")}</h2>
+    <div class="meta">${escapeHtml(item.dispute_type)} · مقدم الطلب: ${escapeHtml(item.requester_name || "مستخدم")}<br>تاريخ التقديم: ${escapeHtml(item.created_at ? new Date(item.created_at).toLocaleString("ar") : "غير متوفر")}</div>
+    <div class="meta dispute-status">${escapeHtml(item.status || "قيد المراجعة")}</div>
+    ${details}
+    <p class="description">${escapeHtml(item.description || "")}</p>
+    ${evidence}
+  </div></article>`;
+}
+
 function renderUsers(users) {
   queueContent.innerHTML = `<div class="users-heading"><div><h2>مستخدمو أفرو دار</h2><p class="meta">إجمالي الحسابات: ${users.length}</p></div><button class="refresh-button" id="back-to-queues" type="button">رجوع للمراجعة</button></div>
     <div class="queue-grid">${users.map((user) => `<article class="queue-card user-card"><div class="card-body">
@@ -125,20 +142,25 @@ function render() {
   badges.requests.textContent = queue.requests.length;
   badges.products.textContent = queue.products.length;
   badges.stores.textContent = queue.stores.length;
+  const disputesBadge = document.querySelector("#dispute-badge");
+  if (disputesBadge) disputesBadge.textContent = queue.disputes.length;
   if (!items.length) {
     queueContent.innerHTML = '<div class="empty">ما في عناصر بانتظار المراجعة في القسم ده حالياً.</div>';
     return;
   }
   queueContent.innerHTML = `<div class="queue-grid">${items.map((item) =>
-    activeTab === "requests" ? renderRequest(item) : renderModerationItem(item, activeTab === "products")
+    activeTab === "requests" ? renderRequest(item) : activeTab === "disputes" ? renderDispute(item) : renderModerationItem(item, activeTab === "products")
   ).join("")}</div>`;
 }
 
 async function loadQueue() {
   setStatus("جاري تحميل بيانات لوحة الإدارة…");
   try {
-    const data = await callAdmin({ action: "list_queue" });
-    queue = { requests: data.requests || [], products: data.products || [], stores: data.stores || [] };
+    const [data, disputesData] = await Promise.all([
+      callAdmin({ action: "list_queue" }),
+      callAdmin({ action: "list_disputes" }),
+    ]);
+    queue = { requests: data.requests || [], products: data.products || [], stores: data.stores || [], disputes: disputesData.disputes || [] };
     const summary = data.summary || {};
     counters.users.textContent = summary.users ?? "—";
     counters.stores.textContent = summary.stores ?? "—";
