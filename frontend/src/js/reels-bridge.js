@@ -91,6 +91,10 @@ function addReel(reel){
   video.muted = true;
   video.preload = 'metadata';
   video.setAttribute('webkit-playsinline','');
+  video.addEventListener('click',()=>{
+    if(video.paused) video.play().catch(()=>{});
+    else video.pause();
+  });
   const shade = document.createElement('div');
   shade.className = 'af-tiktok-shade';
 
@@ -163,6 +167,7 @@ function showEmpty(message='أول فيديوهات المنصة حتظهر هن
 async function loadReels(){
   if(!state.feed || state.loaded) return;
   state.loaded=true;
+  state.videos.clear();
   state.feed.replaceChildren();
   if(!supabase){
     showEmpty('خدمة الفيديو غير متصلة حالياً. حدّث التطبيق أو أعد المحاولة بعد استعادة الاتصال.');
