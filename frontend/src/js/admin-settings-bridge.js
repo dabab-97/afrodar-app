@@ -1,6 +1,6 @@
 import { supabase, afrodarAuth } from './data/supabase-client.js';
 
-const ADMIN_URL = new URL('../../admin.html', import.meta.url).href;
+const ADMIN_URL = new URL(`${import.meta.env.BASE_URL}admin.html`, window.location.origin).href;
 let checkedUserId = null;
 let accessCheck = null;
 let authorizedUserId = null;
