@@ -147,6 +147,22 @@ export const afrodarMessaging = {
     const { error } = await supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId });
     if (error) throw error;
   },
+  subscribeIncoming(callback) {
+    if (!supabase || typeof callback !== 'function') return () => {};
+    let userId = null, channel = null, cancelled = false;
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (error) throw error;
+      userId = data.user?.id || null;
+      if (!userId || cancelled) return;
+      channel = supabase.channel('afrodar-incoming-messages-' + userId)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async payload => {
+          if (!payload.new || payload.new.sender_id === userId) return;
+          try { callback(await mapMessage(payload.new, userId)); }
+          catch (error) { console.error('[Afrodar messaging] incoming notification failed', error); }
+        }).subscribe();
+    }).catch(error => console.error('[Afrodar messaging] incoming subscription failed', error));
+    return () => { cancelled = true; if (channel) void supabase.removeChannel(channel); };
+  },
   subscribeConversation(conversationId, callback) {
     if (!supabase || !conversationId) return () => {};
     let userId = null, channel = null, cancelled = false;
