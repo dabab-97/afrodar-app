@@ -60,6 +60,9 @@ begin
   if v_uid is null then raise exception 'Authentication required'; end if;
   if p_target_user_id is null or p_target_user_id = v_uid then raise exception 'لا يمكن بدء محادثة مع الحساب نفسه.'; end if;
   if not exists (select 1 from public.profiles p where p.id = p_target_user_id and p.account_status = 'active') then raise exception 'الحساب غير متاح للمراسلة.'; end if;
+  if exists (select 1 from public.business_profiles b where b.user_id = p_target_user_id and coalesce(b.who_can_message, 'everyone') <> 'everyone') then
+    raise exception 'هذا الحساب مقيّد استقبال الرسائل حالياً.';
+  end if;
   if exists (select 1 from public.blocked_users b where (b.owner_user_id = v_uid and b.blocked_user_id = p_target_user_id) or (b.owner_user_id = p_target_user_id and b.blocked_user_id = v_uid)) then raise exception 'لا يمكن بدء المحادثة بسبب إعدادات الحظر.'; end if;
   v_one := least(v_uid, p_target_user_id); v_two := greatest(v_uid, p_target_user_id);
   insert into public.conversations(participant_one, participant_two, created_by) values (v_one, v_two, v_uid)
