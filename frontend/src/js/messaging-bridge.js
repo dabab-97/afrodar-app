@@ -106,9 +106,10 @@ export const afrodarMessaging = {
     if (!supabase || !conversationId) return () => {};
     let userId = null;
     let channel = null;
+    let cancelled = false;
     void supabase.auth.getUser().then(({ data }) => {
       userId = data.user?.id || null;
-      if (!userId) return;
+      if (!userId || cancelled) return;
       channel = supabase.channel('afrodar-conversation-' + conversationId)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + conversationId }, payload => {
           if (payload.eventType !== 'INSERT' && payload.eventType !== 'UPDATE') return;
@@ -117,7 +118,7 @@ export const afrodarMessaging = {
         })
         .subscribe();
     }).catch(error => console.error('[Afrodar messaging] realtime subscription failed', error));
-    return () => { if (channel) void supabase.removeChannel(channel); };
+    return () => { cancelled = true; if (channel) void supabase.removeChannel(channel); };
   },
 };
 window.AfrodarMessaging = afrodarMessaging;
