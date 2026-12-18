@@ -318,8 +318,18 @@ async function acceptIncoming(call) {
     await Promise.all([subscribeSignals(call), subscribeCallState(call, updated => {
       if (['ended','rejected','missed'].includes(updated.status)) cleanupCall(call);
     })]);
-    if (!call.offer) throw new Error('بيانات المكالمة غير مكتملة. اطلب من المتصل إعادة الاتصال.');
+    const { data: latestCall, error: latestCallError } = await supabase.from('call_sessions')
+      .select('offer,status').eq('id', call.id).single();
+    if (latestCallError) throw latestCallError;
+    if (latestCall.status !== 'ringing' || !latestCall.offer) throw new Error('بيانات المكالمة غير مكتملة. اطلب من المتصل إعادة الاتصال.');
+    call.offer = latestCall.offer;
     await call.pc.setRemoteDescription(new RTCSessionDescription(call.offer));
+    const { data: queuedSignals, error: queuedSignalsError } = await supabase.from('call_signals')
+      .select('payload').eq('call_id', call.id).eq('signal_type', 'ice').neq('sender_id', userId).order('created_at', { ascending: true });
+    if (queuedSignalsError) throw queuedSignalsError;
+    for (const signal of queuedSignals || []) {
+      await call.pc.addIceCandidate(new RTCIceCandidate(signal.payload)).catch(error => console.warn('[Afrodar calls] queued ICE candidate rejected', error));
+    }
     await flushCandidates(call);
     const answer = await call.pc.createAnswer();
     await call.pc.setLocalDescription(answer);
