@@ -29,6 +29,7 @@ async function mapMessage(row, userId) {
   }
   return {
     id: row.id,
+    conversation_id: row.conversation_id,
     text: row.body || '',
     mine: row.sender_id === userId,
     created_at: row.created_at,
