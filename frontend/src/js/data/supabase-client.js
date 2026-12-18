@@ -171,4 +171,53 @@ export const afrodarData = {
     if (error) throw error;
     return data;
   },
+  async getCurrentAppearance() {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) return null;
+    const userId = userData.user.id;
+    const [profileResult, settingsResult] = await Promise.all([
+      supabase.from('profiles').select('theme_preference').eq('id', userId).maybeSingle(),
+      supabase.from('merchant_settings').select('font_size').eq('user_id', userId).maybeSingle(),
+    ]);
+    if (profileResult.error) throw profileResult.error;
+    if (settingsResult.error) throw settingsResult.error;
+    const themePreference = profileResult.data?.theme_preference;
+    return {
+      darkMode: themePreference === 'dark',
+      themePreference: ['dark', 'light', 'system'].includes(themePreference) ? themePreference : 'light',
+      fontSize: ['small', 'medium', 'large'].includes(settingsResult.data?.font_size)
+        ? settingsResult.data.font_size
+        : 'medium',
+    };
+  },
+  async updateCurrentAppearance({ darkMode, fontSize } = {}) {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('سجّل الدخول أولاً لحفظ إعدادات المظهر.');
+    if (darkMode !== undefined) {
+      if (typeof darkMode !== 'boolean') throw new Error('قيمة الوضع المختار غير صالحة.');
+      await this.updateCurrentProfile({ themePreference: darkMode ? 'dark' : 'light' });
+    }
+    if (fontSize !== undefined) {
+      if (!['small', 'medium', 'large'].includes(fontSize)) throw new Error('حجم الخط المختار غير صالح.');
+      const userId = userData.user.id;
+      const { data: existing, error: readError } = await supabase
+        .from('merchant_settings').select('user_id').eq('user_id', userId).maybeSingle();
+      if (readError) throw readError;
+      if (existing) {
+        const { error } = await supabase.from('merchant_settings')
+          .update({ font_size: fontSize }).eq('user_id', userId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('merchant_settings')
+          .insert({ user_id: userId, font_size: fontSize });
+        if (error) throw error;
+      }
+    }
+    return await this.getCurrentAppearance();
+  },
+
 };
