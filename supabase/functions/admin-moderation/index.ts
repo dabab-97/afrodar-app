@@ -56,6 +56,10 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
 
+    if (action === "check_access") {
+      return json({ ok: true, authorized: true });
+    }
+
     if (action === "list_queue") {
       const [productsResult, storesResult, requestsResult, usersCount, storesCount, productsCount] = await Promise.all([
         admin.from("merchant_products")
