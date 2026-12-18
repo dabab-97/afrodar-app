@@ -116,6 +116,48 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "list_users") {
+      const { data: authUsersData, error: authUsersError } = await admin.auth.admin.listUsers({
+        page: 1,
+        perPage: 1000,
+      });
+      if (authUsersError) throw authUsersError;
+
+      const authUsers = authUsersData.users ?? [];
+      const userIds = authUsers.map((user) => user.id);
+      const { data: profiles, error: profilesError } = userIds.length
+        ? await admin.from("profiles")
+            .select("id,display_name,country_code,account_status")
+            .in("id", userIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+
+      const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+      const users = authUsers.map((user) => {
+        const profile = profileById.get(user.id);
+        return {
+          id: user.id,
+          display_name: profile?.display_name || user.user_metadata?.display_name || "",
+          email: user.email ?? "",
+          country_code: profile?.country_code ?? null,
+          account_status: profile?.account_status ?? "unknown",
+          email_confirmed: Boolean(user.email_confirmed_at),
+          created_at: user.created_at,
+        };
+      });
+
+      return json({ users });
+    }
+
+    const moderationActions = new Set([
+      "moderate_subscription_request",
+      "moderate_product",
+      "moderate_store",
+    ]);
+    if (!moderationActions.has(action)) {
+      return json({ error: "طلب غير معروف." }, 400);
+    }
+
     const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
     const decision = body?.decision;
     if (!["approved", "rejected"].includes(decision)) {
