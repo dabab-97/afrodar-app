@@ -244,12 +244,12 @@ queueContent.addEventListener("click", async (event) => {
     if (!window.confirm("متأكد من حذف سجل المنازعة نهائياً؟ لن يتم حذف حساب المستخدم أو طلباته الأخرى.")) return;
     deleteButton.disabled = true;
     try {
-      await callAdmin({ action: "delete_dispute", id });
+      const result = await callAdmin({ action: "delete_dispute", id });
       await loadQueue();
       activeTab = "disputes-manage";
       document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === activeTab));
       render();
-      setStatus("تم حذف المنازعة من السجل.", "success");
+      setStatus(result.evidenceDeleted === false ? "تم حذف سجل المنازعة، لكن تعذر حذف صورة الإثبات من التخزين." : "تم حذف المنازعة وسجلها من قاعدة البيانات.", result.evidenceDeleted === false ? "error" : "success");
     } catch (error) {
       deleteButton.disabled = false;
       setStatus(error.message, "error");
