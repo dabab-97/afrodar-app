@@ -1,22 +1,265 @@
 import { supabase, afrodarAuth } from './data/supabase-client.js';
-const bucket='reels', max=150*1024*1024;
-const css=document.createElement('style');css.textContent=`
-#af-create-reel{position:fixed;z-index:80;bottom:calc(92px + env(safe-area-inset-bottom));left:16px;background:#b18b25;color:#071f45;border:0;border-radius:30px;padding:13px 18px;font-weight:900;box-shadow:0 8px 25px #0004;display:none}
-#af-reel-modal{position:fixed;inset:0;z-index:100;background:#0009;display:none;align-items:flex-end;justify-content:center;padding:12px}
-#af-reel-modal.open{display:flex}#af-reel-panel{width:min(100%,520px);max-height:90dvh;overflow:auto;background:#fff;color:#071f45;border-radius:24px;padding:20px;direction:rtl}
-#af-reel-panel label{display:block;font-weight:800;margin:12px 0 6px}#af-reel-panel input,#af-reel-panel textarea,#af-reel-panel select{width:100%;padding:12px;border:1px solid #dbe2ea;border-radius:12px;background:white;color:#071f45;font:inherit}
-#af-reel-preview{width:100%;max-height:40dvh;object-fit:contain;background:#000;border-radius:14px;margin-top:10px}#af-reel-publish{width:100%;padding:14px;margin-top:14px;background:#071f45;color:#fff;border:0;border-radius:14px;font-weight:900}
-.af-user-reel{position:relative;flex:0 0 auto;width:100%;height:100%;min-height:430px;max-height:760px;scroll-snap-align:start;background:#000;color:#fff;overflow:hidden}
-.af-user-reel video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}.af-user-reel .af-cap{position:absolute;bottom:0;inset-inline:0;padding:60px 18px 22px;background:linear-gradient(transparent,#000d);z-index:2}`;
-document.head.append(css);
-const btn=document.createElement('button');btn.id='af-create-reel';btn.textContent='＋ إنشاء ريل';document.body.append(btn);
-const modal=document.createElement('div');modal.id='af-reel-modal';modal.innerHTML=`<section id="af-reel-panel" role="dialog" aria-modal="true"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:20px;font-weight:900">إنشاء ريل جديد</h2><button id="af-reel-close" type="button">✕</button></div><label>اختار فيديو من الاستديو</label><input id="af-reel-file" type="file" accept="video/mp4,video/webm,video/quicktime,video/*"><video id="af-reel-preview" controls playsinline hidden></video><label>وصف الريل</label><textarea id="af-reel-caption" rows="3" maxlength="1200" placeholder="اكتب وصف الفيديو..."></textarea><label>من يشاهد الريل؟</label><select id="af-reel-visibility"><option value="everyone">الجميع</option><option value="private">أنا فقط</option></select><p id="af-reel-status" role="status">MP4 أو WebM أو MOV · الحد الأقصى 150 ميجابايت.</p><button id="af-reel-publish" type="button">نشر الريل</button></section>`;document.body.append(modal);
-const $=s=>modal.querySelector(s);let objectUrl=null,feed=null,loaded=false;
-function close(){modal.classList.remove('open')}
-btn.onclick=()=>modal.classList.add('open');$('#af-reel-close').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};
-$('#af-reel-file').onchange=()=>{const f=$('#af-reel-file').files[0];if(objectUrl)URL.revokeObjectURL(objectUrl);if(!f)return; if(!f.type.startsWith('video/')||f.size>max){$('#af-reel-status').textContent='نوع الفيديو غير مدعوم أو حجمه أكبر من 150 ميجابايت.';$('#af-reel-file').value='';return;}objectUrl=URL.createObjectURL(f);$('#af-reel-preview').src=objectUrl;$('#af-reel-preview').hidden=false;$('#af-reel-status').textContent='تم اختيار الفيديو. راجع المعاينة ثم انشر.'};
-function add(r){if(!feed||feed.querySelector('[data-af-reel="'+r.id+'"]'))return;const a=document.createElement('article');a.className='af-user-reel';a.dataset.afReel=r.id;const v=document.createElement('video');v.src=r.url;v.controls=true;v.playsInline=true;v.preload='metadata';const c=document.createElement('div');c.className='af-cap';const name=document.createElement('b');name.textContent=r.name||'مستخدم';const p=document.createElement('p');p.textContent=r.caption||'';c.append(name,p);a.append(v,c);feed.prepend(a)}
-async function load(){if(!feed||loaded||!supabase)return;loaded=true;const {data,error}=await supabase.from('reels').select('id,user_id,video_path,caption').eq('status','published').eq('visibility','everyone').order('created_at',{ascending:false}).limit(30);if(error){console.warn(error.message);return}for(const r of [...(data||[])].reverse()){const url=supabase.storage.from(bucket).getPublicUrl(r.video_path).data.publicUrl;const {data:p}=await supabase.from('profiles').select('display_name').eq('id',r.user_id).maybeSingle();add({id:r.id,url,caption:r.caption,name:p?.display_name})}}
-function scan(){const f=[...document.querySelectorAll('.snap-y.snap-mandatory')].find(x=>x.clientHeight>300&&x.closest('#root'));if(f!==feed){feed=f;loaded=false;if(feed)load()}btn.style.display=feed?'block':'none'}
-new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
-$('#af-reel-publish').onclick=async()=>{const file=$('#af-reel-file').files[0],status=$('#af-reel-status'),publish=$('#af-reel-publish');if(!file){status.textContent='اختار فيديو أولاً.';return}if(!supabase||!afrodarAuth.isConfigured){status.textContent='الاتصال بقاعدة البيانات غير متاح.';return}publish.disabled=true;publish.textContent='جاري رفع الفيديو…';try{const session=await afrodarAuth.getSession();if(!session?.user)throw new Error('سجّل الدخول أولاً.');if(file.size>max||!file.type.startsWith('video/'))throw new Error('نوع الفيديو أو حجمه غير مقبول.');const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4',path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;const up=await supabase.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;const ins=await supabase.from('reels').insert({user_id:session.user.id,video_path:path,caption:$('#af-reel-caption').value.trim(),visibility:$('#af-reel-visibility').value,status:'published',mime_type:file.type,file_size_bytes:file.size}).select('id,video_path,caption').single();if(ins.error){await supabase.storage.from(bucket).remove([path]);throw ins.error}const url=supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;const {data:p}=await supabase.from('profiles').select('display_name').eq('id',session.user.id).maybeSingle();add({id:ins.data.id,url,caption:ins.data.caption,name:p?.display_name});status.textContent='تم نشر الريل بنجاح.';$('#af-reel-file').value='';$('#af-reel-caption').value='';$('#af-reel-preview').hidden=true;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;setTimeout(close,700)}catch(e){console.error(e);status.textContent=e.message||'تعذر نشر الريل.'}finally{publish.disabled=false;publish.textContent='نشر الريل'}};
+
+const BUCKET = 'reels';
+const MAX_SIZE = 150 * 1024 * 1024;
+const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null };
+
+const style = document.createElement('style');
+style.textContent = `
+#af-create-reel{position:fixed;z-index:85;bottom:calc(88px + env(safe-area-inset-bottom));left:16px;background:#b18b25;color:#071f45;border:0;border-radius:999px;padding:12px 17px;font-weight:900;box-shadow:0 8px 25px #0006;display:none}
+#af-reel-modal{position:fixed;inset:0;z-index:120;background:#000b;display:none;align-items:flex-end;justify-content:center;padding:12px}
+#af-reel-modal.open{display:flex}
+#af-reel-panel{width:min(100%,520px);max-height:92dvh;overflow:auto;background:#fff;color:#071f45;border-radius:24px;padding:20px;direction:rtl}
+#af-reel-panel label{display:block;font-weight:800;margin:12px 0 6px}
+#af-reel-panel input,#af-reel-panel textarea,#af-reel-panel select{width:100%;padding:12px;border:1px solid #dbe2ea;border-radius:12px;background:white;color:#071f45;font:inherit}
+#af-reel-preview{width:100%;max-height:36dvh;object-fit:contain;background:#000;border-radius:14px;margin-top:10px}
+#af-reel-publish{width:100%;padding:14px;margin-top:14px;background:#071f45;color:#fff;border:0;border-radius:14px;font-weight:900}
+.af-tiktok-card{position:relative!important;display:block!important;width:100%!important;height:100%!important;min-height:100%!important;max-height:none!important;flex:0 0 100%!important;overflow:hidden!important;scroll-snap-align:start!important;background:#000!important;color:#fff!important}
+.af-tiktok-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.af-tiktok-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0008 0%,transparent 18%,transparent 54%,#000b 100%)}
+.af-tiktok-top{position:absolute;z-index:4;top:12px;left:0;right:0;display:flex;justify-content:center;gap:24px;color:#ffffffb8;font-weight:800;font-size:15px;text-shadow:0 1px 4px #000}
+.af-tiktok-top strong{color:#fff;border-bottom:2px solid #b18b25;padding-bottom:7px}
+.af-tiktok-side{position:absolute;z-index:5;right:12px;bottom:118px;display:flex;flex-direction:column;align-items:center;gap:17px}
+.af-tiktok-action{border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:800;text-shadow:0 1px 4px #000;padding:0}
+.af-tiktok-action span:first-child{font-size:29px;line-height:1.2;filter:drop-shadow(0 1px 3px #000)}
+.af-tiktok-meta{position:absolute;z-index:5;left:16px;right:78px;bottom:24px;color:white;text-align:right;text-shadow:0 1px 4px #000;direction:rtl}
+.af-tiktok-author{font-size:15px;font-weight:900;margin-bottom:7px}
+.af-tiktok-caption{font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.af-tiktok-sound{font-size:12px;opacity:.9;margin-top:8px}
+.af-tiktok-empty{height:100%;min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:white;text-align:center;padding:30px;background:radial-gradient(ellipse at 50% 40%,#17375e,#050b14 70%)}
+.af-tiktok-empty button{border:0;border-radius:999px;padding:12px 20px;background:#b18b25;color:#071f45;font-weight:900}
+`;
+document.head.append(style);
+
+const createButton = document.createElement('button');
+createButton.id = 'af-create-reel';
+createButton.type = 'button';
+createButton.textContent = '＋ إنشاء ريل';
+document.body.append(createButton);
+
+const modal = document.createElement('div');
+modal.id = 'af-reel-modal';
+modal.innerHTML = `<section id="af-reel-panel" role="dialog" aria-modal="true"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:20px;font-weight:900">إنشاء ريل جديد</h2><button id="af-reel-close" type="button" aria-label="إغلاق">✕</button></div><label>اختار فيديو من الاستديو</label><input id="af-reel-file" type="file" accept="video/*"><video id="af-reel-preview" controls playsinline hidden></video><label>وصف الريل</label><textarea id="af-reel-caption" rows="3" maxlength="1200" placeholder="اكتب وصف الفيديو..."></textarea><label>من يشاهد الريل؟</label><select id="af-reel-visibility"><option value="everyone">الجميع</option><option value="private">أنا فقط</option></select><p id="af-reel-status" role="status">MP4 أو WebM أو MOV · الحد الأقصى 150 ميجابايت.</p><button id="af-reel-publish" type="button">نشر الريل</button></section>`;
+document.body.append(modal);
+const $ = selector => modal.querySelector(selector);
+function openModal(){ modal.classList.add('open'); }
+function closeModal(){ modal.classList.remove('open'); }
+createButton.addEventListener('click', openModal);
+$('#af-reel-close').addEventListener('click', closeModal);
+modal.addEventListener('click', event => { if(event.target === modal) closeModal(); });
+$('#af-reel-file').addEventListener('change', () => {
+  const file = $('#af-reel-file').files?.[0];
+  if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.objectUrl = null;
+  if(!file) return;
+  if(!file.type.startsWith('video/') || file.size > MAX_SIZE){
+    $('#af-reel-status').textContent = 'نوع الفيديو غير مدعوم أو حجمه أكبر من 150 ميجابايت.';
+    $('#af-reel-file').value = '';
+    return;
+  }
+  state.objectUrl = URL.createObjectURL(file);
+  $('#af-reel-preview').src = state.objectUrl;
+  $('#af-reel-preview').hidden = false;
+  $('#af-reel-status').textContent = 'تم اختيار الفيديو. راجع المعاينة ثم انشر.';
+});
+
+function makeAction(symbol, label, onClick){
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'af-tiktok-action';
+  button.setAttribute('aria-label', label);
+  const icon = document.createElement('span');
+  icon.textContent = symbol;
+  const text = document.createElement('small');
+  text.textContent = label;
+  button.append(icon, text);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function addReel(reel){
+  if(!state.feed || state.feed.querySelector('[data-af-reel="' + reel.id + '"]')) return;
+  const card = document.createElement('article');
+  card.className = 'af-tiktok-card';
+  card.dataset.afReel = reel.id;
+
+  const video = document.createElement('video');
+  video.className = 'af-tiktok-video';
+  video.src = reel.url;
+  video.playsInline = true;
+  video.loop = true;
+  video.muted = true;
+  video.preload = 'metadata';
+  video.setAttribute('webkit-playsinline','');
+  const shade = document.createElement('div');
+  shade.className = 'af-tiktok-shade';
+
+  const top = document.createElement('div');
+  top.className = 'af-tiktok-top';
+  top.innerHTML = '<span>أتابع</span><strong>لك</strong>';
+
+  const actions = document.createElement('div');
+  actions.className = 'af-tiktok-side';
+  let liked = false;
+  let likeCount = 0;
+  const like = makeAction('♡','إعجاب',()=>{
+    liked = !liked;
+    likeCount += liked ? 1 : -1;
+    like.firstChild.textContent = liked ? '♥' : '♡';
+    like.firstChild.style.color = liked ? '#ff3158' : '#fff';
+    like.lastChild.textContent = liked ? 'تم الإعجاب' : 'إعجاب';
+  });
+  const comment = makeAction('▢','تعليق',()=>showToast('التعليقات حنضيفها في المرحلة الجاية.'));
+  const share = makeAction('↗','مشاركة',async()=>{
+    try{
+      if(navigator.share) await navigator.share({title:'ريل من أفرو دار',text:reel.caption || 'شاهد هذا الريل',url:reel.url});
+      else if(navigator.clipboard){ await navigator.clipboard.writeText(reel.url); showToast('تم نسخ رابط الفيديو.'); }
+      else showToast('المشاركة غير مدعومة في المتصفح ده.');
+    }catch(error){ if(error?.name !== 'AbortError') showToast('تعذرت المشاركة حالياً.'); }
+  });
+  const sound = makeAction('♪','الصوت',()=>{
+    video.muted = !video.muted;
+    sound.firstChild.textContent = video.muted ? '♪' : '♫';
+    sound.lastChild.textContent = video.muted ? 'الصوت' : 'كتم';
+  });
+  actions.append(like,comment,share,sound);
+
+  const meta = document.createElement('div');
+  meta.className = 'af-tiktok-meta';
+  const author = document.createElement('div');
+  author.className = 'af-tiktok-author';
+  author.textContent = '@' + (reel.name || 'مستخدم أفرو دار').replace(/^@/,'');
+  const caption = document.createElement('div');
+  caption.className = 'af-tiktok-caption';
+  caption.textContent = reel.caption || '';
+  const audio = document.createElement('div');
+  audio.className = 'af-tiktok-sound';
+  audio.textContent = '♫ الصوت الأصلي · أفرو دار';
+  meta.append(author,caption,audio);
+  card.append(video,shade,top,actions,meta);
+  state.feed.append(card);
+  state.videos.set(card,video);
+  if(state.observer) state.observer.observe(card);
+}
+
+function showToast(message){
+  let toast=document.getElementById('af-reel-toast');
+  if(!toast){toast=document.createElement('div');toast.id='af-reel-toast';toast.style.cssText='position:fixed;z-index:150;bottom:calc(105px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#101827;color:#fff;padding:11px 16px;border-radius:999px;font-weight:800;font-size:13px;max-width:90vw;text-align:center';document.body.append(toast);}
+  toast.textContent=message;toast.style.display='block';clearTimeout(toast._timer);toast._timer=setTimeout(()=>toast.style.display='none',2300);
+}
+
+function showEmpty(){
+  if(!state.feed || state.feed.querySelector('[data-af-empty]')) return;
+  state.feed.replaceChildren();
+  const empty=document.createElement('div');
+  empty.className='af-tiktok-empty';
+  empty.dataset.afEmpty='1';
+  empty.innerHTML='<div style="font-size:54px">▶</div><strong style="font-size:21px">الريلز بتاعت أفرو دار</strong><p style="max-width:270px;line-height:1.7;color:#d3dce9">أول فيديوهات المنصة حتظهر هنا. ارفع أول ريل وابدأ شارك لحظاتك.</p><button type="button">＋ إنشاء أول ريل</button>';
+  empty.querySelector('button').addEventListener('click',openModal);
+  state.feed.append(empty);
+}
+
+async function loadReels(){
+  if(!state.feed || state.loaded || !supabase) return;
+  state.loaded=true;
+  state.feed.replaceChildren();
+  try{
+    const {data,error}=await supabase.from('reels').select('id,user_id,video_path,caption').eq('status','published').eq('visibility','everyone').order('created_at',{ascending:false}).limit(50);
+    if(error) throw error;
+    if(!data?.length){showEmpty();return;}
+    const rows=[];
+    for(const item of data){
+      const url=supabase.storage.from(BUCKET).getPublicUrl(item.video_path).data.publicUrl;
+      let name='مستخدم أفرو دار';
+      try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',item.user_id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
+      rows.push({id:item.id,url,caption:item.caption,name});
+    }
+    for(const reel of rows) addReel(reel);
+    if(!rows.length) showEmpty();
+  }catch(error){
+    console.error('Afrodar reels load failed:',error);
+    state.loaded=false;
+    showToast('تعذر تحميل الريلز. حدّث الصفحة وحاول تاني.');
+  }
+}
+
+function configureFeed(feed){
+  if(state.feed===feed) return;
+  if(state.observer) state.observer.disconnect();
+  state.feed=feed;
+  state.loaded=false;
+  feed.style.height='calc(100dvh - 175px)';
+  feed.style.minHeight='480px';
+  feed.style.maxHeight='none';
+  feed.style.width='100%';
+  feed.style.overflowY='auto';
+  feed.style.overscrollBehaviorY='contain';
+  feed.style.scrollSnapType='y mandatory';
+  feed.style.scrollbarWidth='none';
+  const frame=feed.parentElement;
+  if(frame){
+    frame.style.borderRadius='0';
+    frame.style.boxShadow='none';
+    frame.style.background='#000';
+    frame.style.marginLeft='-4px';
+    frame.style.marginRight='-4px';
+  }
+  state.observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const video=state.videos.get(entry.target);
+      if(!video) continue;
+      if(entry.isIntersecting && entry.intersectionRatio>=0.72){
+        for(const [otherCard,otherVideo] of state.videos){if(otherVideo!==video)otherVideo.pause();}
+        video.play().catch(()=>{});
+      }else video.pause();
+    }
+  },{root:feed,threshold:[0,0.25,0.72,1]});
+  loadReels();
+}
+
+function scan(){
+  const candidate=[...document.querySelectorAll('.snap-y.snap-mandatory')].find(node=>node.clientHeight>300 && node.closest('#root'));
+  if(candidate && candidate!==state.feed) configureFeed(candidate);
+  if(candidate && state.loaded && !candidate.querySelector('[data-af-reel],[data-af-empty]')){
+    state.loaded=false;
+    loadReels();
+  }
+  createButton.style.display=candidate?'block':'none';
+}
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+scan();
+
+$('#af-reel-publish').addEventListener('click',async()=>{
+  const file=$('#af-reel-file').files?.[0],status=$('#af-reel-status'),publish=$('#af-reel-publish');
+  if(!file){status.textContent='اختار فيديو أولاً.';return;}
+  if(!supabase || !afrodarAuth.isConfigured){status.textContent='الاتصال بقاعدة البيانات غير متاح.';return;}
+  publish.disabled=true;publish.textContent='جاري رفع الفيديو…';
+  try{
+    const session=await afrodarAuth.getSession();
+    if(!session?.user) throw new Error('سجّل الدخول أولاً.');
+    if(file.size>MAX_SIZE || !file.type.startsWith('video/')) throw new Error('نوع الفيديو أو حجمه غير مقبول.');
+    const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
+    const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
+    const upload=await supabase.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
+    if(upload.error) throw upload.error;
+    const insert=await supabase.from('reels').insert({user_id:session.user.id,video_path:path,caption:$('#af-reel-caption').value.trim(),visibility:$('#af-reel-visibility').value,status:'published',mime_type:file.type,file_size_bytes:file.size}).select('id,video_path,caption').single();
+    if(insert.error){await supabase.storage.from(BUCKET).remove([path]);throw insert.error;}
+    const url=supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    let name='مستخدم أفرو دار';
+    try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',session.user.id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
+    if(state.feed){
+      state.feed.querySelector('[data-af-empty]')?.remove();
+      addReel({id:insert.data.id,url,caption:insert.data.caption,name});
+      const first=state.feed.querySelector('[data-af-reel]');
+      if(first)state.feed.scrollTo({top:0,behavior:'smooth'});
+    }
+    status.textContent='تم نشر الريل بنجاح.';
+    $('#af-reel-file').value='';
+    $('#af-reel-caption').value='';
+    $('#af-reel-preview').hidden=true;
+    if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);
+    state.objectUrl=null;
+    setTimeout(closeModal,700);
+  }catch(error){console.error(error);status.textContent=error.message||'تعذر نشر الريل.';}
+  finally{publish.disabled=false;publish.textContent='نشر الريل';}
+});
