@@ -190,6 +190,8 @@ export const afrodarData = {
       fontSize: ['small', 'medium', 'large'].includes(settingsResult.data?.font_size)
         ? settingsResult.data.font_size
         : 'medium',
+      themeConfigured: ['dark', 'light'].includes(themePreference),
+      fontSizeConfigured: Boolean(settingsResult.data),
     };
   },
   async updateCurrentAppearance({ darkMode, fontSize } = {}) {
