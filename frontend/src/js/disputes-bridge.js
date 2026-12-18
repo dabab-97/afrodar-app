@@ -43,6 +43,11 @@ export const afrodarDisputes = {
     if (type === "تأخير توصيل المنتج" && !/^\d{4}-\d{2}-\d{2}$/.test(String(expectedDeliveryDate || ""))) {
       throw new Error("حدد تاريخ التسليم المتوقع.");
     }
+    const delayText = String(delayDays ?? "").trim();
+    const parsedDelay = delayText === "" ? null : Number(delayText);
+    if (type === "تأخير توصيل المنتج" && parsedDelay !== null && (!Number.isInteger(parsedDelay) || parsedDelay < 0)) {
+      throw new Error("عدد أيام التأخير لازم يكون رقماً صحيحاً غير سالب.");
+    }
     if (type === "تلف المنتج" && damageStatus && !["مكسور", "متسخ", "ناقص"].includes(damageStatus)) {
       throw new Error("حالة التلف غير صالحة.");
     }
@@ -70,9 +75,7 @@ export const afrodarDisputes = {
       dispute_type: type,
       description: cleanDescription,
       status: "قيد المراجعة",
-      delay_days: type === "تأخير توصيل المنتج" && String(delayDays || "").trim() !== ""
-        ? Math.max(0, Math.floor(Number(delayDays)))
-        : null,
+      delay_days: type === "تأخير توصيل المنتج" ? parsedDelay : null,
       expected_delivery_date: type === "تأخير توصيل المنتج" ? expectedDeliveryDate : null,
       damage_status: type === "تلف المنتج" ? (damageStatus || null) : null,
       evidence_path: type === "تلف المنتج" ? evidencePath : null,
