@@ -116,6 +116,39 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "list_disputes") {
+      const { data: disputes, error: disputesError } = await admin
+        .from("merchant_disputes")
+        .select("id,user_id,order_number,dispute_type,description,status,delay_days,expected_delivery_date,damage_status,evidence_path,created_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (disputesError) throw disputesError;
+
+      const userIds = [...new Set((disputes ?? []).map((item) => item.user_id))];
+      const { data: profiles, error: profilesError } = userIds.length
+        ? await admin.from("profiles").select("id,display_name").in("id", userIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+      const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
+
+      const safeDisputes = await Promise.all((disputes ?? []).map(async (item) => {
+        let evidenceUrl: string | null = null;
+        if (item.evidence_path && item.evidence_path.startsWith(`${item.user_id}/${item.id}/`)) {
+          const { data, error } = await admin.storage.from("dispute-evidence")
+            .createSignedUrl(item.evidence_path, 300);
+          if (error) {
+            console.error("[admin-moderation] Dispute evidence URL failed:", error.message);
+          } else {
+            evidenceUrl = data.signedUrl;
+          }
+        }
+        const { evidence_path: _evidencePath, ...safeItem } = item;
+        return { ...safeItem, requester_name: names.get(item.user_id) || "مستخدم", evidence_url: evidenceUrl };
+      }));
+
+      return json({ disputes: safeDisputes });
+    }
+
     if (action === "list_users") {
       const { data: authUsersData, error: authUsersError } = await admin.auth.admin.listUsers({
         page: 1,
