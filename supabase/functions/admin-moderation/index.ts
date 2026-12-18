@@ -182,6 +182,57 @@ Deno.serve(async (req: Request) => {
       return json({ users });
     }
 
+    if (action === "moderate_dispute") {
+      const id = body?.id;
+      if (typeof id !== "string") return json({ error: "معرّف المنازعة غير صالح." }, 400);
+      const decision = body?.decision;
+      if (!["approved", "rejected"].includes(decision)) {
+        return json({ error: "قرار المنازعة غير صالح." }, 400);
+      }
+      const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+      const { data: current, error: readError } = await admin
+        .from("merchant_disputes")
+        .select("id,status")
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw readError;
+      if (!current) return json({ error: "المنازعة غير موجودة." }, 404);
+      if (current.status !== "قيد المراجعة") {
+        return json({ error: "تم اتخاذ قرار في هذه المنازعة مسبقاً." }, 409);
+      }
+
+      const reviewedAt = new Date().toISOString();
+      const nextStatus = decision === "approved" ? "مقبولة" : "مرفوضة";
+      const { data: updated, error: updateError } = await admin
+        .from("merchant_disputes")
+        .update({
+          status: nextStatus,
+          reviewed_by: userData.user.id,
+          reviewed_at: reviewedAt,
+          review_reason: reason || null,
+          updated_at: reviewedAt,
+        })
+        .eq("id", id)
+        .eq("status", "قيد المراجعة")
+        .select("id,status,reviewed_at,review_reason")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json({ error: "تغيرت حالة المنازعة قبل إكمال المراجعة. حدّث القائمة." }, 409);
+
+      const { error: auditError } = await admin.from("admin_moderation_events").insert({
+        actor_user_id: userData.user.id,
+        object_type: "dispute",
+        object_id: id,
+        decision,
+        reason: reason || null,
+        previous_state: { status: current.status },
+        new_state: { status: nextStatus, reviewed_at: reviewedAt },
+      });
+      if (auditError) console.error("[admin-moderation] Dispute audit insert failed:", auditError.message);
+
+      return json({ ok: true, dispute: updated });
+    }
+
     const moderationActions = new Set([
       "moderate_subscription_request",
       "moderate_product",
