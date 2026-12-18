@@ -121,6 +121,37 @@ function renderDispute(item) {
   </div></article>`;
 }
 
+function renderDisputeManagement(disputes) {
+  if (!disputes.length) {
+    queueContent.innerHTML = '<div class="empty">ما في أي منازعات مسجلة حالياً.</div>';
+    return;
+  }
+  queueContent.innerHTML = `<section class="dispute-manager">
+    <div class="users-heading"><div><h2>سجل جميع المنازعات</h2><p class="meta">المنازعات المقبولة والمرفوضة وقيد المراجعة. الحذف نهائي لسجل المنازعة فقط.</p></div><button class="refresh-button" id="refresh-disputes" type="button">تحديث السجل ↻</button></div>
+    <div class="table-wrap"><table class="dispute-table">
+      <thead><tr><th>رقم الطلب</th><th>مقدم المنازعة</th><th>النوع والتفاصيل</th><th>تاريخ التقديم</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody>${disputes.map((item) => {
+        const detail = item.dispute_type === "تأخير توصيل المنتج"
+          ? `تأخير: ${escapeHtml(item.delay_days ?? "—")} يوم`
+          : `حالة التلف: ${escapeHtml(item.damage_status || "—")}`;
+        const evidence = item.evidence_url
+          ? `<a href="${escapeHtml(item.evidence_url)}" target="_blank" rel="noopener noreferrer">عرض الإثبات</a>`
+          : "";
+        const statusClass = item.status === "مقبولة" ? "accepted" : item.status === "مرفوضة" ? "rejected" : "pending";
+        return `<tr>
+          <td>${escapeHtml(item.order_number || "—")}</td>
+          <td>${escapeHtml(item.requester_name || "مستخدم")}</td>
+          <td>${escapeHtml(item.dispute_type || "—")}<small>${detail}</small>${evidence}</td>
+          <td>${escapeHtml(item.created_at ? new Date(item.created_at).toLocaleString("ar") : "—")}</td>
+          <td><span class="dispute-status ${statusClass}">${escapeHtml(item.status || "قيد المراجعة")}</span></td>
+          <td><button class="action reject delete-dispute" data-action="delete-dispute" data-id="${escapeHtml(item.id)}" type="button">حذف</button></td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>
+  </section>`;
+  queueContent.querySelector("#refresh-disputes")?.addEventListener("click", loadQueue);
+}
+
 function renderUsers(users) {
   queueContent.innerHTML = `<div class="users-heading"><div><h2>مستخدمو أفرو دار</h2><p class="meta">إجمالي الحسابات: ${users.length}</p></div><button class="refresh-button" id="back-to-queues" type="button">رجوع للمراجعة</button></div>
     <div class="queue-grid">${users.map((user) => `<article class="queue-card user-card"><div class="card-body">
@@ -155,7 +186,13 @@ function render() {
   badges.products.textContent = queue.products.length;
   badges.stores.textContent = queue.stores.length;
   const disputesBadge = document.querySelector("#dispute-badge");
-  if (disputesBadge) disputesBadge.textContent = queue.disputes.length;
+  if (disputesBadge) disputesBadge.textContent = queue.disputes.filter((item) => item.status === "قيد المراجعة").length;
+  const manageBadge = document.querySelector("#dispute-manage-badge");
+  if (manageBadge) manageBadge.textContent = queue.disputes.length;
+  if (activeTab === "disputes-manage") {
+    renderDisputeManagement(queue.disputes);
+    return;
+  }
   if (!items.length) {
     queueContent.innerHTML = '<div class="empty">ما في عناصر بانتظار المراجعة في القسم ده حالياً.</div>';
     return;
@@ -201,6 +238,24 @@ document.querySelector("#refresh-queue").addEventListener("click", loadQueue);
 document.querySelector("#users-card").addEventListener("click", loadUsers);
 
 queueContent.addEventListener("click", async (event) => {
+  const deleteButton = event.target.closest('button[data-action="delete-dispute"]');
+  if (deleteButton) {
+    const id = deleteButton.dataset.id;
+    if (!window.confirm("متأكد من حذف سجل المنازعة نهائياً؟ لن يتم حذف حساب المستخدم أو طلباته الأخرى.")) return;
+    deleteButton.disabled = true;
+    try {
+      await callAdmin({ action: "delete_dispute", id });
+      await loadQueue();
+      activeTab = "disputes-manage";
+      document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === activeTab));
+      render();
+      setStatus("تم حذف المنازعة من السجل.", "success");
+    } catch (error) {
+      deleteButton.disabled = false;
+      setStatus(error.message, "error");
+    }
+    return;
+  }
   const button = event.target.closest("button[data-decision]");
   if (!button) return;
   const decision = button.dataset.decision;
