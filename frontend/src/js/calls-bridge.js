@@ -259,19 +259,26 @@ async function startCall({ conversationId, type, displayName }) {
   if (!auth.user) throw new Error('سجّل الدخول أولاً لإجراء مكالمة.');
   userId = auth.user.id;
   const calleeId = await loadConversationPartner(conversationId);
-  const { data: row, error } = await supabase.from('call_sessions').insert({
-    conversation_id: conversationId, caller_id: userId, callee_id: calleeId, call_type: type, status: 'ringing',
-  }).select('*').single();
-  if (error) throw error;
+  const localStream = await getLocalMedia(type);
+  let row;
+  try {
+    const result = await supabase.from('call_sessions').insert({
+      conversation_id: conversationId, caller_id: userId, callee_id: calleeId, call_type: type, status: 'ringing',
+    }).select('*').single();
+    if (result.error) throw result.error;
+    row = result.data;
+  } catch (error) {
+    for (const track of localStream.getTracks()) track.stop();
+    throw error;
+  }
   const call = activeCall = {
     id: row.id, conversationId, type, name: displayName || 'مستخدم أفرو دار', role: 'caller',
-    localStream: null, pc: null, signalChannel: null, stateChannel: null, cleaned: false,
+    localStream, pc: null, signalChannel: null, stateChannel: null, cleaned: false,
   };
   call.ui = showLayer({ name: call.name, type, status: 'جارٍ الاتصال...' });
   renderControls(call);
   call.timeout = window.setTimeout(() => endCall(call, 'لم يتم الرد على المكالمة'), CALL_TIMEOUT_MS);
   try {
-    call.localStream = await getLocalMedia(type);
     if (type === 'video') {
       call.ui.localVideo.hidden = false;
       call.ui.localVideo.srcObject = call.localStream;
