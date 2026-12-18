@@ -99,13 +99,25 @@ function renderDispute(item) {
   const evidence = item.evidence_url
     ? `<div class="dispute-evidence"><a href="${escapeHtml(item.evidence_url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(item.evidence_url)}" alt="صورة إثبات المنازعة" loading="lazy"><span>فتح صورة الإثبات</span></a></div>`
     : '<div class="verification-missing">لا توجد صورة إثبات مرفقة</div>';
+  const pending = item.status === "قيد المراجعة";
+  const reviewMeta = item.reviewed_at
+    ? `<div class="meta">تاريخ القرار: ${escapeHtml(new Date(item.reviewed_at).toLocaleString("ar"))}${item.review_reason ? `<br>سبب القرار: ${escapeHtml(item.review_reason)}` : ""}</div>`
+    : "";
+  const actions = pending
+    ? `<div class="card-actions">
+        <button class="action approve" data-decision="approved" data-kind="dispute" data-id="${escapeHtml(item.id)}" type="button">قبول المنازعة</button>
+        <button class="action reject" data-decision="rejected" data-kind="dispute" data-id="${escapeHtml(item.id)}" type="button">رفض المنازعة</button>
+      </div>`
+    : "";
   return `<article class="queue-card"><div class="card-body">
     <h2>${escapeHtml(item.order_number || "منازعة بدون رقم")}</h2>
     <div class="meta">${escapeHtml(item.dispute_type)} · مقدم الطلب: ${escapeHtml(item.requester_name || "مستخدم")}<br>تاريخ التقديم: ${escapeHtml(item.created_at ? new Date(item.created_at).toLocaleString("ar") : "غير متوفر")}</div>
-    <div class="meta dispute-status">${escapeHtml(item.status || "قيد المراجعة")}</div>
+    <div class="meta dispute-status ${pending ? "pending" : item.status === "مقبولة" ? "accepted" : "rejected"}">${escapeHtml(item.status || "قيد المراجعة")}</div>
     ${details}
     <p class="description">${escapeHtml(item.description || "")}</p>
     ${evidence}
+    ${reviewMeta}
+    ${actions}
   </div></article>`;
 }
 
@@ -196,9 +208,10 @@ queueContent.addEventListener("click", async (event) => {
   let reason = "";
   if (decision === "rejected") reason = window.prompt("اكتب سبب الرفض (اختياري):") || "";
   const id = button.dataset.id;
-  const action = kind === "request" ? "moderate_subscription_request" : kind === "product" ? "moderate_product" : "moderate_store";
+  const action = kind === "dispute" ? "moderate_dispute" : kind === "request" ? "moderate_subscription_request" : kind === "product" ? "moderate_product" : "moderate_store";
   const label = decision === "approved" ? "الموافقة على" : "رفض";
-  if (!window.confirm(`متأكد من ${label} ${kind === "request" ? "طلب التاجر" : kind === "product" ? "المنتج" : "المتجر"}؟`)) return;
+  const itemLabel = kind === "dispute" ? "المنازعة" : kind === "request" ? "طلب التاجر" : kind === "product" ? "المنتج" : "المتجر";
+  if (!window.confirm(`متأكد من ${label} ${itemLabel}؟`)) return;
   button.disabled = true;
   try {
     await callAdmin({ action, id, decision, reason });
