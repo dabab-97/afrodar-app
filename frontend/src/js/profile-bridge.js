@@ -89,3 +89,5 @@ export const afrodarProfile = {
 };
 window.AfrodarProfile = afrodarProfile;
 window.dispatchEvent(new CustomEvent('afrodar:profile-ready'));
+
+// Build trigger: profile and voice feature integration.
