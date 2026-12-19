@@ -41,7 +41,20 @@ export const afrodarProfile = {
     ]);
     if (followers.error) throw followers.error;
     if (following.error) throw following.error;
-    return { ...(await withAvatar(row)), followers_count: followers.count || 0, following_count: following.count || 0 };
+    const { data: reels, error: reelsError } = await supabase.from('reels')
+      .select('id,caption,video_path,created_at')
+      .eq('user_id', user.id)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (reelsError) throw reelsError;
+    const myReels = (reels || []).map(item => ({
+      id: item.id,
+      caption: item.caption || '',
+      created_at: item.created_at,
+      url: supabase.storage.from('reels').getPublicUrl(item.video_path).data.publicUrl
+    }));
+    return { ...(await withAvatar(row)), followers_count: followers.count || 0, following_count: following.count || 0, my_reels: myReels, videos_count: myReels.length };
   },
   async updateMine({ displayName, username, bio }) {
     const user = await requireUser();
