@@ -1,0 +1,91 @@
+import { supabase } from './data/supabase-client.js';
+
+function requireClient() {
+  if (!supabase) throw new Error('خدمة الملف الشخصي غير متصلة حالياً.');
+}
+async function requireUser() {
+  requireClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error('سجّل الدخول أولاً لفتح ملفك الشخصي.');
+  return data.user;
+}
+async function profileRow(user) {
+  const { data, error } = await supabase.from('profiles')
+    .select('id,display_name,username,bio,avatar_path,country_code,created_at')
+    .eq('id', user.id).maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+  const { data: created, error: createError } = await supabase.from('profiles')
+    .upsert({ id: user.id, display_name: user.user_metadata?.display_name || '' }, { onConflict: 'id' })
+    .select('id,display_name,username,bio,avatar_path,country_code,created_at').single();
+  if (createError) throw createError;
+  return created;
+}
+async function withAvatar(row) {
+  let avatarUrl = null;
+  if (row?.avatar_path) {
+    const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(row.avatar_path, 3600);
+    if (error) console.warn('[Afrodar profile] avatar URL unavailable', error);
+    avatarUrl = data?.signedUrl || null;
+  }
+  return { ...row, avatar_url: avatarUrl };
+}
+export const afrodarProfile = {
+  async getMine() {
+    const user = await requireUser();
+    const row = await profileRow(user);
+    const [followers, following] = await Promise.all([
+      supabase.from('profile_follows').select('follower_user_id', { count: 'exact', head: true }).eq('followed_user_id', user.id),
+      supabase.from('profile_follows').select('followed_user_id', { count: 'exact', head: true }).eq('follower_user_id', user.id),
+    ]);
+    if (followers.error) throw followers.error;
+    if (following.error) throw following.error;
+    return { ...(await withAvatar(row)), followers_count: followers.count || 0, following_count: following.count || 0 };
+  },
+  async updateMine({ displayName, username, bio }) {
+    const user = await requireUser();
+    const name = String(displayName || '').trim().slice(0, 60);
+    const handle = String(username || '').trim().replace(/^@/, '');
+    const about = String(bio || '').trim().slice(0, 160);
+    if (!name) throw new Error('اكتب اسمك أولاً.');
+    if (handle && !/^[A-Za-z0-9_.]{3,24}$/.test(handle)) throw new Error('اسم المستخدم من 3 إلى 24 حرفاً إنجليزياً أو رقماً أو _ أو نقطة.');
+    const { data, error } = await supabase.from('profiles')
+      .upsert({ id: user.id, display_name: name, username: handle || null, bio: about, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+      .select('id,display_name,username,bio,avatar_path,country_code,created_at').single();
+    if (error) {
+      if (error.code === '23505') throw new Error('اسم المستخدم مستخدم بالفعل. جرّب اسماً تانياً.');
+      throw error;
+    }
+    return withAvatar(data);
+  },
+  async uploadAvatar(file) {
+    const user = await requireUser();
+    if (!file || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('اختر صورة JPG أو PNG أو WEBP.');
+    if (file.size > 5 * 1024 * 1024) throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = user.id + '/' + crypto.randomUUID() + '.' + ext;
+    const { error: uploadError } = await supabase.storage.from('profile-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '3600' });
+    if (uploadError) throw uploadError;
+    const { data, error } = await supabase.from('profiles').update({ avatar_path: path, updated_at: new Date().toISOString() }).eq('id', user.id)
+      .select('id,display_name,username,bio,avatar_path,country_code,created_at').single();
+    if (error) {
+      await supabase.storage.from('profile-photos').remove([path]).catch(() => {});
+      throw error;
+    }
+    return withAvatar(data);
+  },
+  async follow(userId) {
+    const user = await requireUser();
+    if (!userId || userId === user.id) throw new Error('لا يمكنك متابعة حسابك.');
+    const { error } = await supabase.from('profile_follows').upsert({ follower_user_id: user.id, followed_user_id: userId }, { onConflict: 'follower_user_id,followed_user_id', ignoreDuplicates: true });
+    if (error) throw error;
+  },
+  async unfollow(userId) {
+    const user = await requireUser();
+    const { error } = await supabase.from('profile_follows').delete().eq('follower_user_id', user.id).eq('followed_user_id', userId);
+    if (error) throw error;
+  },
+};
+window.AfrodarProfile = afrodarProfile;
+window.dispatchEvent(new CustomEvent('afrodar:profile-ready'));
