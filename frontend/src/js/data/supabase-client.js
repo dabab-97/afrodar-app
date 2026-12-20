@@ -107,7 +107,7 @@ export const afrodarData = {
   async listPublicProducts({ limit = 24, countryCode, category, search } = {}) {
     requireClient();
     let query = supabase.from('public_marketplace_products')
-      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls,store_logo_path,quantity,min_order')
+      .select('product_id,store_id,store_name,merchant_user_id,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls,store_logo_path,quantity,min_order')
       .order('created_at', { ascending: false }).limit(safeLimit(limit));
     if (countryCode) query = query.eq('country_code', countryCode);
     if (category) query = query.eq('category', category);
