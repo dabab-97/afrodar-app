@@ -153,3 +153,24 @@ button:active, [role="button"]:active { transform: scale(.985); }
 .dark-mode .text-emerald-600, .dark-mode .text-emerald-700 { color: #E8EDF5 !important; }
 .dark-mode .bg-\[var\(--gold\)\], .dark-mode .bg-amber-400,
 .dark-mode .bg-amber-500, .dark-mode .bg-yellow-400 { color: #08162B !important; }
+
+
+/* Component-level overrides for literal Tailwind colors used by the existing app bundle.
+   These selectors intentionally change presentation only; no routes or behavior. */
+[class*="bg-[#008b37]"] { background-color: var(--navy) !important; }
+[class*="bg-[#D6B66B]"], [class*="bg-[#D4AF37]"] {
+  background-color: var(--gold) !important;
+  color: var(--navy-deep) !important;
+}
+[class*="text-[#D6B66B]"], [class*="text-[#D4AF37]"] { color: var(--gold-dark) !important; }
+[class*="text-[#071F45]"] { color: var(--navy) !important; }
+[class*="border-[#D6B66B]"], [class*="border-[#D4AF37]"] { border-color: rgba(198,164,92,.48) !important; }
+[class*="from-[#071F45]"], [class*="from-[#0A2A5E]"], [class*="from-[#0A1A35]"] {
+  --tw-gradient-from: #10284F var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(16 40 79 / 0) var(--tw-gradient-to-position) !important;
+}
+[class*="via-[#123B70]"], [class*="via-[#0A2A5E]"] { --tw-gradient-to: rgb(198 164 92 / 0) var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), #29466F var(--tw-gradient-via-position), var(--tw-gradient-to) !important; }
+[class*="to-[#D4AF37]"] { --tw-gradient-to: #C6A45C var(--tw-gradient-to-position) !important; }
+[class*="bg-[#05070c]"] { background-color: #10284F !important; }
+[class*="bg-[#090909]"], [style*="background-color: rgb(9, 9, 9)"] { background-color: #10284F !important; }
+[class*="bg-[#171717]"] { background-color: #F7F8FA !important; color: #17243A !important; }
