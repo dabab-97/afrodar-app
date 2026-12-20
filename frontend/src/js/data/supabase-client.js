@@ -140,6 +140,23 @@ export const afrodarData = {
     if (error) throw error;
     return data;
   },
+  async listMerchantOrders({ limit = 50 } = {}) {
+    requireClient();
+    const { data, error } = await supabase.from('orders')
+      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
+    if (error) throw error;
+    return data || [];
+  },
+  async updateStoreOrderStatus(orderId, status) {
+    requireClient();
+    const { data, error } = await supabase.rpc('update_store_order_status', {
+      p_order_id: orderId,
+      p_status: status,
+    });
+    if (error) throw error;
+    return data;
+  },
   async listMyOrders({ limit = 30 } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
