@@ -1,81 +1,155 @@
-/* AFRODAR visual refresh: modern, calm base with warm lively accents */
+/* AFRODAR LUXURY UI — visual-only theme layer
+   Reference direction: royal navy + clean white + restrained champagne gold.
+   Keep app behavior, routes, permissions, data, and component structure unchanged. */
 :root {
   color-scheme: light;
   --surface: #FFFFFF;
-  --page: #F6F8F5;
-  --primary: #287456;
-  --primary-dark: #1D5D43;
-  --primary-soft: #EAF4EE;
-  --primary-softer: #F4F8F5;
-  --ink: #20332A;
-  --muted: #718078;
-  --line: #E2EAE4;
-  --gold: #F08A55;
-  --gold-dark: #DF7540;
-  --navy: #287456;
-  --navy-deep: #174A37;
-  --afrodar-accent: #F08A55;
-  --afrodar-accent-soft: #FFF0E7;
+  --page: #FFFFFF;
+  --primary: #10284F;
+  --primary-dark: #0A1C38;
+  --primary-soft: #F5F7FB;
+  --primary-softer: #FAFBFD;
+  --ink: #17243A;
+  --muted: #697586;
+  --line: #E7EAF0;
+  --gold: #C6A45C;
+  --gold-dark: #A9873F;
+  --gold-soft: #F8F3E8;
+  --navy: #10284F;
+  --navy-deep: #07162D;
+  --afrodar-accent: #C6A45C;
+  --afrodar-accent-soft: #F8F3E8;
+  --luxury-shadow: 0 8px 24px rgba(16, 40, 79, .07);
 }
 html, body {
   background: var(--page);
   color: var(--ink);
   font-family: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-h1, h2, h3 { color: var(--ink); }
-::selection { background: #DCEFE3; color: #174A37; }
+h1, h2, h3, h4 { color: var(--navy); }
+::selection { background: rgba(198,164,92,.24); color: var(--navy-deep); }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid var(--afrodar-accent);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-/* Softer catalogue and form surfaces */
-.bg-white { background-color: #FFFFFF; }
-.bg-slate-50, .bg-gray-50 { background-color: #F6F8F5; }
-.border, .border-t, .border-b, .border-s, .border-e {
+button, input, select, textarea { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+/* Quiet white canvas and subtle separators. */
+.bg-white { background-color: #FFFFFF !important; }
+.bg-slate-50, .bg-gray-50 { background-color: #F7F8FA !important; }
+.bg-slate-100, .bg-gray-100 { background-color: #F1F3F6 !important; }
+.border, .border-t, .border-b, .border-s, .border-e { border-color: var(--line) !important; }
+.border-slate-100, .border-slate-200, .border-slate-300,
+.border-gray-100, .border-gray-200, .border-gray-300,
+.border-sky-100, .border-sky-200, .border-sky-300 { border-color: var(--line) !important; }
+.rounded-xl { border-radius: 1rem; }
+.rounded-2xl { border-radius: 1.25rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.shadow, .shadow-sm { box-shadow: 0 2px 8px rgba(16,40,79,.045) !important; }
+.shadow-md, .shadow-lg { box-shadow: var(--luxury-shadow) !important; }
+.shadow-xl, .shadow-2xl { box-shadow: 0 14px 34px rgba(16,40,79,.11) !important; }
+
+/* Navy becomes the primary action and navigation color. */
+.bg-\[var\(--primary\)\], .bg-\[var\(--navy\)\],
+.bg-sky-500, .bg-sky-600, .bg-sky-700,
+.bg-emerald-500, .bg-emerald-600, .bg-green-600, .bg-green-700 {
+  background-color: var(--navy) !important;
+}
+.text-\[var\(--primary\)\], .text-\[var\(--navy\)\],
+.text-sky-600, .text-sky-700, .text-sky-800,
+.text-emerald-600, .text-emerald-700, .text-green-700 {
+  color: var(--navy) !important;
+}
+.hover\:bg-\[var\(--primary-dark\)\]:hover,
+.hover\:bg-sky-700:hover { background-color: var(--primary-dark) !important; }
+
+/* Gold is an accent, never a heavy frame around every component. */
+.bg-\[var\(--gold\)\], .bg-amber-400, .bg-amber-500,
+.bg-yellow-400, .bg-yellow-500 { background-color: var(--gold) !important; }
+.text-\[var\(--gold\)\], .text-amber-500, .text-amber-600,
+.text-yellow-600, .text-yellow-700 { color: var(--gold-dark) !important; }
+.border-amber-300, .border-amber-400, .border-yellow-300 { border-color: rgba(198,164,92,.45) !important; }
+.ring-amber-200, .ring-yellow-200 { --tw-ring-color: rgba(198,164,92,.35) !important; }
+.bg-amber-50, .bg-yellow-50 { background-color: var(--gold-soft) !important; }
+
+/* Muted utility colors stay neutral and readable. */
+.text-slate-400, .text-gray-400 { color: #8993A2 !important; }
+.text-slate-500, .text-gray-500 { color: #697586 !important; }
+.text-slate-600, .text-gray-600 { color: #566274 !important; }
+.text-slate-700, .text-gray-700 { color: #344258 !important; }
+.text-slate-800, .text-slate-900, .text-gray-800, .text-gray-900 { color: var(--ink) !important; }
+.bg-sky-50, .bg-sky-100, .bg-emerald-50, .bg-emerald-100 { background-color: var(--primary-soft) !important; }
+.text-sky-500, .text-sky-700, .text-emerald-700 { color: var(--navy) !important; }
+
+/* Inputs: clean white, soft border, restrained navy focus. */
+input, select, textarea {
+  border-color: #DCE1E9;
+  background-color: #FFFFFF;
+  color: var(--ink);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(198,164,92,.13);
+}
+input::placeholder, textarea::placeholder { color: #98A1AE; }
+
+/* App cards, product tiles and sheets retain existing dimensions and behavior. */
+[class*="rounded-"][class*="border"],
+.bg-white.rounded-xl, .bg-white.rounded-2xl, .bg-white.rounded-3xl {
   border-color: var(--line);
 }
-.border-slate-200, .border-slate-100, .border-slate-300,
-.border-sky-100, .border-sky-200, .border-sky-300, .border-sky-400,
-.border-\[var\(--line\)\], .ring-slate-200, .ring-slate-100, .ring-slate-300,
-.ring-sky-100, .ring-sky-200, .ring-sky-300 {
-  border-color: var(--line) !important;
-  --tw-ring-color: var(--line) !important;
-}
-.bg-\[var\(--gold\)\], .bg-amber-400, .bg-amber-500 {
-  background-color: var(--afrodar-accent) !important;
-}
-.text-\[var\(--gold\)\], .text-amber-500, .text-amber-600 {
-  color: var(--afrodar-accent) !important;
-}
-.hover\:bg-\[var\(--primary-dark\)\]:hover {
-  background-color: var(--primary-dark);
-}
-.rounded-2xl, .rounded-3xl, .rounded-xl {
-  border-radius: 1.15rem;
-}
-/* Dark mode remains available and keeps the same green/coral identity */
+button, [role="button"] { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+button:active, [role="button"]:active { transform: scale(.985); }
+
+/* Dark mode: same luxury identity, deep navy canvas and soft gold details. */
 .dark-mode {
   color-scheme: dark;
-  --surface: #17241D;
-  --page: #101A14;
-  --primary: #77B995;
-  --primary-dark: #9BCBAE;
-  --primary-soft: #20382B;
-  --primary-softer: #172A20;
-  --ink: #F2F6F2;
-  --muted: #B5C4B9;
-  --line: #34483B;
-  --gold: #F29A6B;
-  --gold-dark: #F29A6B;
-  --navy: #77B995;
-  --navy-deep: #101A14;
-  --afrodar-accent: #F29A6B;
-  --afrodar-accent-soft: #3A2A21;
+  --surface: #0D1D37;
+  --page: #08162B;
+  --primary: #F5F7FB;
+  --primary-dark: #E7EDF7;
+  --primary-soft: #142846;
+  --primary-softer: #0D1D37;
+  --ink: #F5F7FB;
+  --muted: #B5C0D0;
+  --line: #263955;
+  --gold: #D4B66F;
+  --gold-dark: #E0C783;
+  --gold-soft: #2A2A27;
+  --navy: #DCE6F5;
+  --navy-deep: #071326;
+  --afrodar-accent: #D4B66F;
+  --afrodar-accent-soft: #2A2A27;
   background: var(--page);
   color: var(--ink);
 }
-.dark-mode .bg-white { background-color: #1A2A20 !important; }
-.dark-mode .bg-slate-50, .dark-mode .bg-gray-50 { background-color: #142119 !important; }
+.dark-mode body, .dark-mode html { background: var(--page); color: var(--ink); }
+.dark-mode h1, .dark-mode h2, .dark-mode h3, .dark-mode h4 { color: var(--ink); }
+.dark-mode .bg-white { background-color: #0D1D37 !important; }
+.dark-mode .bg-slate-50, .dark-mode .bg-gray-50 { background-color: #0A192F !important; }
+.dark-mode .bg-slate-100, .dark-mode .bg-gray-100 { background-color: #142846 !important; }
 .dark-mode .border, .dark-mode .border-t, .dark-mode .border-b,
 .dark-mode .border-s, .dark-mode .border-e { border-color: var(--line) !important; }
-.dark-mode h1, .dark-mode h2, .dark-mode h3 { color: var(--ink); }
+.dark-mode .text-slate-400, .dark-mode .text-gray-400 { color: #9EABC0 !important; }
+.dark-mode .text-slate-500, .dark-mode .text-gray-500 { color: #B5C0D0 !important; }
+.dark-mode .text-slate-600, .dark-mode .text-gray-600,
+.dark-mode .text-slate-700, .dark-mode .text-gray-700,
+.dark-mode .text-slate-800, .dark-mode .text-slate-900,
+.dark-mode .text-gray-800, .dark-mode .text-gray-900 { color: #E8EDF5 !important; }
+.dark-mode input, .dark-mode select, .dark-mode textarea {
+  background-color: #0A192F !important;
+  color: #F5F7FB !important;
+  border-color: #344966 !important;
+}
+.dark-mode input::placeholder, .dark-mode textarea::placeholder { color: #91A0B6 !important; }
+.dark-mode .bg-amber-50, .dark-mode .bg-yellow-50 { background-color: #2A2A27 !important; }
+.dark-mode .bg-sky-50, .dark-mode .bg-sky-100,
+.dark-mode .bg-emerald-50, .dark-mode .bg-emerald-100 { background-color: #142846 !important; }
+.dark-mode .bg-sky-500, .dark-mode .bg-sky-600, .dark-mode .bg-sky-700,
+.dark-mode .bg-emerald-500, .dark-mode .bg-emerald-600,
+.dark-mode .bg-green-600, .dark-mode .bg-green-700 { background-color: #D4B66F !important; color: #08162B !important; }
+.dark-mode .text-sky-600, .dark-mode .text-sky-700,
+.dark-mode .text-emerald-600, .dark-mode .text-emerald-700 { color: #E8EDF5 !important; }
+.dark-mode .bg-\[var\(--gold\)\], .dark-mode .bg-amber-400,
+.dark-mode .bg-amber-500, .dark-mode .bg-yellow-400 { color: #08162B !important; }
