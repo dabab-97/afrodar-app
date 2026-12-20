@@ -1,0 +1,81 @@
+/* AFRODAR visual refresh: modern, calm base with warm lively accents */
+:root {
+  color-scheme: light;
+  --surface: #FFFFFF;
+  --page: #F6F8F5;
+  --primary: #287456;
+  --primary-dark: #1D5D43;
+  --primary-soft: #EAF4EE;
+  --primary-softer: #F4F8F5;
+  --ink: #20332A;
+  --muted: #718078;
+  --line: #E2EAE4;
+  --gold: #F08A55;
+  --gold-dark: #DF7540;
+  --navy: #287456;
+  --navy-deep: #174A37;
+  --afrodar-accent: #F08A55;
+  --afrodar-accent-soft: #FFF0E7;
+}
+html, body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+h1, h2, h3 { color: var(--ink); }
+::selection { background: #DCEFE3; color: #174A37; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--afrodar-accent);
+  outline-offset: 2px;
+}
+/* Softer catalogue and form surfaces */
+.bg-white { background-color: #FFFFFF; }
+.bg-slate-50, .bg-gray-50 { background-color: #F6F8F5; }
+.border, .border-t, .border-b, .border-s, .border-e {
+  border-color: var(--line);
+}
+.border-slate-200, .border-slate-100, .border-slate-300,
+.border-sky-100, .border-sky-200, .border-sky-300, .border-sky-400,
+.border-\[var\(--line\)\], .ring-slate-200, .ring-slate-100, .ring-slate-300,
+.ring-sky-100, .ring-sky-200, .ring-sky-300 {
+  border-color: var(--line) !important;
+  --tw-ring-color: var(--line) !important;
+}
+.bg-\[var\(--gold\)\], .bg-amber-400, .bg-amber-500 {
+  background-color: var(--afrodar-accent) !important;
+}
+.text-\[var\(--gold\)\], .text-amber-500, .text-amber-600 {
+  color: var(--afrodar-accent) !important;
+}
+.hover\:bg-\[var\(--primary-dark\)\]:hover {
+  background-color: var(--primary-dark);
+}
+.rounded-2xl, .rounded-3xl, .rounded-xl {
+  border-radius: 1.15rem;
+}
+/* Dark mode remains available and keeps the same green/coral identity */
+.dark-mode {
+  color-scheme: dark;
+  --surface: #17241D;
+  --page: #101A14;
+  --primary: #77B995;
+  --primary-dark: #9BCBAE;
+  --primary-soft: #20382B;
+  --primary-softer: #172A20;
+  --ink: #F2F6F2;
+  --muted: #B5C4B9;
+  --line: #34483B;
+  --gold: #F29A6B;
+  --gold-dark: #F29A6B;
+  --navy: #77B995;
+  --navy-deep: #101A14;
+  --afrodar-accent: #F29A6B;
+  --afrodar-accent-soft: #3A2A21;
+  background: var(--page);
+  color: var(--ink);
+}
+.dark-mode .bg-white { background-color: #1A2A20 !important; }
+.dark-mode .bg-slate-50, .dark-mode .bg-gray-50 { background-color: #142119 !important; }
+.dark-mode .border, .dark-mode .border-t, .dark-mode .border-b,
+.dark-mode .border-s, .dark-mode .border-e { border-color: var(--line) !important; }
+.dark-mode h1, .dark-mode h2, .dark-mode h3 { color: var(--ink); }
