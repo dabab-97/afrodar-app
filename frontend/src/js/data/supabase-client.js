@@ -122,6 +122,36 @@ export const afrodarData = {
         : null,
     }));
   },
+
+  async placeStoreOrder({ businessId, items, customerName, customerPhone, countryCode, city, deliveryAddress, deliveryNotes = '' } = {}) {
+    requireClient();
+    if (!Array.isArray(items) || items.length === 0) throw new Error('السلة فارغة.');
+    const payload = items.map(item => ({ product_id: String(item.productId), quantity: Number(item.quantity) }));
+    const { data, error } = await supabase.rpc('place_store_order', {
+      p_business_id: businessId,
+      p_items: payload,
+      p_customer_name: customerName,
+      p_customer_phone: customerPhone,
+      p_country_code: countryCode,
+      p_city: city,
+      p_delivery_address: deliveryAddress,
+      p_delivery_notes: deliveryNotes,
+    });
+    if (error) throw error;
+    return data;
+  },
+  async listMyOrders({ limit = 30 } = {}) {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('سجّل الدخول أولاً.');
+    const { data, error } = await supabase.from('orders')
+      .select('id,order_number,business_id,status,customer_name,customer_phone,country_code,city,delivery_address,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .eq('buyer_user_id', userData.user.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 30));
+    if (error) throw error;
+    return data || [];
+  },
+
   async saveCurrentProfile({ displayName, countryCode, preferredLanguage = 'ar', themePreference = 'system' } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
