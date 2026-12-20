@@ -107,7 +107,7 @@ export const afrodarData = {
   async listPublicProducts({ limit = 24, countryCode, category, search } = {}) {
     requireClient();
     let query = supabase.from('public_marketplace_products')
-      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls,store_logo_path')
+      .select('product_id,store_id,store_name,name,description,price,currency_code,product_condition,country_code,city,category,created_at,image_urls,store_logo_path,quantity,min_order')
       .order('created_at', { ascending: false }).limit(safeLimit(limit));
     if (countryCode) query = query.eq('country_code', countryCode);
     if (category) query = query.eq('category', category);
@@ -142,9 +142,16 @@ export const afrodarData = {
   },
   async listMerchantOrders({ limit = 50 } = {}) {
     requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('سجّل الدخول أولاً.');
+    const { data: store, error: storeError } = await supabase.from('business_profiles')
+      .select('id').eq('user_id', userData.user.id).maybeSingle();
+    if (storeError) throw storeError;
+    if (!store) return [];
     const { data, error } = await supabase.from('orders')
       .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
-      .order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
+      .eq('business_id', store.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
     if (error) throw error;
     return data || [];
   },
