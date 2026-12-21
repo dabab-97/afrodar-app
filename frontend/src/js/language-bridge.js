@@ -27,7 +27,71 @@ const translations = {
   "الملف الشخصي":"Profile","الاسم":"Name","البريد الإلكتروني":"Email","كلمة المرور":"Password","تسجيل الدخول":"Log in","إنشاء حساب":"Create account","نسيت كلمة المرور؟":"Forgot password?","متابعة":"Continue","إلغاء المتابعة":"Unfollow","متابعة الحساب":"Follow","إعجاب":"Like","تعليق":"Comment","التعليقات":"Comments","اكتب تعليقك":"Write a comment","اكتب رسالة":"Write a message","ابدأ محادثة":"Start a conversation","لا توجد رسائل بعد":"No messages yet","مشاركة":"Share","نسخ الرابط":"Copy link","الإبلاغ":"Report","تحديث":"Refresh","إعادة المحاولة":"Try again","المخزون":"Inventory","المنتجات المحفوظة":"Saved products","المفضلة":"Favorites","إضافة إلى السلة":"Add to cart","أضف للسلة":"Add to cart","تواصل مع التاجر":"Contact seller","الإجمالي":"Total","السعر الإجمالي":"Total price","معلومات المتجر":"Store information","بيانات المتجر":"Store details","رقم التواصل":"Contact number","المتابعة":"Following","المتابعون":"Followers","عرض الملف الشخصي":"View profile","حالة الطلب":"Order status","قيد المراجعة":"Under review","مقبول":"Approved","مرفوض":"Rejected","معلّق":"Pending","الطلبات السابقة":"Previous orders","تفاصيل الطلب":"Order details","تفاصيل المنتج":"Product details","اختر الدولة":"Select country","اختر المدينة":"Select city","اختر التصنيف":"Select category","اختر صورة":"Choose image","اختر فيديو":"Choose video","رفع الفيديو":"Upload video","إرسال رسالة":"Send message","رسالة صوتية":"Voice message","موقع":"Location","جهات الاتصال":"Contacts","مستند":"Document","معاينة":"Preview","إزالة":"Remove","تغيير":"Change","تغيير كلمة المرور":"Change password","حساب العمل":"Business account","حساب شخصي":"Personal account","معلومات الحساب":"Account information","حفظ الإعدادات":"Save settings","الإعدادات الشخصية":"Personal settings","المتاجر":"Stores","المتجر":"Store","السوق":"Marketplace","منتجات المتجر":"Store products","كل المنتجات":"All products","المنتجات المعروضة":"Listed products","لا توجد نتائج":"No results found","لا توجد محادثات":"No conversations","لا توجد متاجر حالياً":"No stores yet","لا توجد منتجات حالياً":"No products yet","جاري التحميل...":"Loading...","جارٍ التحميل...":"Loading...","تم الحفظ بنجاح":"Saved successfully","حدث خطأ، حاول مرة أخرى":"Something went wrong. Please try again.","العودة":"Return","الرئيسية":"Home","الملف":"Profile","المنشور":"Post","إنشاء منشور":"Create post","إنشاء ريل":"Create reel","نشر":"Publish","نشر الآن":"Publish now","إضافة فيديو":"Add video","اختر من المعرض":"Choose from gallery","الكاميرا":"Camera","المعرض":"Gallery","الصوت":"Audio","الخصوصية":"Privacy","عام":"Public","خاص":"Private","المتابعة والأصدقاء":"Following & friends","السعر قبل الخصم":"Original price","السعر بعد الخصم":"Discounted price","العملة":"Currency","الكمية المتبقية":"Remaining quantity","عدد القطع":"Item count","حالة المخزون":"Stock status","رقم المتجر":"Store ID","اسم المتجر":"Store name","وصف المتجر":"Store description","إدارة المنتجات":"Manage products","إدارة الطلبات":"Manage orders","لوحة التحكم":"Dashboard","لوحة تحكم الإدارة":"Admin dashboard","العودة للتطبيق":"Back to app","المستخدمون":"Users","المتاجر والمنتجات":"Stores & products","طلبات التجار":"Merchant requests","مركز إدارة أفرو دار":"Afrodar Control Center","الإعدادات":"Settings","تأكيد الطلب":"Confirm order","إلغاء الطلب":"Cancel order","قيد التجهيز":"Processing","تم التوصيل":"Delivered","تم الإلغاء":"Cancelled","قيد الشحن":"Shipping","رقم الطلب":"Order number","تاريخ الطلب":"Order date","العنوان":"Address","ملاحظات":"Notes","أرسل":"Send","ارسال":"Send","استلام":"Receive","مرفق":"Attachment","الصور":"Photos","الفيديوهات":"Videos","الملفات":"Files","مكالمة":"Call","مكالمة فائتة":"Missed call","جارٍ الاتصال...":"Calling...","إنهاء المكالمة":"End call","كتم الصوت":"Mute","تشغيل الصوت":"Unmute","إعدادات الإشعارات":"Notification settings","حجم الخط":"Font size","صغير":"Small","متوسط":"Medium","كبير":"Large","فاتح":"Light","داكن":"Dark","تلقائي":"System","المظهر العام":"Theme","حفظ اللغة":"Save language","العربية":"Arabic","English":"English"
 };
 
+Object.assign(translations, {
+  "اسم المتجر / التاجر":"Store name / merchant",
+  "بريد الحساب المرتبط":"Linked account email",
+  "صورة المتجر / الشعار":"Store logo",
+  "اختار صورة من الاستديو لتظهر كشعار لمتجرك. الصيغ JPG وPNG وWEBP، والحد الأقصى 5 ميجابايت.":"Choose an image from your gallery for your store logo. JPG, PNG and WEBP; 5 MB maximum.",
+  "اختيار صورة من الاستديو":"Choose image from gallery",
+  "تغيير صورة المتجر":"Change store image",
+  "صورة المتجر محفوظة.":"Store image saved.",
+  "لم تتم إضافة صورة للمتجر بعد.":"No store image has been added yet.",
+  "حظر الحسابات":"Blocked accounts",
+  "ابحث باسم الشخص أو رقم هاتفه. البحث بالاسم يحتاج 3 أحرف على الأقل، والبحث بالهاتف يحتاج الرقم كاملاً. لن يظهر رقم الهاتف كاملاً.":"Search by name or phone number. Names require at least 3 characters; enter the full phone number. Full phone numbers are never shown.",
+  "قائمة المحظورين":"Blocked accounts list",
+  "لا توجد حسابات محظورة.":"No blocked accounts.",
+  "اسم الشخص أو رقم الهاتف":"Person's name or phone number",
+  "بحث":"Search",
+  "حظر":"Block",
+  "إلغاء الحظر":"Unblock",
+  "إعداد «من يرى متجري؟» يتحكم في ظهور متجرك بالدليل العام، وإعداد «من يقدر يشوف منتجاتي؟» يتحكم في ظهور منتجاتك بالسوق. خيار الأصدقاء غير مفعّل حتى الآن.":"Who can see my store controls its visibility in the public directory. Who can see my products controls product visibility in the marketplace. Friends-only visibility is not active yet.",
+  "تم تحميل بيانات متجرك وإعدادات الخصوصية من قاعدة البيانات.":"Your store details and privacy settings were loaded from the database.",
+  "تم حفظ بيانات المتجر. إعدادات ظهور المتجر والمنتجات تُطبّق الآن على الدليل والسوق العام. خيار الأصدقاء والمراسلة لم يكتمل بعد.":"Store details saved. Store and product visibility settings now apply to the public directory and marketplace. Friends-only visibility and messaging are not fully supported yet."
+});
+const reverseTranslations = Object.fromEntries(Object.entries(translations).map(([arabic, english]) => [english, arabic]));
+Object.assign(reverseTranslations, {
+  "Admin dashboard":"لوحة الإدارة",
+  "Manage users, stores, products and merchant requests":"إدارة المستخدمين والمتاجر والمنتجات وطلبات التجار",
+  "Business account":"حساب العمل",
+  "Store description":"وصف المتجر",
+  "Privacy & security":"الخصوصية والأمان",
+  "Who can see my store?":"من يستطيع رؤية متجري؟",
+  "Everyone":"الجميع",
+  "Everyone can see my store":"يمكن للجميع رؤية متجري",
+  "Only me":"أنا فقط",
+  "Only I can see my store":"أنا فقط أستطيع رؤية متجري",
+  "Friends":"الأصدقاء",
+  "Only my friends can see my store":"أصدقائي فقط يمكنهم رؤية متجري",
+  "Hide phone number":"إخفاء رقم الهاتف",
+  "Visible":"ظاهر",
+  "Hide last seen":"إخفاء آخر ظهور",
+  "Who can message me?":"من يستطيع مراسلتي؟",
+  "Only friends can message me":"أصدقائي فقط يمكنهم مراسلتي",
+  "No one":"لا أحد",
+  "Who can see my products?":"من يستطيع رؤية منتجاتي؟",
+  "Only my friends can see my products":"أصدقائي فقط يمكنهم رؤية منتجاتي",
+  "Search":"بحث",
+  "Save":"حفظ",
+  "Back":"رجوع",
+  "City":"المدينة",
+  "Country":"الدولة",
+  "Chats":"الدردشات",
+  "Store":"المتجر",
+  "Reels":"الريلز",
+  "My profile":"ملفي الشخصي",
+  "Settings":"الإعدادات",
+  "Store logo":"شعار المتجر",
+  "Change store image":"تغيير صورة المتجر",
+  "Blocked accounts":"الحسابات المحظورة",
+  "Blocked accounts list":"قائمة المحظورين",
+  "Person's name or phone number":"اسم الشخص أو رقم الهاتف",
+  "Choose image from gallery":"اختيار صورة من الاستديو",
+  "Linked account email":"بريد الحساب المرتبط"
+});
+
 const originalText = new WeakMap();
+const appliedText = new WeakMap();
+const appliedAttrs = new WeakMap();
 const originalAttrs = new WeakMap();
 let activeLanguage = null;
 let observer;
@@ -41,48 +105,41 @@ function translateText(node, lang) {
   if (!node || node.nodeType !== Node.TEXT_NODE) return;
   const current = node.nodeValue;
   if (!current || !current.trim()) return;
-  const trimmed = current.trim();
-  if (lang === "en") {
-    if (Object.prototype.hasOwnProperty.call(translations, trimmed)) {
-      originalText.set(node, current);
-      const leading = current.match(/^\s*/)?.[0] || "";
-      const trailing = current.match(/\s*$/)?.[0] || "";
-      const translated = translations[trimmed];
-      if (node.nodeValue !== leading + translated + trailing) node.nodeValue = leading + translated + trailing;
-      return;
-    }
-    const prefix = Object.keys(translations)
-      .filter(key => !key.endsWith(" ") && trimmed.startsWith(key) && trimmed.length > key.length && /^[:：\\s]/.test(trimmed.slice(key.length)))
+  const previousApplied = appliedText.get(node);
+  const source = originalText.has(node) && current === previousApplied ? originalText.get(node) : current;
+  originalText.set(node, source);
+  const dictionary = lang === "en" ? translations : reverseTranslations;
+  const leading = source.match(/^\s*/)?.[0] || "";
+  const trailing = source.match(/\s*$/)?.[0] || "";
+  const trimmed = source.trim();
+  let translated = dictionary[trimmed];
+  if (!translated) {
+    const prefix = Object.keys(dictionary)
+      .filter(key => !key.endsWith(" ") && trimmed.startsWith(key) && trimmed.length > key.length && /^[:：\s]/.test(trimmed.slice(key.length)))
       .sort((a, b) => b.length - a.length)[0];
-    if (prefix) {
-      originalText.set(node, current);
-      const leading = current.match(/^\\s*/)?.[0] || "";
-      node.nodeValue = leading + translations[prefix] + trimmed.slice(prefix.length);
-    }
-  } else if (originalText.has(node)) {
-    node.nodeValue = originalText.get(node);
-    originalText.delete(node);
+    if (prefix) translated = dictionary[prefix] + trimmed.slice(prefix.length);
   }
+  const next = translated ? leading + translated + trailing : source;
+  appliedText.set(node, next);
+  if (current !== next) node.nodeValue = next;
 }
-
 function translateAttributes(element, lang) {
   for (const attr of ["placeholder", "aria-label", "title", "alt"]) {
-    const value = element.getAttribute?.(attr);
-    if (!value) continue;
+    const current = element.getAttribute?.(attr);
+    if (!current) continue;
     let saved = originalAttrs.get(element);
     if (!saved) { saved = new Map(); originalAttrs.set(element, saved); }
-    if (lang === "en") {
-      if (Object.prototype.hasOwnProperty.call(translations, value)) {
-        if (!saved.has(attr)) saved.set(attr, value);
-        element.setAttribute(attr, translations[value]);
-      }
-    } else if (saved.has(attr)) {
-      element.setAttribute(attr, saved.get(attr));
-      saved.delete(attr);
-    }
+    let applied = appliedAttrs.get(element);
+    if (!applied) { applied = new Map(); appliedAttrs.set(element, applied); }
+    const source = saved.has(attr) && current === applied.get(attr) ? saved.get(attr) : current;
+    saved.set(attr, source);
+    const dictionary = lang === "en" ? translations : reverseTranslations;
+    const translated = dictionary[source];
+    const next = translated || source;
+    applied.set(attr, next);
+    if (current !== next) element.setAttribute(attr, next);
   }
 }
-
 function scan(root, lang) {
   if (!root) return;
   if (root.nodeType === Node.TEXT_NODE) { translateText(root, lang); return; }
@@ -95,8 +152,9 @@ function scan(root, lang) {
 
 function refresh() {
   const lang = language();
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+  if (document.documentElement.lang !== lang) document.documentElement.lang = lang;
+  const direction = lang === "en" ? "ltr" : "rtl";
+  if (document.documentElement.dir !== direction) document.documentElement.dir = direction;
   if (activeLanguage !== lang) {
     activeLanguage = lang;
     scan(document.documentElement, lang);
@@ -113,10 +171,13 @@ function start() {
     for (const record of records) {
       if (record.type === "characterData") translateText(record.target, lang);
       else record.addedNodes?.forEach(node => scan(node, lang));
-      if (record.type === "attributes") translateAttributes(record.target, lang);
+      if (record.type === "attributes") {
+        if (record.target === document.documentElement && ["lang", "dir"].includes(record.attributeName)) refresh();
+        else translateAttributes(record.target, lang);
+      }
     }
   });
-  observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt"]});
+  observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt","lang","dir"]});
   window.addEventListener("storage", event => { if (event.key === "afrodar-language") refresh(); });
   window.addEventListener("pageshow", refresh);
   window.addEventListener("focus", refresh);
