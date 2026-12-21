@@ -198,7 +198,10 @@ async function loadDeliveryRates() {
     const sdg = data.sdgRate || {};
     const dateLabel = sdg.rate_date ? new Date(sdg.rate_date + "T00:00:00").toLocaleDateString("ar") : "لم يُضف بعد";
     const ageDays = sdg.rate_date ? Math.floor((Date.now() - Date.parse(sdg.rate_date + "T00:00:00Z")) / 86400000) : null;
-    const stale = ageDays == null || ageDays > 3;\n    const refresh = data.refreshStatus || {};\n    const lastSuccess = refresh.last_success_at ? new Date(refresh.last_success_at).toLocaleString("ar") : "لم يحدث تحديث ناجح بعد";\n    const refreshState = refresh.last_status === "success" ? "التحديث الآلي يعمل" : refresh.last_status === "error" ? "آخر محاولة لم تنجح" : refresh.last_status === "running" ? "جارٍ التحديث" : "بانتظار أول تحديث";
+    const stale = ageDays == null || ageDays > 3;
+    const refresh = data.refreshStatus || {};
+    const lastSuccess = refresh.last_success_at ? new Date(refresh.last_success_at).toLocaleString("ar") : "لم يحدث تحديث ناجح بعد";
+    const refreshState = refresh.last_status === "success" ? "التحديث الآلي يعمل" : refresh.last_status === "error" ? "آخر محاولة لم تنجح" : refresh.last_status === "running" ? "جارٍ التحديث" : "بانتظار أول تحديث";
     queueContent.innerHTML = `<section class="delivery-rates">
       <div><h2>تسعير التوصيل والتحويل</h2><p class="delivery-help">أدخل سعر الكيلومتر بالدولار فقط. النظام يراجع أسعار العملات تلقائياً كل 4 ساعات؛ العملات العالمية من Frankfurter، والجنيه السوداني من بيانات أسعار البنوك في Rate Sudan. إذا المصدر ما نشر سعراً جديداً، يحتفظ النظام بآخر سعر ولا يخترع تحديثاً.</p></div>
       <form id="delivery-rate-form" class="delivery-rate-form">
