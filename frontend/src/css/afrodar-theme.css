@@ -481,3 +481,60 @@ body:has(#root > .dark-mode),
 [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] span {
   background: #071326 !important;
 }
+
+
+/* FINAL DARK APPEARANCE OVERRIDES
+   The appearance panel is rendered inside #root main. Earlier #root main utility
+   selectors had higher specificity than the first dark-panel rules, leaving
+   white cards and nearly invisible text. Scope these rules to the real panel. */
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] {
+  background: #0A1A35 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #D4B66F !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.22) !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] > div,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] > div.bg-sky-50,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] > div.bg-sky-50.p-4,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] > div.bg-sky-50.px-4 {
+  background: #102447 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #D4B66F !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] h2,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] h4,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] p,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] span,
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] label {
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[aria-pressed="false"] {
+  background: #142B4D !important;
+  color: #FFFFFF !important;
+  border: 1px solid #D4B66F !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[aria-pressed="true"],
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] > button:last-child {
+  background: #1B3B68 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #D4B66F !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] {
+  background: #1B3B68 !important;
+  border: 1px solid #D4B66F !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] span {
+  background: #FFFFFF !important;
+}
+/* When the appearance panel confirms dark mode, ensure the app canvas and
+   surrounding settings content use the same navy palette too. */
+#root > div[data-safe-area-inset-root]:has([data-afrodar-appearance-panel][data-afrodar-theme="dark"]) {
+  background: #0A1A35 !important;
+  color: #FFFFFF !important;
+}
+#root > div[data-safe-area-inset-root]:has([data-afrodar-appearance-panel][data-afrodar-theme="dark"]) main {
+  background: #0A1A35 !important;
+  color: #FFFFFF !important;
+}
