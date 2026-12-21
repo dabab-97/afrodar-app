@@ -27,6 +27,19 @@ function removeAdminEntry() {
   document.querySelectorAll('[data-afrodar-admin-entry]').forEach(node => node.remove());
 }
 
+function personalAccountAnchor(section) {
+  const labels = ['Personal account', 'إدارة الحساب الشخصي'];
+  const candidates = [...section.querySelectorAll('button, a, [role="button"], div, section')]
+    .filter(node => {
+      const value = (node.innerText || '').trim();
+      return labels.some(label => value === label || value.startsWith(label + '\\n'));
+    })
+    .sort((a, b) => (a.innerText || '').trim().length - (b.innerText || '').trim().length);
+  const match = candidates[0];
+  if (!match) return null;
+  return match.closest('button, a, [role="button"]') || match;
+}
+
 function addAdminEntry(section) {
   const english = currentLanguage() === 'en';
   let card = section.querySelector('[data-afrodar-admin-entry]');
@@ -36,7 +49,14 @@ function addAdminEntry(section) {
     card.dataset.afrodarAdminEntry = 'true';
     card.className = 'mt-4 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-[var(--navy)] p-4 text-right text-white shadow-sm transition hover:opacity-95';
     card.addEventListener('click', () => window.location.assign(ADMIN_URL));
-    section.insertBefore(card, section.children[1] || null);
+  }
+  const anchor = personalAccountAnchor(section);
+  if (anchor?.parentElement) {
+    if (card.parentElement !== anchor.parentElement || card.nextElementSibling !== anchor) {
+      anchor.parentElement.insertBefore(card, anchor);
+    }
+  } else if (card.parentElement !== section || card !== section.firstElementChild) {
+    section.insertBefore(card, section.firstElementChild || null);
   }
   card.setAttribute('aria-label', english ? 'Open admin dashboard' : 'فتح لوحة تحكم الإدارة');
   if (card.dataset.language !== (english ? 'en' : 'ar')) {
