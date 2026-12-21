@@ -155,7 +155,7 @@ function renderDisputeManagement(disputes) {
 function renderUsers(users) {
   queueContent.innerHTML = `<div class="users-heading"><div><h2>مستخدمو أفرو دار</h2><p class="meta">إجمالي الحسابات: ${users.length}</p></div><button class="refresh-button" id="back-to-queues" type="button">رجوع للمراجعة</button></div>
     <div class="queue-grid">${users.map((user) => `<article class="queue-card user-card"><div class="card-body">
-      <h2>${escapeHtml(user.display_name || "مستخدم بدون اسم")}</h2>
+      <h2>${escapeHtml(user.display_name || "مستخدم بدون اسم")} ${user.is_admin ? '<span class="admin-role-tag">أدمن</span>' : ""}</h2>
       <div class="user-email">${escapeHtml(user.email || "لا يوجد بريد إلكتروني")}</div>
       <div class="meta">الدولة: ${escapeHtml(user.country_code || "غير محددة")}<br>الحساب: ${escapeHtml(user.account_status || "غير معروف")}<br>تأكيد البريد: ${user.email_confirmed ? "مؤكد" : "غير مؤكد"}<br>تاريخ التسجيل: ${escapeHtml(user.created_at ? new Date(user.created_at).toLocaleString("ar") : "غير متوفر")}</div>
       <div class="card-actions"><button class="action reject delete-user" data-action="delete-user" data-id="${escapeHtml(user.id)}" data-email="${escapeHtml(user.email || "")}" data-name="${escapeHtml(user.display_name || "مستخدم بدون اسم")}" type="button">حذف الحساب</button></div>
