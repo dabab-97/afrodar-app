@@ -189,7 +189,7 @@ export const afrodarData = {
     if (userError) throw userError;
     if (!userData.user) throw new Error('سجّل الدخول أولاً.');
     const { data, error } = await supabase.from('orders')
-      .select('id,order_number,business_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .select('id,order_number,business_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,delivery_distance_km,delivery_fee,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
       .eq('buyer_user_id', userData.user.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 30));
     if (error) throw error;
     return data || [];
