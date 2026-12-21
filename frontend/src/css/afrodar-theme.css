@@ -558,3 +558,61 @@ body:has(#root > .dark-mode),
 #root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] span {
   border-radius: 9999px !important;
 }
+
+
+/* LIGHT MODE: restore high-contrast market and shopping-cart surfaces.
+   The app theme class lives on the safe-area root, not on #root itself. */
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main {
+  color: #17243A !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-slate-900,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-gray-900,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-slate-800,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-gray-800 {
+  color: #17243A !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-slate-700,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-gray-700 {
+  color: #34445B !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-slate-600,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-gray-600 {
+  color: #526176 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-slate-500,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-gray-500 {
+  color: #667387 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main .text-white {
+  color: #FFFFFF !important;
+}
+/* Cart sheet uses an intentionally dark palette in the original bundle.
+   In light mode switch it to a white sheet with dark readable typography. */
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] {
+  background: rgba(10,26,53,.48) !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] > div {
+  background: #FFFFFF !important;
+  color: #17243A !important;
+  border: 1px solid #E5E9F0 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .text-white,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .text-neutral-300,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .text-neutral-400,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .text-neutral-500 {
+  color: #526176 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .bg-black,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .bg-neutral-950,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .bg-neutral-900 {
+  background: #F5F7FA !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .border-neutral-800,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] .border-neutral-700 {
+  border-color: #E1E6EE !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [role="dialog"][aria-label="سلة المشتريات"] input {
+  background: #FFFFFF !important;
+  color: #17243A !important;
+  border-color: #D9E0EA !important;
+}
