@@ -209,11 +209,11 @@ async function loadDeliveryRates() {
         <div class="delivery-help" style="grid-column:1/-1;margin:0">لا تحتاج لإدخال أسعار العملات؛ التحديث يتم آلياً كل 4 ساعات.</div>
         <button type="submit">حفظ سعر الدولار</button>
       </form>
-      <div class="table-wrap"><table class="delivery-rates-table"><thead><tr><th>مصدر التحويل</th><th>السعر</th><th>تاريخ البيانات</th><th>الحالة</th></tr></thead>
+      <div class="table-wrap"><table class="delivery-rates-table"><thead><tr><th>مصدر التحويل</th><th>السعر</th><th>تاريخ آخر قراءة</th><th>الحالة</th></tr></thead>
       <tbody><tr><td>الدولار الأمريكي (عملة الأساس)</td><td>1 USD</td><td>—</td><td>نشط</td></tr>
-      <tr><td>الجنيه السوداني · أسعار البنوك</td><td>${sdg.rate_per_usd ? Number(sdg.rate_per_usd).toLocaleString("en-US") + " SDG" : "غير متوفر"}</td><td>${dateLabel}</td><td>${stale ? "يحتاج تحديث" : "متاح"}</td></tr>
+      <tr><td>الجنيه السوداني · متوسط السعر المنشور من NBS</td><td>${sdg.rate_per_usd ? Number(sdg.rate_per_usd).toLocaleString("en-US") + " SDG" : "غير متوفر"}</td><td>${dateLabel}</td><td>${stale ? "يحتاج تحديث" : "متاح"}</td></tr>
       <tr><td>باقي العملات</td><td>تحويل تلقائي</td><td>كل 4 ساعات</td><td>محدّث آلياً</td></tr></tbody></table></div>
-      <p class="delivery-help">مصدر السودان: <a href="${escapeHtml(data.sdgSourceUrl || "https://ratesudan.com/en/data")}" target="_blank" rel="noopener noreferrer">Rate Sudan · بيانات البنوك</a>. آخر جلب ناجح: ${escapeHtml(lastSuccess)}. حالة المزامنة: ${escapeHtml(refreshState)}.</p>
+      <p class="delivery-help">مصدر السودان: <a href="${escapeHtml(data.sdgSourceUrl || "https://nbs.sd/currency-rate/?lang=en")}" target="_blank" rel="noopener noreferrer">البنك الوطني السوداني NBS</a>. آخر جلب ناجح: ${escapeHtml(lastSuccess)}. حالة المزامنة: ${escapeHtml(refreshState)}.</p>
       ${refresh.last_error ? `<p class="delivery-help">تفاصيل آخر تعثر: ${escapeHtml(refresh.last_error)}</p>` : ""}
     </section>`;
   } catch (error) { setStatus(error.message, "error"); }
