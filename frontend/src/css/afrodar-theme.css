@@ -655,3 +655,30 @@ body:has(#root > .dark-mode),
 #root > div[data-safe-area-inset-root].dark-mode main [class*="rounded-xl"] {
   border-color: #263955 !important;
 }
+
+
+/* Admin dashboard entry: readable premium contrast in light mode only.
+   Dark mode keeps its existing navy/white treatment. */
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [data-afrodar-admin-entry] {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  color: #102447 !important;
+  border: 1px solid #E7D7AE !important;
+  box-shadow: 0 2px 8px rgba(16,36,71,.06) !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [data-afrodar-admin-entry] > span:nth-child(2),
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [data-afrodar-admin-entry] > span:nth-child(2) > span:first-child {
+  color: #102447 !important;
+  opacity: 1 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [data-afrodar-admin-entry] > span:nth-child(2) > span:last-child {
+  color: #526176 !important;
+  opacity: 1 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [data-afrodar-admin-entry] > span:first-child {
+  background: #E9C978 !important;
+  color: #102447 !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) [data-afrodar-admin-entry] > span:last-child {
+  color: #B58A35 !important;
+}
