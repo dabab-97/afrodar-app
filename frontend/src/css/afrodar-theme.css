@@ -398,6 +398,10 @@ body:has(#root > .dark-mode),
 /* Apply the saved font-size preference to common Tailwind text sizes as well as inherited text. */
 #root > div[data-safe-area-inset-root][style*="font-size: 14px"] { --af-font-scale: .9; }
 #root > div[data-safe-area-inset-root][style*="font-size: 18px"] { --af-font-scale: 1.125; }
-#root > div[data-safe-area-inset-root] :is(.text-xs,.text-sm,.text-base,.text-lg,.text-xl,.text-2xl,.text-3xl) {
-  font-size: calc(1em * var(--af-font-scale, 1)) !important;
-}
+#root > div[data-safe-area-inset-root] .text-xs { font-size: calc(.75rem * var(--af-font-scale, 1)) !important; }
+#root > div[data-safe-area-inset-root] .text-sm { font-size: calc(.875rem * var(--af-font-scale, 1)) !important; }
+#root > div[data-safe-area-inset-root] .text-base { font-size: calc(1rem * var(--af-font-scale, 1)) !important; }
+#root > div[data-safe-area-inset-root] .text-lg { font-size: calc(1.125rem * var(--af-font-scale, 1)) !important; }
+#root > div[data-safe-area-inset-root] .text-xl { font-size: calc(1.25rem * var(--af-font-scale, 1)) !important; }
+#root > div[data-safe-area-inset-root] .text-2xl { font-size: calc(1.5rem * var(--af-font-scale, 1)) !important; }
+#root > div[data-safe-area-inset-root] .text-3xl { font-size: calc(1.875rem * var(--af-font-scale, 1)) !important; }
