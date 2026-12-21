@@ -329,3 +329,75 @@ section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 button[aria-pressed="tru
   #root main { padding-left: 28px; padding-right: 28px; }
   nav[aria-label="التنقل الرئيسي"] > div { max-width: 900px; margin-inline: auto; }
 }
+
+
+/* ===== Dark/light contrast and Arabic typography hardening ===== */
+html, body, #root { font-family: 'Tajawal', 'Noto Sans Arabic', 'Noto Naskh Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#root > div[data-safe-area-inset-root],
+#root > div[data-safe-area-inset-root] button,
+#root > div[data-safe-area-inset-root] input,
+#root > div[data-safe-area-inset-root] select,
+#root > div[data-safe-area-inset-root] textarea { font-family: inherit; }
+
+/* The main app shell had a light-only !important background; switch the shell itself too. */
+.dark-mode #root > div[data-safe-area-inset-root] {
+  --af-shell: #08162B;
+  --af-canvas: #08162B;
+  --af-line: #263955;
+  --af-muted: #B5C0D0;
+  background: #08162B !important;
+  color: #F1F5FA !important;
+}
+html:has(#root > .dark-mode),
+body:has(#root > .dark-mode),
+#root:has(> .dark-mode) { background: #08162B !important; color: #F1F5FA !important; }
+
+.dark-mode #root main > section:not(:has(> div[class*="h-"] video)) { color: #E8EDF5 !important; }
+.dark-mode #root main h1:not(.sr-only),
+.dark-mode #root main h2,
+.dark-mode #root main h3,
+.dark-mode #root main h4,
+.dark-mode #root main .text-slate-900,
+.dark-mode #root main .text-slate-800,
+.dark-mode #root main .text-slate-700,
+.dark-mode #root main .text-slate-600,
+.dark-mode #root main .text-gray-900,
+.dark-mode #root main .text-gray-800,
+.dark-mode #root main .text-gray-700,
+.dark-mode #root main .text-gray-600 { color: #E8EDF5 !important; }
+.dark-mode #root main .text-slate-500,
+.dark-mode #root main .text-gray-500 { color: #B5C0D0 !important; }
+.dark-mode #root main .text-slate-400,
+.dark-mode #root main .text-gray-400 { color: #9EABC0 !important; }
+.dark-mode #root main .text-sky-800,
+.dark-mode #root main .text-sky-700,
+.dark-mode #root main .text-sky-600,
+.dark-mode #root main .text-emerald-700,
+.dark-mode #root main .text-emerald-600 { color: #E8EDF5 !important; }
+.dark-mode #root main .bg-sky-50,
+.dark-mode #root main .bg-sky-100,
+.dark-mode #root main .bg-emerald-50,
+.dark-mode #root main .bg-emerald-100,
+.dark-mode #root main .bg-slate-50,
+.dark-mode #root main .bg-gray-50 { background-color: #142846 !important; }
+.dark-mode #root main button[class*="text-right"][class*="rounded-"] {
+  background: #0D1D37 !important;
+  color: #F1F5FA !important;
+  border-color: #263955 !important;
+}
+.dark-mode #root main input,
+.dark-mode #root main select,
+.dark-mode #root main textarea {
+  background: #0A192F !important;
+  color: #F1F5FA !important;
+  border-color: #344966 !important;
+}
+.dark-mode #root main input::placeholder,
+.dark-mode #root main textarea::placeholder { color: #91A0B6 !important; }
+
+/* Apply the saved font-size preference to common Tailwind text sizes as well as inherited text. */
+#root > div[data-safe-area-inset-root][style*="font-size: 14px"] { --af-font-scale: .9; }
+#root > div[data-safe-area-inset-root][style*="font-size: 18px"] { --af-font-scale: 1.125; }
+#root > div[data-safe-area-inset-root] :is(.text-xs,.text-sm,.text-base,.text-lg,.text-xl,.text-2xl,.text-3xl) {
+  font-size: calc(1em * var(--af-font-scale, 1)) !important;
+}
