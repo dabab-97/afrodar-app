@@ -38,52 +38,51 @@ function findUsdRecord(payload: any): any | null {
 }
 
 async function getSdgRate() {
-  const rateSudanUrl = "https://ratesudan.com/api/v1/rates";
+  const nbsUrl = "https://nbs.sd/currency-rate/?lang=en";
   try {
-    const response = await fetch(rateSudanUrl, {
+    const response = await fetch(nbsUrl, {
       signal: AbortSignal.timeout(12000),
-      headers: { Accept: "application/json", "User-Agent": "Afrodar-FX/1.0" },
+      headers: { Accept: "text/html", "User-Agent": "Afrodar-FX/1.0" },
     });
-    if (!response.ok) throw new Error(`Rate Sudan HTTP ${response.status}`);
-    const payload = await response.json();
-    const item = findUsdRecord(payload);
-    if (!item) throw new Error("USD bank rate was not found in Rate Sudan response");
-    const buy = asNumber(item.buy ?? item.buy_rate ?? item.buying ?? item.purchase);
-    const sell = asNumber(item.sell ?? item.sell_rate ?? item.selling ?? item.sale);
-    const direct = asNumber(item.average ?? item.avg ?? item.rate);
-    const rate = buy && sell ? (buy + sell) / 2 : direct ?? buy ?? sell;
-    const date = String(item.date ?? item.rate_date ?? item.as_of ?? item.updated_at ?? today()).slice(0, 10);
-    if (!rate || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        Date.parse(date + "T00:00:00Z") < Date.now() - 3 * 86400000) {
-      throw new Error("Rate Sudan USD bank rate is missing, invalid, or older than 3 days");
-    }
+    if (!response.ok) throw new Error(`NBS HTTP ${response.status}`);
+    const html = await response.text();
+    const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ");
+    const match = text.match(/US Dollar\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)/i);
+    const rate = match ? asNumber(match[2]) : null;
+    if (!rate) throw new Error("USD average rate not found on National Bank of Sudan page");
     return {
-      currency_code: "SDG", rate_per_usd: rate, rate_date: date,
-      source: "Rate Sudan · Sudanese bank rates (daily)",
-      source_url: "https://ratesudan.com/en/data",
-      fetched_at: new Date().toISOString(), updated_by: null,
+      currency_code: "SDG", rate_per_usd: rate, rate_date: today(),
+      source: "National Bank of Sudan · published average rate (retrieval date)",
+      source_url: nbsUrl, fetched_at: new Date().toISOString(), updated_by: null,
     };
   } catch (primaryError) {
-    console.warn("[fx-refresh] Rate Sudan unavailable; trying NBS bank page:", primaryError);
+    console.warn("[fx-refresh] NBS page unavailable; trying Rate Sudan bank data:", primaryError);
   }
 
-  const nbsUrl = "https://nbs.sd/currency-rate/?lang=en";
-  const response = await fetch(nbsUrl, {
+  const rateSudanUrl = "https://ratesudan.com/api/v1/rates";
+  const response = await fetch(rateSudanUrl, {
     signal: AbortSignal.timeout(12000),
-    headers: { Accept: "text/html", "User-Agent": "Afrodar-FX/1.0" },
+    headers: { Accept: "application/json", "User-Agent": "Afrodar-FX/1.0" },
   });
-  if (!response.ok) throw new Error(`Rate Sudan and NBS sources unavailable (NBS HTTP ${response.status})`);
-  const html = await response.text();
-  const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ");
-  const match = text.match(/US Dollar\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)/i);
-  if (!match) throw new Error("USD average rate not found on National Bank of Sudan page");
-  const rate = asNumber(match[2]);
-  if (!rate) throw new Error("NBS published average rate is invalid");
+  if (!response.ok) throw new Error(`NBS and Rate Sudan sources unavailable (Rate Sudan HTTP ${response.status})`);
+  const payload = await response.json();
+  const item = findUsdRecord(payload);
+  if (!item) throw new Error("USD bank rate was not found in Rate Sudan response");
+  const buy = asNumber(item.buy ?? item.buy_rate ?? item.buying ?? item.purchase);
+  const sell = asNumber(item.sell ?? item.sell_rate ?? item.selling ?? item.sale);
+  const direct = asNumber(item.average ?? item.avg ?? item.rate);
+  const rate = buy && sell ? (buy + sell) / 2 : direct ?? buy ?? sell;
+  const date = String(item.date ?? item.rate_date ?? item.as_of ?? item.updated_at ?? today()).slice(0, 10);
+  if (!rate || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      Date.parse(date + "T00:00:00Z") < Date.now() - 3 * 86400000) {
+    throw new Error("Rate Sudan USD bank rate is missing, invalid, or older than 3 days");
+  }
   return {
-    currency_code: "SDG", rate_per_usd: rate, rate_date: today(),
-    source: "National Bank of Sudan · published average rate (retrieval date)",
-    source_url: nbsUrl, fetched_at: new Date().toISOString(), updated_by: null,
+    currency_code: "SDG", rate_per_usd: rate, rate_date: date,
+    source: "Rate Sudan · Sudanese bank rates (daily)",
+    source_url: "https://ratesudan.com/en/data",
+    fetched_at: new Date().toISOString(), updated_by: null,
   };
 }
 
@@ -118,12 +117,15 @@ Deno.serve(async (req: Request) => {
       if (!Array.isArray(worldPayload) || worldPayload.length === 0) {
         throw new Error("Frankfurter returned no USD currency rates");
       }
+      const { data: currencyRows, error: currencyError } = await admin.from("country_currency_map").select("currency_code");
+      if (currencyError) throw currencyError;
+      const supportedCurrencies = new Set(["USD", ...(currencyRows ?? []).map((row: any) => String(row.currency_code).toUpperCase())]);
       const fetchedAt = new Date().toISOString();
       const worldRows = worldPayload.flatMap((item: any) => {
         const currency = String(item.quote ?? "").toUpperCase();
         const rate = asNumber(item.rate);
         const date = String(item.date ?? "");
-        if (!/^[A-Z]{3}$/.test(currency) || currency === "SDG" || !rate ||
+        if (!supportedCurrencies.has(currency) || currency === "SDG" || !rate ||
             item.base !== "USD" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
         return [{
           currency_code: currency, rate_per_usd: rate, rate_date: date,
