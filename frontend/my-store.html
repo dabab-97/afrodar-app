@@ -46,6 +46,7 @@
     .level-card .level-tag{font-size:11px;color:#8a6410;font-weight:800}
     .chosen-level{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:0 0 15px;border:1px solid #eadcae;border-radius:12px;background:#fffaf0;color:#071f45;font-size:13px;font-weight:800}
     .chosen-level button{padding:7px 10px;font-size:12px;background:#edf1f6;color:#243750}
+    .location-card{margin:14px 0;padding:14px;border:1px solid #e7d9ad;border-radius:14px;background:#fffdf7}.location-card h2{margin:0 0 7px;color:#071f45}.location-card .status{margin-top:9px}
     .dashboard-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
     .dashboard-tile{background:#fff;border:1px solid #e5eaf1;border-radius:11px;padding:11px;min-width:0}
     .dashboard-tile strong{display:block;font-size:13px;color:#20334d;margin-bottom:4px}
@@ -164,6 +165,13 @@
       <label class="field"><span>المدينة</span><input id="create-city" maxlength="100" placeholder="المدينة"></label>
       <label class="field"><span>وصف المتجر</span><textarea id="create-description" maxlength="1000" placeholder="نبذة مختصرة عن المتجر"></textarea></label>
       <div class="divider"></div>
+      <section class="location-card" aria-labelledby="create-location-title">
+        <h2 id="create-location-title">📍 الموقع الجغرافي للمتجر</h2>
+        <p class="muted">مطلوب للتاجر الصغير والكبير. استخدم موقعك الحالي من داخل المتجر حتى نقدر نحسب المسافة بينك وبين المشتري بالكيلومتر.</p>
+        <button id="create-store-location" type="button" class="secondary">تحديد موقع المتجر الحالي</button>
+        <div id="create-location-status" class="status" role="status">لم يتم تحديد موقع المتجر بعد.</div>
+      </section>
+      <div class="divider"></div>
       <h2>مستندات التحقق</h2>
       <p class="muted">ارفع صوراً واضحة. الملفات تُحفظ في مساحة خاصة ولا تظهر للعامة. الصيغ المقبولة JPG وPNG وWEBP، بحد أقصى 5 ميجابايت لكل صورة.</p>
       <label class="field"><span>صورة الهوية — الوجه الأمامي</span><input id="identity-front" type="file" accept="image/jpeg,image/png,image/webp" required></label>
@@ -182,6 +190,12 @@
         <span id="store-state" class="pill">مسودة</span>
       </div>
       <div id="store-meta" class="muted"></div>
+      <section class="location-card" aria-labelledby="store-location-title">
+        <h2 id="store-location-title">📍 موقع المتجر</h2>
+        <p class="muted">تأكد أن موقعك محفوظ؛ المسافة مع المشتري تُحسب عند إرسال طلب الشراء.</p>
+        <button id="store-location-pick" type="button" class="secondary">تحديد / تحديث موقع المتجر</button>
+        <div id="store-location-status" class="status" role="status"></div>
+      </section>
       <div id="merchant-dashboard" class="merchant-dashboard" aria-live="polite"></div>
       <div class="divider"></div>
       <h2>تعديل بيانات المتجر</h2>
