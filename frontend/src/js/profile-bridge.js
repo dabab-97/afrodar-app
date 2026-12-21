@@ -38,6 +38,14 @@ async function withAvatar(row) {
   return { ...row, avatar_url: avatarUrl, cover_url: coverUrl };
 }
 export const afrodarProfile = {
+  async getAvatar() {
+    const user = await requireUser();
+    const row = await profileRow(user);
+    if (!row?.avatar_path) return null;
+    const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(row.avatar_path, 3600);
+    if (error) throw error;
+    return data?.signedUrl || null;
+  },
   async getMine() {
     const user = await requireUser();
     const row = await profileRow(user);
