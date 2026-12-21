@@ -34,20 +34,31 @@ async function roadQuote(admin: ReturnType<typeof createClient>, businessId: str
   if (rateError) throw rateError;
   if (!rate) throw new Error(`لم يحدد الأدمن سعر التوصيل بعملة ${currency} بعد.`);
 
-  const coordinates = `${store.store_longitude},${store.store_latitude};${longitude},${latitude}`;
-  const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000), headers: { "Accept": "application/json" } });
+  const apiKey = Deno.env.get("GRAPHHOPPER_API_KEY");
+  if (!apiKey) throw new Error("خدمة حساب مسار الطريق لم تُجهّز بعد. أضف مفتاح GraphHopper في أسرار Supabase باسم GRAPHHOPPER_API_KEY.");
+  const params = new URLSearchParams({
+    point: `${store.store_latitude},${store.store_longitude}`,
+    profile: "car",
+    calc_points: "false",
+    points_encoded: "false",
+    key: apiKey,
+  });
+  params.append("point", `${latitude},${longitude}`);
+  const response = await fetch(`https://graphhopper.com/api/1/route?${params.toString()}`, {
+    signal: AbortSignal.timeout(12000),
+    headers: { "Accept": "application/json" },
+  });
   if (!response.ok) throw new Error("خدمة حساب مسار الطريق غير متاحة حالياً. حاول بعد شوية.");
   const route = await response.json();
-  if (route.code !== "Ok" || !Number.isFinite(route.routes?.[0]?.distance)) {
-    throw new Error("ما لقينا طريقاً مناسباً بين المتجر وموقعك. راجع الموقع أو استخدم العنوان المكتوب.");
+  if (!Number.isFinite(route.paths?.[0]?.distance)) {
+    throw new Error(route.message || "ما لقينا طريقاً مناسباً بين المتجر وموقعك. راجع الموقع أو استخدم العنوان المكتوب.");
   }
   const rawKm = route.routes[0].distance / 1000;
   if (!(rawKm > 0) || rawKm > 5000) throw new Error("المسافة المحسوبة خارج النطاق المسموح.");
   const distanceKm = Math.round(rawKm * 1000) / 1000;
   const pricePerKm = Number(rate.price_per_km);
   const fee = Math.round(rawKm * pricePerKm * 100) / 100;
-  return { distanceKm, fee, pricePerKm, currencyCode: currency, routeProvider: "OSRM" };
+  return { distanceKm, fee, pricePerKm, currencyCode: currency, routeProvider: "GraphHopper" };
 }
 
 Deno.serve(async (req: Request) => {
