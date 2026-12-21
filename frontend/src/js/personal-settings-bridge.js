@@ -37,12 +37,11 @@ function applyAvatarImage(container,url) {
   container.style.borderRadius='9999px';
 }
 async function loadPersonalAvatar() {
-  if(!window.AfrodarProfile?.getMine) return;
+  if(!window.AfrodarProfile?.getAvatar) return;
   try {
-    if(!avatarLoadPromise) avatarLoadPromise=window.AfrodarProfile.getMine();
-    const profile=await avatarLoadPromise;
-    if(!profile?.avatar_url) return;
-    loadedAvatarUrl=profile.avatar_url;
+    if(!avatarLoadPromise) avatarLoadPromise=window.AfrodarProfile.getAvatar();
+    loadedAvatarUrl=await avatarLoadPromise;
+    if(!loadedAvatarUrl) return;
     const summary=[...document.querySelectorAll('button')].find(button=>
       (button.innerText||button.textContent||'').includes('إدارة الحساب الشخصي') ||
       (button.innerText||button.textContent||'').includes('Personal account')
@@ -205,7 +204,7 @@ async function attachPersonalSettings() {
   }
 }
 window.addEventListener('afrodar:profile-ready',()=>{ avatarLoadPromise=null; lastPanel=null; void loadPersonalAvatar(); void attachPersonalSettings(); });
-const observer=new MutationObserver(()=>{ void attachPersonalSettings(); });
+const observer=new MutationObserver(()=>{ void attachPersonalSettings(); if(loadedAvatarUrl){ const summary=[...document.querySelectorAll('button')].find(button=>(button.innerText||button.textContent||'').includes('إدارة الحساب الشخصي')||(button.innerText||button.textContent||'').includes('Personal account')); applyAvatarImage(summary?.querySelector('span.h-14.w-14'),loadedAvatarUrl); const visible=[...document.querySelectorAll('label')].some(label=>/رقم الهاتف الشخصي|Personal phone/i.test(label.innerText||label.textContent||'')); if(visible) document.querySelectorAll('span.h-16.w-16').forEach(node=>applyAvatarImage(node,loadedAvatarUrl)); } });
 observer.observe(document.documentElement,{childList:true,subtree:true});
 void loadPersonalAvatar();
 void attachPersonalSettings();
