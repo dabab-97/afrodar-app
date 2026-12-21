@@ -203,7 +203,7 @@ async function loadDeliveryRates() {
     const lastSuccess = refresh.last_success_at ? new Date(refresh.last_success_at).toLocaleString("ar") : "لم يحدث تحديث ناجح بعد";
     const refreshState = refresh.last_status === "success" ? "التحديث الآلي يعمل" : refresh.last_status === "error" ? "آخر محاولة لم تنجح" : refresh.last_status === "running" ? "جارٍ التحديث" : "بانتظار أول تحديث";
     queueContent.innerHTML = `<section class="delivery-rates">
-      <div><h2>تسعير التوصيل والتحويل</h2><p class="delivery-help">أدخل سعر الكيلومتر بالدولار فقط. النظام يراجع أسعار العملات تلقائياً كل 4 ساعات؛ العملات العالمية من Frankfurter، والجنيه السوداني من بيانات أسعار البنوك في Rate Sudan. إذا المصدر ما نشر سعراً جديداً، يحتفظ النظام بآخر سعر ولا يخترع تحديثاً.</p></div>
+      <div><h2>تسعير التوصيل والتحويل</h2><p class="delivery-help">أدخل سعر الكيلومتر بالدولار فقط. النظام يراجع أسعار العملات تلقائياً كل 4 ساعات؛ العملات العالمية من Frankfurter، والجنيه السوداني من متوسط السعر المنشور لدى البنك الوطني السوداني NBS، مع مصدر احتياطي عند تعذّر الوصول. إذا المصدر ما نشر سعراً جديداً، يحتفظ النظام بآخر سعر ولا يخترع تحديثاً.</p></div>
       <form id="delivery-rate-form" class="delivery-rate-form">
         <label>سعر التوصيل لكل كيلومتر (USD)<input name="usd_price_per_km" required type="number" min="0" max="100000" step="0.0001" value="${Number(pricing.usd_price_per_km ?? 0)}" placeholder="0.50"></label>
         <div class="delivery-help" style="grid-column:1/-1;margin:0">لا تحتاج لإدخال أسعار العملات؛ التحديث يتم آلياً كل 4 ساعات.</div>
