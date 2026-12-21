@@ -31,3 +31,5 @@
 .dispute-table td a{display:inline-block;color:var(--gold2);margin-top:4px}
 .dispute-table tr:last-child td{border-bottom:0}
 .delete-dispute{min-width:76px;flex:none;padding:9px 12px}
+
+.admin-role-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:7px;padding:3px 9px;border:1px solid #8c713b;border-radius:999px;background:linear-gradient(135deg,#4b3a1d,#302a1d);color:#f4d98a;font-size:11px;font-weight:800;letter-spacing:.2px}
