@@ -15,6 +15,7 @@ let previewObjectUrls = [];
 const productsList = $('#products-list');
 let activeStore = null;
 let activeUser = null;
+let registrationLocation = null;
 let selectedMerchantLevel = null;
 let selectedPlan = null;
 let currencyByCountry = new Map();
@@ -178,6 +179,21 @@ async function requireUser() {
   activeUser = data.user;
   return data.user;
 }
+function getDeviceLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('المتصفح لا يدعم تحديد الموقع الجغرافي.'));
+    navigator.geolocation.getCurrentPosition(position => resolve({
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      accuracy: position.coords.accuracy
+    }), error => reject(new Error(error.code === 1
+      ? 'رفضت إذن الموقع. اسمح لأفرو دار باستخدام الموقع من إعدادات الهاتف.'
+      : error.code === 2
+        ? 'تعذّر تحديد موقعك. شغّل GPS وحاول مرة تانية.'
+        : 'انتهت مهلة تحديد الموقع. حاول مرة تانية.')),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+}
 async function loadCurrencyMap() {
   const { data, error } = await supabase.from('country_currency_map').select('country_code,currency_code');
   if (error) throw error;
@@ -187,7 +203,7 @@ async function loadCurrencyMap() {
 }
 async function fetchStore() {
   const { data, error } = await supabase.from('business_profiles')
-    .select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,created_at')
+    .select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,store_latitude,store_longitude,store_location_accuracy_meters,created_at')
     .eq('user_id', activeUser.id).maybeSingle();
   if (error) throw error;
   return data;
@@ -214,7 +230,7 @@ function renderStore(store) {
   $('#store-title').textContent = store.store_name;
   $('#store-level').textContent = store.merchant_level === 'large' ? 'تاجر كبير' : 'تاجر صغير';
   $('#store-state').textContent = store.publication_status === 'published' ? 'منشور' : store.publication_status === 'suspended' ? 'موقوف' : 'مسودة';
-  $('#store-meta').textContent = 'رقم التواصل: ' + (store.contact_phone || 'غير محدد') + ' · المدينة: ' + (store.city || 'غير محددة') + ' · الدولة: ' + store.country_code + ' · رقم المتجر: ' + store.id;
+  $('#store-meta').textContent = 'رقم التواصل: ' + (store.contact_phone || 'غير محدد') + ' · المدينة: ' + (store.city || 'غير محددة') + ' · الدولة: ' + store.country_code + ' · موقع المتجر: ' + (store.store_latitude != null && store.store_longitude != null ? 'محدد' : 'غير محدد') + ' · رقم المتجر: ' + store.id;
   $('#store-name').value = store.store_name || '';
   $('#store-city').value = store.city || '';
   $('#store-country-label').value = store.country_code || '';
@@ -477,6 +493,39 @@ $('#create-back').addEventListener('click', () => {
 });
 
 $('#create-country').addEventListener('change', event => updateDefaultCurrencyPreview(event.target.value));
+$('#create-store-location')?.addEventListener('click', async () => {
+  const button = $('#create-store-location');
+  button.disabled = true;
+  status($('#create-location-status'), 'جارٍ تحديد موقع المتجر بدقة عالية…');
+  try {
+    registrationLocation = await getDeviceLocation();
+    status($('#create-location-status'), 'تم حفظ موقع المتجر. دقة التحديد ±' + Math.round(registrationLocation.accuracy) + ' متر.', 'success');
+    button.textContent = 'تحديث موقع المتجر';
+  } catch (error) {
+    registrationLocation = null;
+    status($('#create-location-status'), error.message, 'error');
+  } finally { button.disabled = false; }
+});
+$('#store-location-pick')?.addEventListener('click', async () => {
+  const button = $('#store-location-pick');
+  button.disabled = true;
+  status($('#store-location-status'), 'جارٍ تحديد موقع المتجر…');
+  try {
+    const location = await getDeviceLocation();
+    const { data, error } = await supabase.from('business_profiles').update({
+      store_latitude: location.latitude,
+      store_longitude: location.longitude,
+      store_location_accuracy_meters: location.accuracy
+    }).eq('id', activeStore.id).eq('user_id', activeUser.id)
+      .select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,store_latitude,store_longitude,store_location_accuracy_meters,created_at').single();
+    if (error) throw error;
+    activeStore = data;
+    renderStore(data);
+    status($('#store-location-status'), 'تم حفظ موقع المتجر بنجاح. دقة التحديد ±' + Math.round(location.accuracy) + ' متر.', 'success');
+  } catch (error) {
+    status($('#store-location-status'), error?.message || 'تعذّر حفظ موقع المتجر.', 'error');
+  } finally { button.disabled = false; }
+});
 
 async function uploadVerificationDocument(file, userId, storeId, requestKey, kind) {
   const mimeToExtension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -515,6 +564,7 @@ createForm.addEventListener('submit', async event => {
     if (!contactPhone) throw new Error('رقم التواصل مطلوب.');
     if (!['small', 'large'].includes(level)) throw new Error('اختَر مستوى تاجر صحيحاً.');
     if (!['monthly', 'yearly'].includes(plan)) throw new Error('ارجع واختر الباقة الشهرية أو السنوية أولاً.');
+    if (!registrationLocation) throw new Error('حدد موقع متجرك الجغرافي أولاً قبل إكمال التسجيل.');
     const existing = await fetchStore();
     if (existing) {
       renderStore(existing);
@@ -531,8 +581,11 @@ createForm.addEventListener('submit', async event => {
       country_code: country,
       city: $('#create-city').value.trim() || null,
       merchant_level: level,
-      publication_status: 'draft'
-    }).select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,created_at').single();
+      publication_status: 'draft',
+      store_latitude: registrationLocation.latitude,
+      store_longitude: registrationLocation.longitude,
+      store_location_accuracy_meters: registrationLocation.accuracy
+    }).select('id,user_id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,store_latitude,store_longitude,store_location_accuracy_meters,created_at').single();
     if (storeError) throw storeError;
     createdStoreId = store.id;
 
@@ -594,7 +647,7 @@ storeForm.addEventListener('submit', async event => {
     if (!updates.store_name) throw new Error('اسم المتجر مطلوب.');
     const { data, error } = await supabase.from('business_profiles').update(updates)
       .eq('id', activeStore.id).eq('user_id', activeUser.id)
-      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,created_at').single();
+      .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,store_latitude,store_longitude,store_location_accuracy_meters,created_at').single();
     if (error) throw error;
     renderStore(data);
     status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
