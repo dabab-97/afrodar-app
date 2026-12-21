@@ -405,3 +405,44 @@ body:has(#root > .dark-mode),
 #root > div[data-safe-area-inset-root] .text-xl { font-size: calc(1.25rem * var(--af-font-scale, 1)) !important; }
 #root > div[data-safe-area-inset-root] .text-2xl { font-size: calc(1.5rem * var(--af-font-scale, 1)) !important; }
 #root > div[data-safe-area-inset-root] .text-3xl { font-size: calc(1.875rem * var(--af-font-scale, 1)) !important; }
+
+
+/* ===== Dark mode fix: the theme class is on the app shell INSIDE #root ===== */
+#root > .dark-mode {
+  --af-shell: #08162B;
+  --af-canvas: #08162B;
+  --af-line: #263955;
+  --af-muted: #B5C0D0;
+  background: #08162B !important;
+  color: #F1F5FA !important;
+}
+#root > .dark-mode main { background: #08162B !important; color: #E8EDF5 !important; }
+#root > .dark-mode main .bg-white,
+#root > .dark-mode main [class*="bg-white/"],
+#root > .dark-mode main button[class*="text-right"][class*="rounded-"] {
+  background: #0D1D37 !important;
+  color: #F1F5FA !important;
+  border-color: #263955 !important;
+}
+#root > .dark-mode main h1:not(.sr-only),
+#root > .dark-mode main h2,
+#root > .dark-mode main h3,
+#root > .dark-mode main h4,
+#root > .dark-mode main [class*="text-slate-"],
+#root > .dark-mode main [class*="text-gray-"] { color: #E8EDF5 !important; }
+#root > .dark-mode main input,
+#root > .dark-mode main select,
+#root > .dark-mode main textarea {
+  background: #0A192F !important;
+  color: #F1F5FA !important;
+  border-color: #344966 !important;
+}
+#root > .dark-mode main input::placeholder,
+#root > .dark-mode main textarea::placeholder { color: #91A0B6 !important; }
+#root > .dark-mode nav[aria-label="التنقل الرئيسي"] {
+  background: rgba(8,22,43,.97) !important;
+  border-color: #263955 !important;
+}
+#root > .dark-mode nav[aria-label="التنقل الرئيسي"] button { color: #AAB7CA !important; }
+#root > .dark-mode nav[aria-label="التنقل الرئيسي"] button[aria-current="page"] { color: #E2C783 !important; }
+#root > .dark-mode [role="dialog"] > div { background: #0D1D37 !important; color: #F1F5FA !important; }
