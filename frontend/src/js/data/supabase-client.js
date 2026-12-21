@@ -123,7 +123,7 @@ export const afrodarData = {
     }));
   },
 
-  async placeStoreOrder({ businessId, items, customerName, customerPhone, countryCode, city, deliveryAddress, deliveryNotes = '' } = {}) {
+  async placeStoreOrder({ businessId, items, customerName, customerPhone, countryCode, city, deliveryAddress, deliveryNotes = '', deliveryLatitude = null, deliveryLongitude = null, deliveryLocationAccuracyMeters = null } = {}) {
     requireClient();
     if (!Array.isArray(items) || items.length === 0) throw new Error('السلة فارغة.');
     const payload = items.map(item => ({ product_id: String(item.productId), quantity: Number(item.quantity) }));
@@ -136,6 +136,9 @@ export const afrodarData = {
       p_city: city,
       p_delivery_address: deliveryAddress,
       p_delivery_notes: deliveryNotes,
+      p_delivery_latitude: deliveryLatitude,
+      p_delivery_longitude: deliveryLongitude,
+      p_delivery_location_accuracy_meters: deliveryLocationAccuracyMeters,
     });
     if (error) throw error;
     return data;
@@ -150,7 +153,7 @@ export const afrodarData = {
     if (storeError) throw storeError;
     if (!store) return [];
     const { data, error } = await supabase.from('orders')
-      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
       .eq('business_id', store.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
     if (error) throw error;
     return data || [];
@@ -170,7 +173,7 @@ export const afrodarData = {
     if (userError) throw userError;
     if (!userData.user) throw new Error('سجّل الدخول أولاً.');
     const { data, error } = await supabase.from('orders')
-      .select('id,order_number,business_id,status,customer_name,customer_phone,country_code,city,delivery_address,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .select('id,order_number,business_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
       .eq('buyer_user_id', userData.user.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 30));
     if (error) throw error;
     return data || [];
