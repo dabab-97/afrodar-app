@@ -246,14 +246,14 @@ queueContent.addEventListener("click", async (event) => {
     const email = deleteUserButton.dataset.email || "بدون بريد";
     const displayName = deleteUserButton.dataset.name || "مستخدم";
     const confirmed = window.confirm(
-      `تأكيد حذف حساب المستخدم؟\n\nالاسم: ${displayName}\nالبريد: ${email}\n\nسيتم تعطيل الحساب نهائياً ومنع تسجيل الدخول. ستظل بياناته ومحتوياته محفوظة في المنصة.`
+      `تأكيد حذف حساب المستخدم؟\n\nالاسم: ${displayName}\nالبريد: ${email}\n\nسيتم حذف الحساب نهائياً من تسجيل الدخول. يمكن لصاحبه التسجيل من جديد بنفس البريد، وقد تُحذف البيانات المرتبطة بالحساب.`
     );
     if (!confirmed) return;
     deleteUserButton.disabled = true;
     try {
       await callAdmin({ action: "delete_user", id });
       await loadUsers();
-      setStatus(`تم حذف حساب ${displayName} بنجاح. بياناته السابقة محفوظة.`, "success");
+      setStatus(`تم حذف حساب ${displayName}. يمكن لصاحبه التسجيل من جديد بنفس البريد الإلكتروني.`, "success");
     } catch (error) {
       deleteUserButton.disabled = false;
       setStatus(error.message, "error");
