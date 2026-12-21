@@ -123,24 +123,40 @@ export const afrodarData = {
     }));
   },
 
+  async quoteStoreDelivery({ businessId, deliveryLatitude, deliveryLongitude } = {}) {
+    requireClient();
+    if (deliveryLatitude == null || deliveryLongitude == null) throw new Error('حدد موقع التوصيل أولاً.');
+    const { data, error } = await supabase.functions.invoke('delivery-checkout', {
+      body: { action: 'quote', business_id: businessId, delivery_latitude: deliveryLatitude, delivery_longitude: deliveryLongitude },
+    });
+    if (error) {
+      let message = error.message || 'تعذّر حساب رسوم التوصيل.';
+      try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
+      throw new Error(message);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data.quote;
+  },
+
   async placeStoreOrder({ businessId, items, customerName, customerPhone, countryCode, city, deliveryAddress, deliveryNotes = '', deliveryLatitude = null, deliveryLongitude = null, deliveryLocationAccuracyMeters = null } = {}) {
     requireClient();
     if (!Array.isArray(items) || items.length === 0) throw new Error('السلة فارغة.');
     const payload = items.map(item => ({ product_id: String(item.productId), quantity: Number(item.quantity) }));
-    const { data, error } = await supabase.rpc('place_store_order', {
-      p_business_id: businessId,
-      p_items: payload,
-      p_customer_name: customerName,
-      p_customer_phone: customerPhone,
-      p_country_code: countryCode,
-      p_city: city,
-      p_delivery_address: deliveryAddress,
-      p_delivery_notes: deliveryNotes,
-      p_delivery_latitude: deliveryLatitude,
-      p_delivery_longitude: deliveryLongitude,
-      p_delivery_location_accuracy_meters: deliveryLocationAccuracyMeters,
+    const { data, error } = await supabase.functions.invoke('delivery-checkout', {
+      body: {
+        action: 'create_order', business_id: businessId, items: payload,
+        customer_name: customerName, customer_phone: customerPhone, country_code: countryCode,
+        city, delivery_address: deliveryAddress, delivery_notes: deliveryNotes,
+        delivery_latitude: deliveryLatitude, delivery_longitude: deliveryLongitude,
+        delivery_location_accuracy_meters: deliveryLocationAccuracyMeters,
+      },
     });
-    if (error) throw error;
+    if (error) {
+      let message = error.message || 'تعذّر تسجيل الطلب.';
+      try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
+      throw new Error(message);
+    }
+    if (data?.error) throw new Error(data.error);
     return data;
   },
   async listMerchantOrders({ limit = 50 } = {}) {
@@ -153,7 +169,7 @@ export const afrodarData = {
     if (storeError) throw storeError;
     if (!store) return [];
     const { data, error } = await supabase.from('orders')
-      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,delivery_distance_km,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,delivery_distance_km,delivery_fee,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
       .eq('business_id', store.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
     if (error) throw error;
     return data || [];
