@@ -174,3 +174,158 @@ button:active, [role="button"]:active { transform: scale(.985); }
 [class*="bg-[#05070c]"] { background-color: #10284F !important; }
 [class*="bg-[#090909]"], [style*="background-color: rgb(9, 9, 9)"] { background-color: #10284F !important; }
 [class*="bg-[#171717]"] { background-color: #F7F8FA !important; color: #17243A !important; }
+
+
+/* ===== AFRODAR luxury screen system v2 =====
+   Restyles the existing screen structure; all React handlers and data remain untouched. */
+:root {
+  --af-shell: #FFFFFF;
+  --af-canvas: #F7F8FA;
+  --af-navy: #10284F;
+  --af-deep: #07162D;
+  --af-gold: #C6A45C;
+  --af-line: #E7EAF0;
+  --af-muted: #697586;
+  --af-card-shadow: 0 10px 28px rgba(16,40,79,.065);
+}
+html, body, #root { min-height: 100%; background: var(--af-shell); }
+#root > div[data-safe-area-inset-root] { background: var(--af-canvas) !important; color: #17243A; }
+#root main { width: min(100%, 1120px); }
+#root main > section { min-width: 0; }
+#root main > section:not(:has(> div[class*="h-"] video)) { color: #17243A; }
+
+/* App surfaces: a consistent editorial rhythm and premium white cards. */
+#root main .bg-white,
+#root main [class*="bg-white/"] { background-color: #FFFFFF !important; }
+#root main [class*="rounded-"][class*="shadow"],
+#root main [class*="rounded-"][class*="ring-1"],
+#root main [class*="rounded-"][class*="border"] {
+  border-color: var(--af-line) !important;
+  box-shadow: var(--af-card-shadow);
+}
+#root main .rounded-2xl { border-radius: 20px !important; }
+#root main .rounded-3xl { border-radius: 26px !important; }
+#root main .rounded-\[1\.4rem\], #root main .rounded-\[1\.5rem\] { border-radius: 24px !important; }
+#root main .rounded-\[1\.7rem\] { border-radius: 28px !important; }
+#root main h1:not(.sr-only), #root main h2, #root main h3 { color: var(--af-navy); letter-spacing: -.02em; }
+#root main p { text-wrap: pretty; }
+#root main .text-slate-900, #root main .text-gray-900 { color: #17243A !important; }
+#root main .text-slate-800, #root main .text-gray-800 { color: #26364D !important; }
+#root main .text-slate-600, #root main .text-gray-600 { color: #5C687A !important; }
+#root main .text-slate-500, #root main .text-gray-500 { color: #778294 !important; }
+
+/* Primary actions and selected states use royal navy; gold remains an accent. */
+#root main .bg-\[var\(--primary\)\],
+#root main [class*="bg-[#008b37]"],
+#root main .bg-sky-600, #root main .bg-sky-700,
+#root main .bg-emerald-600, #root main .bg-green-600 {
+  background: linear-gradient(135deg,#173966,#10284F) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 7px 18px rgba(16,40,79,.16) !important;
+}
+#root main [class*="bg-[#D6B66B]"], #root main [class*="bg-[#D4AF37]"],
+#root main .bg-amber-400, #root main .bg-amber-500 {
+  background: #C6A45C !important; color: #10284F !important;
+}
+#root main [class*="text-[#D6B66B]"], #root main [class*="text-[#D4AF37]"] { color: #A9873F !important; }
+#root main input, #root main select, #root main textarea {
+  min-height: 44px; border: 1px solid #DDE3EC !important; border-radius: 13px !important;
+  background: #FFFFFF !important; color: #17243A !important; box-shadow: none !important;
+}
+#root main input:focus, #root main select:focus, #root main textarea:focus {
+  border-color: #C6A45C !important; box-shadow: 0 0 0 3px rgba(198,164,92,.14) !important;
+}
+
+/* Persistent bottom navigation: floating white dock, five equal touch targets. */
+nav[aria-label="التنقل الرئيسي"] {
+  border: 1px solid rgba(16,40,79,.08) !important;
+  border-top: 1px solid #E7EAF0 !important;
+  background: rgba(255,255,255,.96) !important;
+  box-shadow: 0 -8px 28px rgba(16,40,79,.08) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  backdrop-filter: blur(18px);
+}
+nav[aria-label="التنقل الرئيسي"] > div { min-height: 68px; }
+nav[aria-label="التنقل الرئيسي"] button { min-height: 64px; gap: 4px !important; color: #788397 !important; }
+nav[aria-label="التنقل الرئيسي"] button[aria-current="page"] { color: #10284F !important; }
+nav[aria-label="التنقل الرئيسي"] button[aria-current="page"] > span:first-child > span {
+  background: #F6F0E3 !important; color: #10284F !important;
+}
+nav[aria-label="التنقل الرئيسي"] button span span[class*="h-10"][class*="w-10"] {
+  background: #10284F !important; color: #FFFFFF !important; box-shadow: 0 5px 14px rgba(16,40,79,.2) !important;
+}
+
+/* Profile screen: white editorial profile, circular avatar, clear stats and tabs. */
+section[class*="bg-[#05070c]"] {
+  background: #FFFFFF !important; color: #17243A !important;
+  border-radius: 0 !important; overflow: hidden;
+}
+section[class*="bg-[#05070c]"] > div.relative.h-40 {
+  height: 176px !important;
+  background: linear-gradient(125deg,#07162D 0%,#173966 62%,#C6A45C 150%) !important;
+}
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 { background: #FFFFFF !important; color: #17243A !important; }
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 .text-white,
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 [class*="text-white/"] { color: #667387 !important; }
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 strong { color: #10284F !important; }
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 button[class*="rounded-full"] {
+  border-color: #E7EAF0 !important; box-shadow: 0 4px 12px rgba(16,40,79,.08);
+}
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 button[class*="bg-[#D4AF37]"] {
+  background: #C6A45C !important; color: #10284F !important;
+}
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 .border-white\/10 { border-color: #E7EAF0 !important; }
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 [class*="bg-white/\[.04\]"] { background: #F7F8FA !important; }
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 input { background: #FFFFFF !important; color: #17243A !important; }
+section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 button[aria-pressed="true"] {
+  border-color: #C6A45C !important; color: #10284F !important;
+}
+
+/* Chat: refined conversation header, message bubbles and composer. */
+#root main .h-\[calc\(100dvh-var\(--safe-area-inset-top\)-7rem\)\] {
+  background: #FFFFFF !important; border: 1px solid #E7EAF0 !important;
+  border-radius: 24px !important; box-shadow: var(--af-card-shadow) !important;
+}
+#root main [class*="border-b"][class*="border-sky-100"] { border-color: #E7EAF0 !important; }
+#root main [class*="bg-slate-100"][class*="rounded-full"] { background: #F1F4F8 !important; color: #10284F !important; }
+
+/* Merchant plan cards, product tiles, invoice rows and settings groups. */
+#root main button[class*="text-right"][class*="rounded-"] {
+  border: 1px solid #E7EAF0 !important; background-color: #FFFFFF !important;
+  box-shadow: 0 6px 20px rgba(16,40,79,.055) !important;
+}
+#root main button[class*="text-right"][class*="rounded-"]:hover {
+  border-color: rgba(198,164,92,.65) !important; box-shadow: 0 10px 26px rgba(16,40,79,.09) !important;
+}
+#root main .bg-sky-50, #root main .bg-sky-100,
+#root main .bg-emerald-50, #root main .bg-emerald-100 { background: #F2F5F9 !important; }
+#root main .border-sky-100, #root main .border-sky-200 { border-color: #E7EAF0 !important; }
+#root main .text-sky-800, #root main .text-sky-700 { color: #10284F !important; }
+
+/* Reels intentionally remain full-screen and media-first; only controls get brand polish. */
+#root main .snap-y { background: #07162D !important; }
+#root main .snap-y article { background: #07162D !important; }
+#root main .snap-y article button { border-color: rgba(255,255,255,.2); }
+#root main .snap-y article [class*="bg-amber-400"] { background: #C6A45C !important; color: #10284F !important; }
+
+/* Modal sheets and checkout use the same rounded, calm visual language. */
+[role="dialog"] { backdrop-filter: blur(8px); }
+[role="dialog"] > div { border-radius: 26px; }
+[role="dialog"] button { border-radius: 14px; }
+[role="dialog"] input, [role="dialog"] select, [role="dialog"] textarea { border-radius: 13px !important; }
+
+/* Dark mode retains the same component hierarchy without forcing light cards. */
+.dark-mode #root main .bg-white,
+.dark-mode #root main [class*="bg-white/"] { background-color: #0D1D37 !important; }
+.dark-mode #root main h1:not(.sr-only), .dark-mode #root main h2, .dark-mode #root main h3,
+.dark-mode #root main .text-slate-900, .dark-mode #root main .text-slate-800 { color: #F1F5FA !important; }
+.dark-mode nav[aria-label="التنقل الرئيسي"] { background: rgba(8,22,43,.96) !important; border-color: #263955 !important; }
+.dark-mode nav[aria-label="التنقل الرئيسي"] button { color: #AAB7CA !important; }
+.dark-mode nav[aria-label="التنقل الرئيسي"] button[aria-current="page"] { color: #E2C783 !important; }
+.dark-mode section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 { background: #0D1D37 !important; color: #F1F5FA !important; }
+.dark-mode section[class*="bg-[#05070c]"] > div.relative.px-4.pb-4 strong { color: #F1F5FA !important; }
+.dark-mode #root main input, .dark-mode #root main select, .dark-mode #root main textarea { background: #0A192F !important; color: #F1F5FA !important; border-color: #344966 !important; }
+@media (min-width: 768px) {
+  #root main { padding-left: 28px; padding-right: 28px; }
+  nav[aria-label="التنقل الرئيسي"] > div { max-width: 900px; margin-inline: auto; }
+}
