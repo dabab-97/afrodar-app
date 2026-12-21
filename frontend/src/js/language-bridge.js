@@ -13,9 +13,11 @@ const translations = {
   "اسحب يميناً أو يساراً لعرض المنتجات":"Swipe left or right to browse products",
   "المنتجات المعروضة":"Products displayed",
   "المنتجات":"Products",
-  "المعروض: ":"Showing: ",
+  "المعروض:":"Showing:",
   "جميع التصنيفات":"All categories",
   "كل التصنيفات":"All categories",
+  "الصين":"China",
+  "المنتجات":"Products",
   "لا توجد متاجر":"No stores",
   "متاجر منشورة":"Published stores",
   "تسجيل متجرك":"Register your store",
@@ -49,10 +51,12 @@ function translateText(node, lang) {
       if (node.nodeValue !== leading + translated + trailing) node.nodeValue = leading + translated + trailing;
       return;
     }
-    const prefix = Object.keys(translations).find(key => key.endsWith(" ") && trimmed.startsWith(key));
+    const prefix = Object.keys(translations)
+      .filter(key => !key.endsWith(" ") && trimmed.startsWith(key) && trimmed.length > key.length && /^[:：\\s]/.test(trimmed.slice(key.length)))
+      .sort((a, b) => b.length - a.length)[0];
     if (prefix) {
       originalText.set(node, current);
-      const leading = current.match(/^\s*/)?.[0] || "";
+      const leading = current.match(/^\\s*/)?.[0] || "";
       node.nodeValue = leading + translations[prefix] + trimmed.slice(prefix.length);
     }
   } else if (originalText.has(node)) {
