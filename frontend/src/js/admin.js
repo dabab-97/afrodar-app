@@ -198,21 +198,20 @@ async function loadDeliveryRates() {
     const sdg = data.sdgRate || {};
     const dateLabel = sdg.rate_date ? new Date(sdg.rate_date + "T00:00:00").toLocaleDateString("ar") : "لم يُضف بعد";
     const ageDays = sdg.rate_date ? Math.floor((Date.now() - Date.parse(sdg.rate_date + "T00:00:00Z")) / 86400000) : null;
-    const stale = ageDays == null || ageDays > 120;
+    const stale = ageDays == null || ageDays > 3;\n    const refresh = data.refreshStatus || {};\n    const lastSuccess = refresh.last_success_at ? new Date(refresh.last_success_at).toLocaleString("ar") : "لم يحدث تحديث ناجح بعد";\n    const refreshState = refresh.last_status === "success" ? "التحديث الآلي يعمل" : refresh.last_status === "error" ? "آخر محاولة لم تنجح" : refresh.last_status === "running" ? "جارٍ التحديث" : "بانتظار أول تحديث";
     queueContent.innerHTML = `<section class="delivery-rates">
-      <div><h2>تسعير التوصيل والتحويل</h2><p class="delivery-help">أدخل سعر الكيلومتر بالدولار مرة واحدة. العملات الأخرى تتحول تلقائياً يومياً من مصدر أسعار عالمي. الجنيه السوداني يعتمد على أحدث بيانات مرجعية منشورة من بنك السودان المركزي، ويُحدّث هنا عند صدور نشرة أحدث.</p></div>
+      <div><h2>تسعير التوصيل والتحويل</h2><p class="delivery-help">أدخل سعر الكيلومتر بالدولار فقط. النظام يراجع أسعار العملات تلقائياً كل 4 ساعات؛ العملات العالمية من Frankfurter، والجنيه السوداني من بيانات أسعار البنوك في Rate Sudan. إذا المصدر ما نشر سعراً جديداً، يحتفظ النظام بآخر سعر ولا يخترع تحديثاً.</p></div>
       <form id="delivery-rate-form" class="delivery-rate-form">
         <label>سعر التوصيل لكل كيلومتر (USD)<input name="usd_price_per_km" required type="number" min="0" max="100000" step="0.0001" value="${Number(pricing.usd_price_per_km ?? 0)}" placeholder="0.50"></label>
-        <div class="delivery-help" style="grid-column:1/-1;margin:0">سعر الجنيه السوداني الرسمي المرجعي (SDG لكل 1 USD) — حدّثه عند نشر بيانات جديدة من البنك المركزي.</div>
-        <label>سعر الدولار مقابل الجنيه السوداني<input name="sdg_rate_per_usd" type="number" min="0.000001" max="100000000" step="0.01" placeholder="${sdg.rate_per_usd ? Number(sdg.rate_per_usd) : "مثال: 4582.09"}"></label>
-        <label>تاريخ بيانات البنك المركزي<input name="sdg_rate_date" type="date" value="${sdg.rate_date || ""}"></label>
-        <button type="submit">حفظ الإعدادات</button>
+        <div class="delivery-help" style="grid-column:1/-1;margin:0">لا تحتاج لإدخال أسعار العملات؛ التحديث يتم آلياً كل 4 ساعات.</div>
+        <button type="submit">حفظ سعر الدولار</button>
       </form>
       <div class="table-wrap"><table class="delivery-rates-table"><thead><tr><th>مصدر التحويل</th><th>السعر</th><th>تاريخ البيانات</th><th>الحالة</th></tr></thead>
       <tbody><tr><td>الدولار الأمريكي (عملة الأساس)</td><td>1 USD</td><td>—</td><td>نشط</td></tr>
-      <tr><td>الجنيه السوداني · بنك السودان المركزي</td><td>${sdg.rate_per_usd ? Number(sdg.rate_per_usd).toLocaleString("en-US") + " SDG" : "غير متوفر"}</td><td>${dateLabel}</td><td>${stale ? "يحتاج تحديث" : "متاح"}</td></tr>
-      <tr><td>باقي العملات</td><td>تحويل تلقائي</td><td>تحديث يومي</td><td>حسب توفر المصدر</td></tr></tbody></table></div>
-      <p class="delivery-help">مصدر بيانات السودان: <a href="${escapeHtml(data.cbosUrl || "https://cbos.gov.sd")}" target="_blank" rel="noopener noreferrer">بنك السودان المركزي</a>. آخر تحديث محفوظ: ${sdg.fetched_at ? escapeHtml(new Date(sdg.fetched_at).toLocaleString("ar")) : "لا يوجد"}.</p>
+      <tr><td>الجنيه السوداني · أسعار البنوك</td><td>${sdg.rate_per_usd ? Number(sdg.rate_per_usd).toLocaleString("en-US") + " SDG" : "غير متوفر"}</td><td>${dateLabel}</td><td>${stale ? "يحتاج تحديث" : "متاح"}</td></tr>
+      <tr><td>باقي العملات</td><td>تحويل تلقائي</td><td>كل 4 ساعات</td><td>محدّث آلياً</td></tr></tbody></table></div>
+      <p class="delivery-help">مصدر السودان: <a href="${escapeHtml(data.sdgSourceUrl || "https://ratesudan.com/en/data")}" target="_blank" rel="noopener noreferrer">Rate Sudan · بيانات البنوك</a>. آخر جلب ناجح: ${escapeHtml(lastSuccess)}. حالة المزامنة: ${escapeHtml(refreshState)}.</p>
+      ${refresh.last_error ? `<p class="delivery-help">تفاصيل آخر تعثر: ${escapeHtml(refresh.last_error)}</p>` : ""}
     </section>`;
   } catch (error) { setStatus(error.message, "error"); }
 }
@@ -285,13 +284,6 @@ queueContent.addEventListener("submit", async (event) => {
     action: "save_delivery_config",
     usd_price_per_km: Number(values.get("usd_price_per_km")),
   };
-  const sdgRate = String(values.get("sdg_rate_per_usd") || "").trim();
-  const sdgDate = String(values.get("sdg_rate_date") || "").trim();
-  if (sdgRate) {
-    body.sdg_rate_per_usd = Number(sdgRate);
-    body.sdg_rate_date = sdgDate;
-    body.sdg_source_url = "https://cbos.gov.sd";
-  }
   submit.disabled = true;
   try {
     const { data, error } = await supabase.functions.invoke("delivery-checkout", { body });
@@ -302,7 +294,7 @@ queueContent.addEventListener("submit", async (event) => {
     }
     if (data?.error) throw new Error(data.error);
     await loadDeliveryRates();
-    setStatus(data?.sdgSaved ? "تم حفظ سعر الكيلومتر بالدولار وتحديث سعر الجنيه السوداني." : "تم حفظ سعر الكيلومتر بالدولار. لم يتم تغيير سعر الجنيه السوداني.", "success");
+    setStatus("تم حفظ سعر الكيلومتر بالدولار. أسعار العملات تُحدّث آلياً كل 4 ساعات.", "success");
   } catch (error) { submit.disabled = false; setStatus(error.message, "error"); }
 });
 
