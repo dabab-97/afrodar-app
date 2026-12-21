@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
         if (pError) throw pError;
         if (fError) throw fError;
         if (statusError) throw statusError;
-        return json({ pricing, sdgRate: sdg, refreshStatus, sdgSourceUrl: FX_SDG_URL });
+        return json({ pricing, sdgRate: sdg, refreshStatus, sdgSourceUrl: sdg?.source_url || "https://nbs.sd/currency-rate/?lang=en" });
       }
       const usdPrice = Number(body.usd_price_per_km);
       if (!Number.isFinite(usdPrice) || usdPrice < 0 || usdPrice > 100000) {
