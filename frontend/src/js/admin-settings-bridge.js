@@ -32,7 +32,7 @@ function personalAccountAnchor(section) {
   const candidates = [...section.querySelectorAll('button, a, [role="button"], div, section')]
     .filter(node => {
       const value = (node.innerText || '').trim();
-      return labels.some(label => value === label || value.startsWith(label + '\\n'));
+      return labels.some(label => value === label || value.startsWith(label + '\n'));
     })
     .sort((a, b) => (a.innerText || '').trim().length - (b.innerText || '').trim().length);
   const match = candidates[0];
