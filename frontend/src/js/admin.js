@@ -182,7 +182,34 @@ async function loadUsers() {
   }
 }
 
+async function loadDeliveryRates() {
+  setStatus("جاري تحميل أسعار التوصيل…");
+  try {
+    const { data, error } = await supabase.functions.invoke("delivery-checkout", { body: { action: "list_rates" } });
+    if (error) {
+      let message = error.message || "تعذر تحميل أسعار التوصيل.";
+      try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
+      throw new Error(message);
+    }
+    if (data?.error) throw new Error(data.error);
+    statusEl.hidden = true;
+    workspace.hidden = false;
+    const rates = data.rates || [];
+    queueContent.innerHTML = `<section class="delivery-rates">
+      <div><h2>تسعير التوصيل حسب العملة</h2><p class="delivery-help">حدد تكلفة الكيلومتر الواحد. المشتري سيشاهد المسافة بالطريق ورسوم التوصيل قبل تأكيد الطلب. أدخل صفراً إذا كان التوصيل مجانياً لهذه العملة.</p></div>
+      <form id="delivery-rate-form" class="delivery-rate-form">
+        <label>رمز العملة (ISO)<input name="currency_code" required maxlength="3" minlength="3" pattern="[A-Za-z]{3}" placeholder="SDG" autocomplete="off"></label>
+        <label>سعر الكيلومتر الواحد<input name="price_per_km" required type="number" min="0" max="100000000" step="0.01" placeholder="500"></label>
+        <button type="submit">حفظ السعر</button>
+      </form>
+      <div class="table-wrap"><table class="delivery-rates-table"><thead><tr><th>العملة</th><th>سعر الكيلومتر</th><th>آخر تحديث</th></tr></thead>
+      <tbody>${rates.length ? rates.map(rate => `<tr><td>${escapeHtml(rate.currency_code)}</td><td>${Number(rate.price_per_km).toLocaleString("en-US")}</td><td>${escapeHtml(new Date(rate.updated_at).toLocaleString("ar"))}</td></tr>`).join("") : '<tr><td colspan="3">لم تتم إضافة أسعار بعد.</td></tr>'}</tbody></table></div>
+    </section>`;
+  } catch (error) { setStatus(error.message, "error"); }
+}
+
 function render() {
+  if (activeTab === "delivery") { loadDeliveryRates(); return; }
   const items = queue[activeTab] || [];
   badges.requests.textContent = queue.requests.length;
   badges.products.textContent = queue.products.length;
@@ -236,8 +263,32 @@ document.querySelectorAll(".tab").forEach((button) => {
   });
 });
 
-document.querySelector("#refresh-queue").addEventListener("click", loadQueue);
+document.querySelector("#refresh-queue").addEventListener("click", () => activeTab === "delivery" ? loadDeliveryRates() : loadQueue());
 document.querySelector("#users-card").addEventListener("click", loadUsers);
+
+queueContent.addEventListener("submit", async (event) => {
+  if (event.target.id !== "delivery-rate-form") return;
+  event.preventDefault();
+  const form = event.target;
+  const submit = form.querySelector('button[type="submit"]');
+  const values = new FormData(form);
+  const currency_code = String(values.get("currency_code") || "").trim().toUpperCase();
+  const price_per_km = Number(values.get("price_per_km"));
+  submit.disabled = true;
+  try {
+    const { data, error } = await supabase.functions.invoke("delivery-checkout", {
+      body: { action: "save_rate", currency_code, price_per_km },
+    });
+    if (error) {
+      let message = error.message || "تعذر حفظ السعر.";
+      try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
+      throw new Error(message);
+    }
+    if (data?.error) throw new Error(data.error);
+    await loadDeliveryRates();
+    setStatus(`تم حفظ سعر التوصيل للعملة ${currency_code}.`, "success");
+  } catch (error) { submit.disabled = false; setStatus(error.message, "error"); }
+});
 
 queueContent.addEventListener("click", async (event) => {
   const deleteUserButton = event.target.closest('button[data-action="delete-user"]');
