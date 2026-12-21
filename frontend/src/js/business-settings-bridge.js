@@ -12,7 +12,7 @@ const COUNTRY_CODES = Object.fromEntries(Object.entries(COUNTRY_NAMES).map(([cod
 const LABELS = {
   name:['اسم المتجر / التاجر','Store name'],
   phone:['رقم تواصل العمل','Business phone'],
-  email:['بريد العمل','Business email'],
+  email:['بريد العمل','بريد الحساب المرتبط','Business email','Linked account email','Email'],
   description:['وصف المتجر','Store description'],
   country:['الدولة','Country']
 };
@@ -42,7 +42,7 @@ function findTarget() {
   const fields=Object.fromEntries(Object.keys(LABELS).map(key=>[key,labelControl(key)]));
   if(Object.values(fields).some(value=>!value)) return null;
   const panel=commonAncestor(Object.values(fields));
-  if(!panel||!(panel.innerText||'').includes('الخصوصية والأمان')) return null;
+  if(!panel||!['الخصوصية والأمان','Privacy & security'].some(label=>(panel.innerText||'').includes(label))) return null;
   return {panel,fields};
 }
 function setReactValue(element,value) {
@@ -71,8 +71,12 @@ function setRadio(group,value) {
   radio.dispatchEvent(new Event('input',{bubbles:true}));
   radio.dispatchEvent(new Event('change',{bubbles:true}));
 }
-function setSwitch(label,value) {
-  const button=document.querySelector('button[role="switch"][aria-label="'+label+'"]');
+function findSwitch(label,englishLabel) {
+  return [...document.querySelectorAll('button[role="switch"]')]
+    .find(button=>[label,englishLabel].includes(button.getAttribute('aria-label')));
+}
+function setSwitch(label,value,englishLabel) {
+  const button=findSwitch(label,englishLabel);
   if(button&&String(button.getAttribute('aria-checked'))!==String(Boolean(value))) button.click();
 }
 function showMessage(panel,message,kind='success') {
@@ -351,7 +355,7 @@ async function unblockAccount(panel,targetUserId) {
 function ensureBlockPanel(target) {
   const existing=target.panel.querySelector('[data-afrodar-block-panel]');
   if(existing) return existing;
-  const heading=[...target.panel.querySelectorAll('h4')].find(node=>(node.textContent||'').trim()==='حظر');
+  const heading=[...target.panel.querySelectorAll('h4')].find(node=>['حظر','Block'].includes((node.textContent||'').trim()));
   const oldCard=heading?.parentElement;
   const panel=document.createElement('section');
   panel.dataset.afrodarBlockPanel='true';
@@ -438,8 +442,8 @@ async function loadBusiness(target) {
   }
   ensureCountryOption(target.fields.country,store.country_code);
   setReactValue(target.fields.country,COUNTRY_NAMES[store.country_code]||store.country_code);
-  setSwitch('إخفاء رقم الهاتف',store.hide_phone);
-  setSwitch('إخفاء آخر ظهور',store.hide_last_seen);
+  setSwitch('إخفاء رقم الهاتف',store.hide_phone,'Hide phone number');
+  setSwitch('إخفاء آخر ظهور',store.hide_last_seen,'Hide last seen');
   const mapValue=(group,dbValue)=>Object.entries(PRIVACY[group]).find(([,value])=>value===dbValue)?.[0];
   const whoSees=mapValue('whoSees',store.who_sees);
   const whoMessage=mapValue('whoCanMessage',store.who_can_message);
@@ -447,7 +451,7 @@ async function loadBusiness(target) {
   if(whoSees) setRadio('who-sees-store-business',whoSees);
   if(whoMessage) setRadio('who-can-message-business',whoMessage);
   if(whoProducts) setRadio('who-can-see-products-business',whoProducts);
-  const privacyHeading=[...target.panel.querySelectorAll('h3')].find(node=>(node.textContent||'').includes('الخصوصية والأمان'));
+  const privacyHeading=[...target.panel.querySelectorAll('h3')].find(node=>['الخصوصية والأمان','Privacy & security'].some(label=>(node.textContent||'').includes(label)));
   if(privacyHeading&&!privacyHeading.parentElement.querySelector('[data-afrodar-privacy-note]')) {
     const note=document.createElement('p');
     note.dataset.afrodarPrivacyNote='true';
@@ -462,7 +466,7 @@ async function loadBusiness(target) {
 async function saveBusiness(target) {
   if(busy) return;
   busy=true;
-  const buttons=[...target.panel.querySelectorAll('button')].filter(button=>(button.textContent||'').trim()==='حفظ');
+  const buttons=[...target.panel.querySelectorAll('button')].filter(button=>['حفظ','Save'].includes((button.textContent||'').trim()));
   buttons.forEach(button=>button.disabled=true);
   try {
     if(!activeStore) throw new Error('لم يتم العثور على متجرك في قاعدة البيانات.');
@@ -477,8 +481,8 @@ async function saveBusiness(target) {
       description:target.fields.description.value.trim(),
       country_code:countryCode,
       city,
-      hide_phone:document.querySelector('button[role="switch"][aria-label="إخفاء رقم الهاتف"]')?.getAttribute('aria-checked')==='true',
-      hide_last_seen:document.querySelector('button[role="switch"][aria-label="إخفاء آخر ظهور"]')?.getAttribute('aria-checked')==='true',
+      hide_phone:findSwitch('إخفاء رقم الهاتف','Hide phone number')?.getAttribute('aria-checked')==='true',
+      hide_last_seen:findSwitch('إخفاء آخر ظهور','Hide last seen')?.getAttribute('aria-checked')==='true',
       who_sees:PRIVACY.whoSees[document.querySelector('input[name="who-sees-store-business"]:checked')?.value||'الجميع'],
       who_can_message:PRIVACY.whoCanMessage[document.querySelector('input[name="who-can-message-business"]:checked')?.value||'الجميع'],
       who_can_see_products:PRIVACY.whoCanSeeProducts[document.querySelector('input[name="who-can-see-products-business"]:checked')?.value||'الجميع']
@@ -512,7 +516,7 @@ function attach() {
   target.panel.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button||!target.panel.contains(button)) return;
-    if((button.textContent||'').trim()!=='حفظ') return;
+    if(!['حفظ','Save'].includes((button.textContent||'').trim())) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
