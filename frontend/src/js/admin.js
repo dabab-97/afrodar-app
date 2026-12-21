@@ -183,27 +183,36 @@ async function loadUsers() {
 }
 
 async function loadDeliveryRates() {
-  setStatus("جاري تحميل أسعار التوصيل…");
+  setStatus("جاري تحميل إعدادات التوصيل والتحويل…");
   try {
-    const { data, error } = await supabase.functions.invoke("delivery-checkout", { body: { action: "list_rates" } });
+    const { data, error } = await supabase.functions.invoke("delivery-checkout", { body: { action: "list_delivery_config" } });
     if (error) {
-      let message = error.message || "تعذر تحميل أسعار التوصيل.";
+      let message = error.message || "تعذر تحميل إعدادات التوصيل.";
       try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
       throw new Error(message);
     }
     if (data?.error) throw new Error(data.error);
     statusEl.hidden = true;
     workspace.hidden = false;
-    const rates = data.rates || [];
+    const pricing = data.pricing || {};
+    const sdg = data.sdgRate || {};
+    const dateLabel = sdg.rate_date ? new Date(sdg.rate_date + "T00:00:00").toLocaleDateString("ar") : "لم يُضف بعد";
+    const ageDays = sdg.rate_date ? Math.floor((Date.now() - Date.parse(sdg.rate_date + "T00:00:00Z")) / 86400000) : null;
+    const stale = ageDays == null || ageDays > 120;
     queueContent.innerHTML = `<section class="delivery-rates">
-      <div><h2>تسعير التوصيل حسب العملة</h2><p class="delivery-help">حدد تكلفة الكيلومتر الواحد. المشتري سيشاهد المسافة بالطريق ورسوم التوصيل قبل تأكيد الطلب. أدخل صفراً إذا كان التوصيل مجانياً لهذه العملة.</p></div>
+      <div><h2>تسعير التوصيل والتحويل</h2><p class="delivery-help">أدخل سعر الكيلومتر بالدولار مرة واحدة. العملات الأخرى تتحول تلقائياً يومياً من مصدر أسعار عالمي. الجنيه السوداني يعتمد على أحدث بيانات مرجعية منشورة من بنك السودان المركزي، ويُحدّث هنا عند صدور نشرة أحدث.</p></div>
       <form id="delivery-rate-form" class="delivery-rate-form">
-        <label>رمز العملة (ISO)<input name="currency_code" required maxlength="3" minlength="3" pattern="[A-Za-z]{3}" placeholder="SDG" autocomplete="off"></label>
-        <label>سعر الكيلومتر الواحد<input name="price_per_km" required type="number" min="0" max="100000000" step="0.01" placeholder="500"></label>
-        <button type="submit">حفظ السعر</button>
+        <label>سعر التوصيل لكل كيلومتر (USD)<input name="usd_price_per_km" required type="number" min="0" max="100000" step="0.0001" value="${Number(pricing.usd_price_per_km ?? 0)}" placeholder="0.50"></label>
+        <div class="delivery-help" style="grid-column:1/-1;margin:0">سعر الجنيه السوداني الرسمي المرجعي (SDG لكل 1 USD) — حدّثه عند نشر بيانات جديدة من البنك المركزي.</div>
+        <label>سعر الدولار مقابل الجنيه السوداني<input name="sdg_rate_per_usd" type="number" min="0.000001" max="100000000" step="0.01" placeholder="${sdg.rate_per_usd ? Number(sdg.rate_per_usd) : "مثال: 4582.09"}"></label>
+        <label>تاريخ بيانات البنك المركزي<input name="sdg_rate_date" type="date" value="${sdg.rate_date || ""}"></label>
+        <button type="submit">حفظ الإعدادات</button>
       </form>
-      <div class="table-wrap"><table class="delivery-rates-table"><thead><tr><th>العملة</th><th>سعر الكيلومتر</th><th>آخر تحديث</th></tr></thead>
-      <tbody>${rates.length ? rates.map(rate => `<tr><td>${escapeHtml(rate.currency_code)}</td><td>${Number(rate.price_per_km).toLocaleString("en-US")}</td><td>${escapeHtml(new Date(rate.updated_at).toLocaleString("ar"))}</td></tr>`).join("") : '<tr><td colspan="3">لم تتم إضافة أسعار بعد.</td></tr>'}</tbody></table></div>
+      <div class="table-wrap"><table class="delivery-rates-table"><thead><tr><th>مصدر التحويل</th><th>السعر</th><th>تاريخ البيانات</th><th>الحالة</th></tr></thead>
+      <tbody><tr><td>الدولار الأمريكي (عملة الأساس)</td><td>1 USD</td><td>—</td><td>نشط</td></tr>
+      <tr><td>الجنيه السوداني · بنك السودان المركزي</td><td>${sdg.rate_per_usd ? Number(sdg.rate_per_usd).toLocaleString("en-US") + " SDG" : "غير متوفر"}</td><td>${dateLabel}</td><td>${stale ? "يحتاج تحديث" : "متاح"}</td></tr>
+      <tr><td>باقي العملات</td><td>تحويل تلقائي</td><td>تحديث يومي</td><td>حسب توفر المصدر</td></tr></tbody></table></div>
+      <p class="delivery-help">مصدر بيانات السودان: <a href="${escapeHtml(data.cbosUrl || "https://cbos.gov.sd")}" target="_blank" rel="noopener noreferrer">بنك السودان المركزي</a>. آخر تحديث محفوظ: ${sdg.fetched_at ? escapeHtml(new Date(sdg.fetched_at).toLocaleString("ar")) : "لا يوجد"}.</p>
     </section>`;
   } catch (error) { setStatus(error.message, "error"); }
 }
@@ -272,21 +281,28 @@ queueContent.addEventListener("submit", async (event) => {
   const form = event.target;
   const submit = form.querySelector('button[type="submit"]');
   const values = new FormData(form);
-  const currency_code = String(values.get("currency_code") || "").trim().toUpperCase();
-  const price_per_km = Number(values.get("price_per_km"));
+  const body = {
+    action: "save_delivery_config",
+    usd_price_per_km: Number(values.get("usd_price_per_km")),
+  };
+  const sdgRate = String(values.get("sdg_rate_per_usd") || "").trim();
+  const sdgDate = String(values.get("sdg_rate_date") || "").trim();
+  if (sdgRate) {
+    body.sdg_rate_per_usd = Number(sdgRate);
+    body.sdg_rate_date = sdgDate;
+    body.sdg_source_url = "https://cbos.gov.sd";
+  }
   submit.disabled = true;
   try {
-    const { data, error } = await supabase.functions.invoke("delivery-checkout", {
-      body: { action: "save_rate", currency_code, price_per_km },
-    });
+    const { data, error } = await supabase.functions.invoke("delivery-checkout", { body });
     if (error) {
-      let message = error.message || "تعذر حفظ السعر.";
+      let message = error.message || "تعذر حفظ الإعدادات.";
       try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
       throw new Error(message);
     }
     if (data?.error) throw new Error(data.error);
     await loadDeliveryRates();
-    setStatus(`تم حفظ سعر التوصيل للعملة ${currency_code}.`, "success");
+    setStatus(data?.sdgSaved ? "تم حفظ سعر الكيلومتر بالدولار وتحديث سعر الجنيه السوداني." : "تم حفظ سعر الكيلومتر بالدولار. لم يتم تغيير سعر الجنيه السوداني.", "success");
   } catch (error) { submit.disabled = false; setStatus(error.message, "error"); }
 });
 
