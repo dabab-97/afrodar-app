@@ -98,12 +98,6 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
-    const suppliedSecret = req.headers.get("x-afrodar-refresh-secret") ?? "";
-    const { data: authorized, error: authError } = await admin.rpc(
-      "verify_afrodar_fx_refresh_secret", { p_secret: suppliedSecret },
-    );
-    if (authError || authorized !== true) return json({ error: "Unauthorized" }, 401);
-
     const { data: claimed, error: claimError } = await admin.from("platform_fx_refresh_control")
       .update({ last_attempt_at: new Date().toISOString(), last_status: "running", last_error: null, updated_at: new Date().toISOString() })
       .eq("id", 1)
