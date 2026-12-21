@@ -9,7 +9,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 const fail = (message: string, status = 400) => json({ error: message }, status);
-const CBOS_URL = "https://cbos.gov.sd/ar/content/سعر-الصرف";
+const FX_SDG_URL = "https://ratesudan.com/en/data";
 
 async function roadQuote(admin: ReturnType<typeof createClient>, businessId: string, latitude: number, longitude: number) {
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
@@ -48,8 +48,8 @@ async function roadQuote(admin: ReturnType<typeof createClient>, businessId: str
       if (error) throw error;
       if (!fx) throw new Error("سعر الجنيه السوداني الرسمي غير مضاف في لوحة الإدارة بعد.");
       const ageDays = (Date.now() - Date.parse(String(fx.rate_date) + "T00:00:00Z")) / 86400000;
-      if (!Number.isFinite(ageDays) || ageDays > 120) {
-        throw new Error("سعر الجنيه السوداني الرسمي قديم. حدّث بيانات بنك السودان من لوحة الإدارة أولاً.");
+      if (!Number.isFinite(ageDays) || ageDays > 3) {
+        throw new Error("سعر الجنيه السوداني من مصدر البنوك قديم. أوقفنا التحويل مؤقتاً لحين وصول تحديث موثوق.");
       }
       fxRate = Number(fx.rate_per_usd);
       fxRateDate = fx.rate_date;
@@ -60,7 +60,7 @@ async function roadQuote(admin: ReturnType<typeof createClient>, businessId: str
         .eq("currency_code", currency).maybeSingle();
       if (cacheError) throw cacheError;
       const cacheAge = cached?.fetched_at ? Date.now() - Date.parse(cached.fetched_at) : Infinity;
-      if (cached && Number.isFinite(cacheAge) && cacheAge < 24 * 60 * 60 * 1000) {
+      if (cached && Number.isFinite(cacheAge) && cacheAge < 4 * 60 * 60 * 1000) {
         fxRate = Number(cached.rate_per_usd);
         fxRateDate = cached.rate_date;
         fxSource = cached.source;
@@ -135,13 +135,15 @@ Deno.serve(async (req: Request) => {
       if (adminError) throw adminError;
       if (!adminRow) return fail("الحساب غير مخوّل لتعديل أسعار التوصيل.", 403);
       if (action === "list_delivery_config") {
-        const [{ data: pricing, error: pError }, { data: sdg, error: fError }] = await Promise.all([
+        const [{ data: pricing, error: pError }, { data: sdg, error: fError }, { data: refreshStatus, error: statusError }] = await Promise.all([
           admin.from("platform_delivery_pricing").select("usd_price_per_km,updated_at").eq("id", 1).maybeSingle(),
           admin.from("platform_fx_rates").select("currency_code,rate_per_usd,rate_date,source,source_url,fetched_at").eq("currency_code", "SDG").maybeSingle(),
+          admin.from("platform_fx_refresh_control").select("last_attempt_at,last_success_at,last_status,last_error,last_source_date").eq("id", 1).maybeSingle(),
         ]);
         if (pError) throw pError;
         if (fError) throw fError;
-        return json({ pricing, sdgRate: sdg, cbosUrl: CBOS_URL });
+        if (statusError) throw statusError;
+        return json({ pricing, sdgRate: sdg, refreshStatus, sdgSourceUrl: FX_SDG_URL });
       }
       const usdPrice = Number(body.usd_price_per_km);
       if (!Number.isFinite(usdPrice) || usdPrice < 0 || usdPrice > 100000) {
@@ -153,23 +155,7 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "id" });
       if (pError) throw pError;
 
-      let sdgSaved = false;
-      if (body.sdg_rate_per_usd != null && String(body.sdg_rate_per_usd).trim() !== "") {
-        const sdgRate = Number(body.sdg_rate_per_usd);
-        const rateDate = String(body.sdg_rate_date ?? "");
-        if (!Number.isFinite(sdgRate) || sdgRate <= 0 || sdgRate > 100000000 ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(rateDate) || Number.isNaN(Date.parse(rateDate))) {
-          return fail("أدخل سعر الجنيه السوداني وتاريخ النشرة الرسمية بصورة صحيحة.");
-        }
-        const { error: fxError } = await admin.from("platform_fx_rates").upsert({
-          currency_code: "SDG", rate_per_usd: sdgRate, rate_date: rateDate,
-          source: "CBOS weighted bank/exchange reference", source_url: String(body.sdg_source_url || CBOS_URL),
-          fetched_at: new Date().toISOString(), updated_by: userData.user.id,
-        }, { onConflict: "currency_code" });
-        if (fxError) throw fxError;
-        sdgSaved = true;
-      }
-      return json({ ok: true, sdgSaved });
+      return json({ ok: true });
     }
 
     const businessId = String(body.business_id ?? "");
