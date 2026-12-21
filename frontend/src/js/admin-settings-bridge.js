@@ -5,6 +5,10 @@ let checkedUserId = null;
 let accessCheck = null;
 let authorizedUserId = null;
 
+function currentLanguage() {
+  return document.documentElement.lang === 'en' || localStorage.getItem('afrodar-language') === 'en' ? 'en' : 'ar';
+}
+
 function settingsHome() {
   const heading = [...document.querySelectorAll('h1.sr-only')]
     .find(node => ['الضبط', 'Settings'].includes((node.textContent || '').trim()));
@@ -12,7 +16,10 @@ function settingsHome() {
   const section = heading.closest('section');
   if (!section) return null;
   const content = section.innerText || '';
-  const homeMarkers = ['إدارة الحساب الشخصي', 'إدارة حساب العمل', 'الخصوصية والأمان', 'المظهر'];
+  const homeMarkers = [
+    'إدارة الحساب الشخصي', 'إدارة حساب العمل', 'الخصوصية والأمان', 'المظهر',
+    'Personal account', 'Business account', 'Privacy & security', 'Appearance'
+  ];
   return homeMarkers.filter(label => content.includes(label)).length >= 2 ? section : null;
 }
 
@@ -21,15 +28,22 @@ function removeAdminEntry() {
 }
 
 function addAdminEntry(section) {
-  if (section.querySelector('[data-afrodar-admin-entry]')) return;
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.dataset.afrodarAdminEntry = 'true';
-  card.className = 'mt-4 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-[var(--navy)] p-4 text-right text-white shadow-sm transition hover:opacity-95';
-  card.setAttribute('aria-label', 'فتح لوحة تحكم الإدارة');
-  card.innerHTML = '<span aria-hidden="true" class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-400 text-2xl text-slate-950">🛡️</span><span class="min-w-0 flex-1"><span class="block text-base font-black">لوحة تحكم الإدارة</span><span class="mt-1 block text-xs font-bold leading-5 text-white/75">إدارة المستخدمين والمتاجر والمنتجات وطلبات التجار</span></span><span aria-hidden="true" class="text-xl text-amber-300">←</span>';
-  card.addEventListener('click', () => window.location.assign(ADMIN_URL));
-  section.insertBefore(card, section.children[1] || null);
+  const english = currentLanguage() === 'en';
+  let card = section.querySelector('[data-afrodar-admin-entry]');
+  if (!card) {
+    card = document.createElement('button');
+    card.type = 'button';
+    card.dataset.afrodarAdminEntry = 'true';
+    card.className = 'mt-4 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-[var(--navy)] p-4 text-right text-white shadow-sm transition hover:opacity-95';
+    card.addEventListener('click', () => window.location.assign(ADMIN_URL));
+    section.insertBefore(card, section.children[1] || null);
+  }
+  card.setAttribute('aria-label', english ? 'Open admin dashboard' : 'فتح لوحة تحكم الإدارة');
+  card.innerHTML = english
+    ? '<span aria-hidden="true" class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-400 text-2xl text-slate-950">🛡️</span><span class="min-w-0 flex-1 text-left"><span class="block text-base font-black">Admin dashboard</span><span class="mt-1 block text-xs font-bold leading-5 text-white/75">Manage users, stores, products and merchant requests</span></span><span aria-hidden="true" class="text-xl text-amber-300">→</span>'
+    : '<span aria-hidden="true" class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-amber-400 text-2xl text-slate-950">🛡️</span><span class="min-w-0 flex-1"><span class="block text-base font-black">لوحة تحكم الإدارة</span><span class="mt-1 block text-xs font-bold leading-5 text-white/75">إدارة المستخدمين والمتاجر والمنتجات وطلبات التجار</span></span><span aria-hidden="true" class="text-xl text-amber-300">←</span>';
+  card.style.direction = english ? 'ltr' : 'rtl';
+  card.style.textAlign = english ? 'left' : 'right';
 }
 
 async function hasAdminAccess(userId) {
@@ -84,5 +98,8 @@ const observer = new MutationObserver(() => {
     void attachAdminEntry();
   });
 });
-observer.observe(document.documentElement, { childList: true, subtree: true });
+observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['lang', 'dir'] });
+window.addEventListener('storage', event => {
+  if (event.key === 'afrodar-language') void attachAdminEntry();
+});
 void attachAdminEntry();
