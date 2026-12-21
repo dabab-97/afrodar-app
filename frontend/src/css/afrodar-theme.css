@@ -446,3 +446,38 @@ body:has(#root > .dark-mode),
 #root > .dark-mode nav[aria-label="التنقل الرئيسي"] button { color: #AAB7CA !important; }
 #root > .dark-mode nav[aria-label="التنقل الرئيسي"] button[aria-current="page"] { color: #E2C783 !important; }
 #root > .dark-mode [role="dialog"] > div { background: #0D1D37 !important; color: #F1F5FA !important; }
+
+
+/* Appearance settings: explicitly themed independently of app-shell nesting. */
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] {
+  background: #0D1D37 !important;
+  color: #F1F5FA !important;
+  border-color: #D4B66F !important;
+}
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] > div {
+  background: #142846 !important;
+  color: #F1F5FA !important;
+  border-color: #D4B66F !important;
+}
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] h2,
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] p,
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] span {
+  color: #F1F5FA !important;
+  opacity: 1 !important;
+}
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[aria-pressed="false"] {
+  background: #1B3558 !important;
+  color: #DCE6F5 !important;
+  border: 1px solid #536A86 !important;
+}
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[aria-pressed="true"],
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] > button:last-child {
+  background: #1B3B68 !important;
+  color: #FFFFFF !important;
+}
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] {
+  background: #1B3B68 !important;
+}
+[data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] span {
+  background: #071326 !important;
+}
