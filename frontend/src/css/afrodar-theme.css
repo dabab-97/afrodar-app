@@ -538,3 +538,23 @@ body:has(#root > .dark-mode),
   background: #0A1A35 !important;
   color: #FFFFFF !important;
 }
+
+
+/* Preserve the original rounded-card design in the appearance panel.
+   Theme overrides change colors only; they must never square off components. */
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] {
+  border-radius: 24px !important;
+  overflow: hidden;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] > div {
+  border-radius: 20px !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button {
+  border-radius: 9999px !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] {
+  border-radius: 9999px !important;
+}
+#root main [data-afrodar-appearance-panel][data-afrodar-theme="dark"] button[role="switch"] span {
+  border-radius: 9999px !important;
+}
