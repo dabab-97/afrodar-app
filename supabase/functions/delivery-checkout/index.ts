@@ -53,7 +53,7 @@ async function roadQuote(admin: ReturnType<typeof createClient>, businessId: str
   if (!Number.isFinite(route.paths?.[0]?.distance)) {
     throw new Error(route.message || "ما لقينا طريقاً مناسباً بين المتجر وموقعك. راجع الموقع أو استخدم العنوان المكتوب.");
   }
-  const rawKm = route.routes[0].distance / 1000;
+  const rawKm = route.paths[0].distance / 1000;
   if (!(rawKm > 0) || rawKm > 5000) throw new Error("المسافة المحسوبة خارج النطاق المسموح.");
   const distanceKm = Math.round(rawKm * 1000) / 1000;
   const pricePerKm = Number(rate.price_per_km);
@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return fail("Method not allowed.", 405);
   try {
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return fail("سجّل الدخول أولاً.", 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
