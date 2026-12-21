@@ -616,3 +616,42 @@ body:has(#root > .dark-mode),
   color: #17243A !important;
   border-color: #D9E0EA !important;
 }
+
+
+/* Settings screen: subtle, consistent card borders in both themes.
+   Keep existing corner radii and spacing untouched. */
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main button[class*="text-right"][class*="rounded-"] {
+  background-color: #FFFFFF !important;
+  color: #17243A !important;
+  border: 1px solid #E7EBF1 !important;
+  box-shadow: 0 1px 3px rgba(15, 35, 60, .035) !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main button[class*="text-right"][class*="rounded-"]:active {
+  background-color: #F8FAFC !important;
+}
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main input,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main select,
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main textarea {
+  border-color: #E1E7EF !important;
+  box-shadow: none !important;
+}
+#root > div[data-safe-area-inset-root].dark-mode main button[class*="text-right"][class*="rounded-"] {
+  border: 1px solid #263955 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12) !important;
+}
+#root > div[data-safe-area-inset-root].dark-mode main input,
+#root > div[data-safe-area-inset-root].dark-mode main select,
+#root > div[data-safe-area-inset-root].dark-mode main textarea {
+  border-color: #344966 !important;
+}
+/* Settings sections and grouped cards get a fine outline without changing shape. */
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main section > div[class*="rounded-"],
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main [class*="rounded-2xl"][class*="bg-white"],
+#root > div[data-safe-area-inset-root]:not(.dark-mode) main [class*="rounded-xl"][class*="bg-white"] {
+  border-color: #E7EBF1 !important;
+}
+#root > div[data-safe-area-inset-root].dark-mode main section > div[class*="rounded-"],
+#root > div[data-safe-area-inset-root].dark-mode main [class*="rounded-2xl"],
+#root > div[data-safe-area-inset-root].dark-mode main [class*="rounded-xl"] {
+  border-color: #263955 !important;
+}
