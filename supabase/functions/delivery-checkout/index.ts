@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return fail("Method not allowed.", 405);
   try {
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return fail("سجّل الدخول أولاً.", 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
         const sdgRate = Number(body.sdg_rate_per_usd);
         const rateDate = String(body.sdg_rate_date ?? "");
         if (!Number.isFinite(sdgRate) || sdgRate <= 0 || sdgRate > 100000000 ||
-            !/^\\d{4}-\\d{2}-\\d{2}$/.test(rateDate) || Number.isNaN(Date.parse(rateDate))) {
+            !/^\d{4}-\\d{2}-\\d{2}$/.test(rateDate) || Number.isNaN(Date.parse(rateDate))) {
           return fail("أدخل سعر الجنيه السوداني وتاريخ النشرة الرسمية بصورة صحيحة.");
         }
         const { error: fxError } = await admin.from("platform_fx_rates").upsert({
