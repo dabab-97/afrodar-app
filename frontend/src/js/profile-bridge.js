@@ -12,24 +12,30 @@ async function requireUser() {
 }
 async function profileRow(user) {
   const { data, error } = await supabase.from('profiles')
-    .select('id,display_name,username,bio,avatar_path,country_code,created_at')
+    .select('id,display_name,username,bio,avatar_path,cover_path,country_code,created_at')
     .eq('id', user.id).maybeSingle();
   if (error) throw error;
   if (data) return data;
   const { data: created, error: createError } = await supabase.from('profiles')
     .upsert({ id: user.id, display_name: user.user_metadata?.display_name || '' }, { onConflict: 'id' })
-    .select('id,display_name,username,bio,avatar_path,country_code,created_at').single();
+    .select('id,display_name,username,bio,avatar_path,cover_path,country_code,created_at').single();
   if (createError) throw createError;
   return created;
 }
 async function withAvatar(row) {
   let avatarUrl = null;
+  let coverUrl = null;
+  if (row?.cover_path) {
+    const { data, error } = await supabase.storage.from('profile-covers').createSignedUrl(row.cover_path, 3600);
+    if (error) console.warn('[Afrodar profile] cover URL unavailable', error);
+    coverUrl = data?.signedUrl || null;
+  }
   if (row?.avatar_path) {
     const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(row.avatar_path, 3600);
     if (error) console.warn('[Afrodar profile] avatar URL unavailable', error);
     avatarUrl = data?.signedUrl || null;
   }
-  return { ...row, avatar_url: avatarUrl };
+  return { ...row, avatar_url: avatarUrl, cover_url: coverUrl };
 }
 export const afrodarProfile = {
   async getMine() {
@@ -65,7 +71,7 @@ export const afrodarProfile = {
     if (handle && !/^[A-Za-z0-9_.]{3,24}$/.test(handle)) throw new Error('اسم المستخدم من 3 إلى 24 حرفاً إنجليزياً أو رقماً أو _ أو نقطة.');
     const { data, error } = await supabase.from('profiles')
       .upsert({ id: user.id, display_name: name, username: handle || null, bio: about, updated_at: new Date().toISOString() }, { onConflict: 'id' })
-      .select('id,display_name,username,bio,avatar_path,country_code,created_at').single();
+      .select('id,display_name,username,bio,avatar_path,cover_path,country_code,created_at').single();
     if (error) {
       if (error.code === '23505') throw new Error('اسم المستخدم مستخدم بالفعل. جرّب اسماً تانياً.');
       throw error;
@@ -81,9 +87,25 @@ export const afrodarProfile = {
     const { error: uploadError } = await supabase.storage.from('profile-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '3600' });
     if (uploadError) throw uploadError;
     const { data, error } = await supabase.from('profiles').update({ avatar_path: path, updated_at: new Date().toISOString() }).eq('id', user.id)
-      .select('id,display_name,username,bio,avatar_path,country_code,created_at').single();
+      .select('id,display_name,username,bio,avatar_path,cover_path,country_code,created_at').single();
     if (error) {
       await supabase.storage.from('profile-photos').remove([path]).catch(() => {});
+      throw error;
+    }
+    return withAvatar(data);
+  },
+  async uploadCover(file) {
+    const user = await requireUser();
+    if (!file || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('اختر صورة JPG أو PNG أو WEBP.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('حجم صورة الغلاف يجب ألا يتجاوز 8 ميجابايت.');
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = user.id + '/' + crypto.randomUUID() + '.' + ext;
+    const { error: uploadError } = await supabase.storage.from('profile-covers').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '3600' });
+    if (uploadError) throw uploadError;
+    const { data, error } = await supabase.from('profiles').update({ cover_path: path, updated_at: new Date().toISOString() }).eq('id', user.id)
+      .select('id,display_name,username,bio,avatar_path,cover_path,country_code,created_at').single();
+    if (error) {
+      await supabase.storage.from('profile-covers').remove([path]).catch(() => {});
       throw error;
     }
     return withAvatar(data);
