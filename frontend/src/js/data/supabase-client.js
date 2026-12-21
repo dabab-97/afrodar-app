@@ -99,7 +99,7 @@ export const afrodarData = {
     if (userError) throw userError;
     if (!userData.user) throw new Error('سجّل الدخول أولاً لعرض متجرك.');
     const { data, error } = await supabase.from('business_profiles')
-      .select('id,store_name,description,country_code,city,merchant_level,publication_status,created_at')
+      .select('id,store_name,description,country_code,city,merchant_level,publication_status,store_latitude,store_longitude,store_location_accuracy_meters,created_at')
       .eq('user_id', userData.user.id).maybeSingle();
     if (error) throw error;
     return data;
@@ -153,7 +153,7 @@ export const afrodarData = {
     if (storeError) throw storeError;
     if (!store) return [];
     const { data, error } = await supabase.from('orders')
-      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .select('id,order_number,buyer_user_id,status,customer_name,customer_phone,country_code,city,delivery_address,delivery_notes,delivery_latitude,delivery_longitude,delivery_location_accuracy_meters,delivery_distance_km,payment_method,currency_code,subtotal,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
       .eq('business_id', store.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
     if (error) throw error;
     return data || [];
