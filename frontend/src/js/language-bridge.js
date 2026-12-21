@@ -19,7 +19,7 @@ function translateText(node, lang) {
   const trimmed = current.trim();
   if (lang === "en") {
     if (Object.prototype.hasOwnProperty.call(translations, trimmed)) {
-      if (!originalText.has(node)) originalText.set(node, current);
+      originalText.set(node, current);
       const leading = current.match(/^\s*/)?.[0] || "";
       const trailing = current.match(/\s*$/)?.[0] || "";
       const translated = translations[trimmed];
@@ -28,7 +28,7 @@ function translateText(node, lang) {
     }
     const prefix = Object.keys(translations).find(key => key.endsWith(" ") && trimmed.startsWith(key));
     if (prefix) {
-      if (!originalText.has(node)) originalText.set(node, current);
+      originalText.set(node, current);
       const leading = current.match(/^\s*/)?.[0] || "";
       node.nodeValue = leading + translations[prefix] + trimmed.slice(prefix.length);
     }
