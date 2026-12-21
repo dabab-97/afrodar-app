@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
         const sdgRate = Number(body.sdg_rate_per_usd);
         const rateDate = String(body.sdg_rate_date ?? "");
         if (!Number.isFinite(sdgRate) || sdgRate <= 0 || sdgRate > 100000000 ||
-            !/^\d{4}-\\d{2}-\\d{2}$/.test(rateDate) || Number.isNaN(Date.parse(rateDate))) {
+            !/^\d{4}-\d{2}-\d{2}$/.test(rateDate) || Number.isNaN(Date.parse(rateDate))) {
           return fail("أدخل سعر الجنيه السوداني وتاريخ النشرة الرسمية بصورة صحيحة.");
         }
         const { error: fxError } = await admin.from("platform_fx_rates").upsert({
