@@ -158,6 +158,7 @@ function renderUsers(users) {
       <h2>${escapeHtml(user.display_name || "مستخدم بدون اسم")}</h2>
       <div class="user-email">${escapeHtml(user.email || "لا يوجد بريد إلكتروني")}</div>
       <div class="meta">الدولة: ${escapeHtml(user.country_code || "غير محددة")}<br>الحساب: ${escapeHtml(user.account_status || "غير معروف")}<br>تأكيد البريد: ${user.email_confirmed ? "مؤكد" : "غير مؤكد"}<br>تاريخ التسجيل: ${escapeHtml(user.created_at ? new Date(user.created_at).toLocaleString("ar") : "غير متوفر")}</div>
+      <div class="card-actions"><button class="action reject delete-user" data-action="delete-user" data-id="${escapeHtml(user.id)}" data-email="${escapeHtml(user.email || "")}" data-name="${escapeHtml(user.display_name || "مستخدم بدون اسم")}" type="button">حذف الحساب</button></div>
     </div></article>`).join("")}</div>`;
   queueContent.querySelector("#back-to-queues").addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === "requests"));
@@ -170,6 +171,7 @@ async function loadUsers() {
   setStatus("جاري تحميل حسابات المستخدمين…");
   try {
     const data = await callAdmin({ action: "list_users" });
+    counters.users.textContent = (data.users || []).length;
     statusEl.hidden = true;
     statusEl.textContent = "";
     statusEl.className = "status-card";
@@ -238,6 +240,26 @@ document.querySelector("#refresh-queue").addEventListener("click", loadQueue);
 document.querySelector("#users-card").addEventListener("click", loadUsers);
 
 queueContent.addEventListener("click", async (event) => {
+  const deleteUserButton = event.target.closest('button[data-action="delete-user"]');
+  if (deleteUserButton) {
+    const id = deleteUserButton.dataset.id;
+    const email = deleteUserButton.dataset.email || "بدون بريد";
+    const displayName = deleteUserButton.dataset.name || "مستخدم";
+    const confirmed = window.confirm(
+      `تأكيد حذف حساب المستخدم؟\n\nالاسم: ${displayName}\nالبريد: ${email}\n\nسيتم تعطيل الحساب نهائياً ومنع تسجيل الدخول. ستظل بياناته ومحتوياته محفوظة في المنصة.`
+    );
+    if (!confirmed) return;
+    deleteUserButton.disabled = true;
+    try {
+      await callAdmin({ action: "delete_user", id });
+      await loadUsers();
+      setStatus(`تم حذف حساب ${displayName} بنجاح. بياناته السابقة محفوظة.`, "success");
+    } catch (error) {
+      deleteUserButton.disabled = false;
+      setStatus(error.message, "error");
+    }
+    return;
+  }
   const deleteButton = event.target.closest('button[data-action="delete-dispute"]');
   if (deleteButton) {
     const id = deleteButton.dataset.id;
