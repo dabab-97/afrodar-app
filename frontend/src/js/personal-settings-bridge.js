@@ -19,6 +19,7 @@ let busy=false;
 let lastPanel=null;
 
 let avatarLoadPromise=null;
+let loadedAvatarUrl=null;
 function applyAvatarImage(container,url) {
   if(!container || !url) return;
   const image=container.querySelector('img[data-afrodar-personal-avatar]');
@@ -35,24 +36,29 @@ function applyAvatarImage(container,url) {
   container.style.overflow='hidden';
   container.style.borderRadius='9999px';
 }
-async function loadPersonalAvatar(target) {
-  if(!target || !window.AfrodarProfile?.getMine) return;
+async function loadPersonalAvatar() {
+  if(!window.AfrodarProfile?.getMine) return;
   try {
-    const profile=await window.AfrodarProfile.getMine();
+    if(!avatarLoadPromise) avatarLoadPromise=window.AfrodarProfile.getMine();
+    const profile=await avatarLoadPromise;
     if(!profile?.avatar_url) return;
+    loadedAvatarUrl=profile.avatar_url;
     const summary=[...document.querySelectorAll('button')].find(button=>
       (button.innerText||button.textContent||'').includes('إدارة الحساب الشخصي') ||
       (button.innerText||button.textContent||'').includes('Personal account')
     );
-    const summaryAvatar=summary?.querySelector('span.h-14.w-14');
-    applyAvatarImage(summaryAvatar,profile.avatar_url);
-    const pageAvatar=target.panel.querySelector('span.h-16.w-16');
-    applyAvatarImage(pageAvatar,profile.avatar_url);
+    applyAvatarImage(summary?.querySelector('span.h-14.w-14'),loadedAvatarUrl);
+    const personalPageVisible=[...document.querySelectorAll('label')].some(label=>
+      /رقم الهاتف الشخصي|Personal phone/i.test(label.innerText||label.textContent||'')
+    );
+    if(personalPageVisible) {
+      document.querySelectorAll('span.h-16.w-16').forEach(node=>applyAvatarImage(node,loadedAvatarUrl));
+    }
   } catch(error) {
+    avatarLoadPromise=null;
     console.warn('[Afrodar personal settings] profile photo unavailable',error);
   }
 }
-
 
 function labelControl(key) {
   const candidates=[...document.querySelectorAll('label')];
@@ -188,7 +194,7 @@ async function attachPersonalSettings() {
   lastPanel=target.panel;
   try {
     await loadPersonalFields(target);
-    await loadPersonalAvatar(target);
+    await loadPersonalAvatar();
     target.save.addEventListener('click',event=>{
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -198,7 +204,8 @@ async function attachPersonalSettings() {
     showMessage(target.panel,error?.message || 'تعذر تحميل بيانات الحساب من قاعدة البيانات.','error');
   }
 }
-window.addEventListener('afrodar:profile-ready',()=>{ lastPanel=null; void attachPersonalSettings(); });
+window.addEventListener('afrodar:profile-ready',()=>{ avatarLoadPromise=null; lastPanel=null; void loadPersonalAvatar(); void attachPersonalSettings(); });
 const observer=new MutationObserver(()=>{ void attachPersonalSettings(); });
 observer.observe(document.documentElement,{childList:true,subtree:true});
+void loadPersonalAvatar();
 void attachPersonalSettings();
