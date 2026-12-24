@@ -2,7 +2,7 @@ import { supabase, afrodarAuth } from './data/supabase-client.js';
 
 const BUCKET = 'reels';
 const MAX_SIZE = 150 * 1024 * 1024;
-const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null };
+const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map() };
 
 const style = document.createElement('style');
 style.textContent = `
@@ -28,6 +28,14 @@ style.textContent = `
 .af-tiktok-sound{font-size:12px;opacity:.9;margin-top:8px}
 .af-tiktok-empty{height:100%;min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:white;text-align:center;padding:30px;background:radial-gradient(ellipse at 50% 40%,#17375e,#050b14 70%)}
 .af-tiktok-empty button{border:0;border-radius:999px;padding:12px 20px;background:#b18b25;color:#071f45;font-weight:900}
+.af-reel-comments{position:absolute;z-index:8;left:10px;right:10px;bottom:12px;max-height:48%;display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:18px;background:#fff;color:#17243a;box-shadow:0 12px 36px #0008;direction:rtl}
+.af-reel-comments-head{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+.af-reel-comments-list{min-height:20px;max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.af-reel-comment{padding:8px 10px;border-radius:10px;background:#f2f4f7;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.af-reel-comment small{display:block;color:#718096;font-size:10px;margin-bottom:2px}
+.af-reel-comments form{display:flex;gap:7px}
+.af-reel-comments input{min-width:0;flex:1;border:1px solid #dbe2ea;border-radius:999px;padding:10px 12px;background:#fff;color:#17243a}
+.af-reel-comments form button{border:0;border-radius:999px;padding:0 15px;background:#10284f;color:#fff;font-weight:900}
 `;
 document.head.append(style);
 
@@ -77,6 +85,73 @@ function makeAction(symbol, label, onClick){
   return button;
 }
 
+async function loadEngagement(reels){
+  state.userId = null; state.userName = 'مستخدم أفرو دار';
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    state.userId = authData?.user?.id || null;
+    if (state.userId) {
+      const { data: ownProfile } = await supabase.from('profiles').select('display_name').eq('id', state.userId).maybeSingle();
+      if (ownProfile?.display_name) state.userName = ownProfile.display_name;
+    }
+  } catch {}
+  const ids = reels.map(item => item.id).filter(Boolean);
+  state.likes.clear(); state.comments.clear();
+  if (!ids.length) return;
+  const [likesResult, commentsResult] = await Promise.all([
+    supabase.from('reel_likes').select('reel_id,user_id').in('reel_id', ids).limit(10000),
+    supabase.from('reel_comments').select('id,reel_id,user_id,content,created_at').in('reel_id', ids).order('created_at', { ascending: true }).limit(1000)
+  ]);
+  if (likesResult.error) throw likesResult.error;
+  if (commentsResult.error) throw commentsResult.error;
+  for (const row of likesResult.data || []) {
+    const current = state.likes.get(row.reel_id) || { count: 0, liked: false };
+    current.count += 1;
+    if (state.userId && row.user_id === state.userId) current.liked = true;
+    state.likes.set(row.reel_id, current);
+  }
+  for (const row of commentsResult.data || []) {
+    const list = state.comments.get(row.reel_id) || [];
+    list.push({ ...row, name: row.user_id === state.userId ? state.userName : 'مستخدم أفرو دار' });
+    state.comments.set(row.reel_id, list);
+  }
+}
+function renderComments(card, reel, countNode){
+  card.querySelector('.af-reel-comments')?.remove();
+  const panel = document.createElement('section'); panel.className = 'af-reel-comments';
+  const head = document.createElement('div'); head.className = 'af-reel-comments-head';
+  const title = document.createElement('span'); title.textContent = 'التعليقات';
+  const close = document.createElement('button'); close.type = 'button'; close.textContent = '✕'; close.setAttribute('aria-label','إغلاق التعليقات');
+  close.addEventListener('click',()=>panel.remove()); head.append(title,close);
+  const list = document.createElement('div'); list.className = 'af-reel-comments-list';
+  const draw = () => {
+    list.replaceChildren(); const rows = state.comments.get(reel.id) || [];
+    if (!rows.length) { const empty=document.createElement('p'); empty.textContent='لسه ما في تعليقات. كن أول زول يعلّق.'; empty.style.cssText='font-size:12px;color:#718096;text-align:center;padding:10px'; list.append(empty); }
+    for (const item of rows) {
+      const node=document.createElement('div'); node.className='af-reel-comment';
+      const author=document.createElement('small'); author.textContent=item.name || 'مستخدم أفرو دار';
+      const body=document.createElement('span'); body.textContent=item.content; node.append(author,body); list.append(node);
+    }
+    title.textContent='التعليقات · '+rows.length; countNode.textContent=String(rows.length);
+  };
+  draw();
+  const form=document.createElement('form');
+  const input=document.createElement('input'); input.type='text'; input.maxLength=1000; input.placeholder='اكتب تعليقك...'; input.setAttribute('aria-label','اكتب تعليقك');
+  const send=document.createElement('button'); send.type='submit'; send.textContent='إرسال'; form.append(input,send);
+  form.addEventListener('submit',async event=>{
+    event.preventDefault(); const content=input.value.trim(); if(!content)return;
+    if(!state.userId){showToast('سجّل الدخول عشان تقدر تعلّق.');return;}
+    send.disabled=true;
+    try{
+      const {data,error}=await supabase.from('reel_comments').insert({reel_id:reel.id,user_id:state.userId,content}).select('id,reel_id,user_id,content,created_at').single();
+      if(error)throw error;
+      const rows=state.comments.get(reel.id)||[]; rows.push({...data,name:state.userName}); state.comments.set(reel.id,rows); input.value=''; draw();
+    }catch(error){console.error('[Afrodar reels] comment failed',error);showToast('تعذّر إرسال التعليق. حاول تاني.');}
+    finally{send.disabled=false;}
+  });
+  panel.append(head,list,form); card.append(panel); input.focus();
+}
+
 function addReel(reel){
   if(!state.feed || state.feed.querySelector('[data-af-reel="' + reel.id + '"]')) return;
   const card = document.createElement('article');
@@ -104,16 +179,27 @@ function addReel(reel){
 
   const actions = document.createElement('div');
   actions.className = 'af-tiktok-side';
-  let liked = false;
-  let likeCount = 0;
-  const like = makeAction('♡','إعجاب',()=>{
-    liked = !liked;
-    likeCount += liked ? 1 : -1;
-    like.firstChild.textContent = liked ? '♥' : '♡';
-    like.firstChild.style.color = liked ? '#ff3158' : '#fff';
-    like.lastChild.textContent = liked ? 'تم الإعجاب' : 'إعجاب';
+  const initialLike = state.likes.get(reel.id) || { count: 0, liked: false };
+  let liked = initialLike.liked; let likeCount = initialLike.count;
+  const like = makeAction(liked?'♥':'♡',liked?'إلغاء الإعجاب':'إعجاب',async()=>{
+    if(!state.userId){showToast('سجّل الدخول عشان تقدر تعمل إعجاب.');return;}
+    like.disabled=true;
+    try{
+      if(liked){
+        const {error}=await supabase.from('reel_likes').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
+        if(error)throw error; liked=false; likeCount=Math.max(0,likeCount-1);
+      }else{
+        const {error}=await supabase.from('reel_likes').insert({reel_id:reel.id,user_id:state.userId});
+        if(error && error.code!=='23505')throw error; liked=true; if(!error)likeCount+=1;
+      }
+      state.likes.set(reel.id,{count:likeCount,liked}); like.firstChild.textContent=liked?'♥':'♡';
+      like.firstChild.style.color=liked?'#ff3158':'#fff'; like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب';
+    }catch(error){console.error('[Afrodar reels] like failed',error);showToast('تعذّر حفظ الإعجاب. حاول تاني.');}
+    finally{like.disabled=false;}
   });
-  const comment = makeAction('▢','تعليق',()=>showToast('التعليقات حنضيفها في المرحلة الجاية.'));
+  like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب'; like.firstChild.style.color=liked?'#ff3158':'#fff';
+  const comments = makeAction('▢','تعليقات',()=>renderComments(card,reel,comments.lastChild));
+  comments.lastChild.textContent=(state.comments.get(reel.id)||[]).length.toLocaleString('en-US')+' تعليق';
   const share = makeAction('↗','مشاركة',async()=>{
     try{
       if(navigator.share) await navigator.share({title:'ريل من أفرو دار',text:reel.caption || 'شاهد هذا الريل',url:reel.url});
@@ -126,7 +212,7 @@ function addReel(reel){
     sound.firstChild.textContent = video.muted ? '♪' : '♫';
     sound.lastChild.textContent = video.muted ? 'الصوت' : 'كتم';
   });
-  actions.append(like,comment,share,sound);
+  actions.append(like,comments,share,sound);
 
   const meta = document.createElement('div');
   meta.className = 'af-tiktok-meta';
@@ -185,6 +271,7 @@ async function loadReels(){
       try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',item.user_id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
       rows.push({id:item.id,url,caption:item.caption,name});
     }
+    await loadEngagement(rows);
     for(const reel of rows) addReel(reel);
     if(!rows.length) showEmpty();
   }catch(error){
