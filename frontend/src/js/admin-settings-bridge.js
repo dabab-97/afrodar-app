@@ -120,6 +120,14 @@ const observer = new MutationObserver(() => {
     scheduled = false;
     void attachAdminEntry();
 
+  });
+});
+observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['lang', 'dir'] });
+window.addEventListener('storage', event => {
+  if (event.key === 'afrodar-language') void attachAdminEntry();
+});
+void attachAdminEntry();
+
 const ADMIN_NOTICE_ID = 'afrodar-admin-review-notice';
 const ADMIN_TOAST_ID = 'afrodar-admin-review-toast';
 let noticeTimer = null;
@@ -224,10 +232,4 @@ afrodarAuth.onAuthStateChange((event, session) => {
   else void refreshAdminNotice();
 });
 startAdminNotice();
-  });
-});
-observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['lang', 'dir'] });
-window.addEventListener('storage', event => {
-  if (event.key === 'afrodar-language') void attachAdminEntry();
-});
-void attachAdminEntry();
+
