@@ -26,9 +26,8 @@ async function withAvatar(row) {
   let avatarUrl = null;
   let coverUrl = null;
   if (row?.cover_path) {
-    const { data, error } = await supabase.storage.from('profile-covers').createSignedUrl(row.cover_path, 604800);
-    if (error) console.warn('[Afrodar profile] cover URL unavailable', error);
-    coverUrl = data?.signedUrl || null;
+    // Profile covers are public profile media; avoid expiring signed URLs for the banner.
+    coverUrl = supabase.storage.from('profile-covers').getPublicUrl(row.cover_path).data.publicUrl || null;
   }
   if (row?.avatar_path) {
     const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(row.avatar_path, 3600);
