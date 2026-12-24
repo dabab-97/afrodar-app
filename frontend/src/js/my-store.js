@@ -302,14 +302,16 @@ function renderMerchantDashboard(products = []) {
     total + (Array.isArray(item.image_urls) ? item.image_urls.length : 0), 0);
   const totalStock = currentStoreProducts.reduce((total, item) => total + Math.max(0, Number(item.quantity) || 0), 0);
   const lowStock = currentStoreProducts.filter(item => Number(item.quantity) <= 5).length;
-  const pending = currentStoreProducts.filter(item => item.moderation_status === 'pending').length;\n  const rejected = currentStoreProducts.filter(item => item.moderation_status === 'rejected').length;
+  const pending = currentStoreProducts.filter(item => item.moderation_status === 'pending').length;
+  const rejected = currentStoreProducts.filter(item => item.moderation_status === 'rejected').length;
   const metrics = isLarge
     ? [
         ['إجمالي المنتجات', String(currentStoreProducts.length), 'كل المنتجات المسجلة في متجرك'],
         ['إجمالي المخزون', totalStock.toLocaleString('ar'), 'مجموع الكميات المتاحة حالياً'],
         ['مخزون منخفض', String(lowStock), 'منتجات كميتها 5 أو أقل'],
         ['سعة الصور', currentStoreImageCount + ' / ' + imageLimit, 'صورة مستخدمة من السعة المتاحة'],
-        ['بانتظار المراجعة', String(pending), 'منتجات تنتظر قرار الإدارة'],\n        ['منتجات مرفوضة', String(rejected), 'افتح المنتج لمعرفة السبب وإعادة إرساله']
+        ['بانتظار المراجعة', String(pending), 'منتجات تنتظر قرار الإدارة'],
+        ['منتجات مرفوضة', String(rejected), 'افتح المنتج لمعرفة السبب وإعادة إرساله']
       ]
     : [
         ['منتجات متجرك', String(currentStoreProducts.length), 'عدد المنتجات المسجلة'],
