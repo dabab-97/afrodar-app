@@ -21,6 +21,61 @@ let selectedPlan = null;
 let currencyByCountry = new Map();
 let currentStoreImageCount = 0;
 let currentStoreProducts = [];
+let merchantReview = { store: { status: "pending", reason: null }, products: {} };
+async function loadMerchantReview() {
+  const { data, error } = await supabase.functions.invoke("merchant-review", {
+    body: { action: "status", store_id: activeStore.id }
+  });
+  if (error) {
+    let message = error.message || "تعذر تحميل حالة المراجعة.";
+    try { const detail = await error.context?.json?.(); if (detail?.error) message = detail.error; } catch {}
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  merchantReview = { store: data.store || { status: "pending", reason: null }, products: data.products || {} };
+  const state = $("#store-state");
+  if (state) {
+    const labels = { pending: "قيد مراجعة الإدارة", approved: "منشور", rejected: "مرفوض" };
+    state.textContent = labels[merchantReview.store.status] || "قيد المراجعة";
+    state.dataset.reviewStatus = merchantReview.store.status;
+  }
+  const summary = document.querySelector(".store-summary");
+  summary?.querySelector("#store-resubmit")?.remove();
+  summary?.querySelector("#store-review-reason")?.remove();
+  if (merchantReview.store.status === "rejected") {
+    if (merchantReview.store.reason) {
+      const reason = document.createElement("p");
+      reason.id = "store-review-reason";
+      reason.className = "status error";
+      reason.textContent = "سبب الرفض: " + merchantReview.store.reason;
+      summary?.after(reason);
+    }
+    const retry = document.createElement("button");
+    retry.id = "store-resubmit";
+    retry.type = "button";
+    retry.className = "secondary";
+    retry.textContent = "إعادة إرسال المتجر للمراجعة";
+    summary?.append(retry);
+  }
+}
+async function resubmitStore() {
+  const button = $("#store-resubmit");
+  if (!button || !activeStore) return;
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.functions.invoke("merchant-review", {
+      body: { action: "resubmit_store", store_id: activeStore.id }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    await refreshPage();
+    status($("#store-status"), "تمت إعادة إرسال المتجر للمراجعة. سيظل مخفياً عن العامة حتى الموافقة.", "success");
+  } catch (error) {
+    button.disabled = false;
+    status($("#store-status"), error?.message || "تعذرت إعادة إرسال المتجر.", "error");
+  }
+}
+
 const currencyNames = {"AED":"الدرهم الإماراتي","BHD":"الدينار البحريني","DZD":"الدينار الجزائري","DJF":"الفرنك الجيبوتي","EGP":"الجنيه المصري","IQD":"الدينار العراقي","JOD":"الدينار الأردني","KWD":"الدينار الكويتي","KMF":"الفرنك القمري","LBP":"الليرة اللبنانية","LYD":"الدينار الليبي","MAD":"الدرهم المغربي","MRU":"الأوقية الموريتانية","OMR":"الريال العُماني","QAR":"الريال القطري","SAR":"الريال السعودي","SDG":"الجنيه السوداني","SOS":"الشلن الصومالي","SYP":"الليرة السورية","TND":"الدينار التونسي","USD":"الدولار الأمريكي","YER":"الريال اليمني"};
 function currencyLabel(code) {
   return code + ' — ' + (currencyNames[code] || 'عملة محفوظة سابقاً');
@@ -247,19 +302,19 @@ function renderMerchantDashboard(products = []) {
     total + (Array.isArray(item.image_urls) ? item.image_urls.length : 0), 0);
   const totalStock = currentStoreProducts.reduce((total, item) => total + Math.max(0, Number(item.quantity) || 0), 0);
   const lowStock = currentStoreProducts.filter(item => Number(item.quantity) <= 5).length;
-  const pending = currentStoreProducts.filter(item => item.moderation_status !== 'approved').length;
+  const pending = currentStoreProducts.filter(item => item.moderation_status === 'pending').length;\n  const rejected = currentStoreProducts.filter(item => item.moderation_status === 'rejected').length;
   const metrics = isLarge
     ? [
         ['إجمالي المنتجات', String(currentStoreProducts.length), 'كل المنتجات المسجلة في متجرك'],
         ['إجمالي المخزون', totalStock.toLocaleString('ar'), 'مجموع الكميات المتاحة حالياً'],
         ['مخزون منخفض', String(lowStock), 'منتجات كميتها 5 أو أقل'],
         ['سعة الصور', currentStoreImageCount + ' / ' + imageLimit, 'صورة مستخدمة من السعة المتاحة'],
-        ['بانتظار المراجعة', String(pending), 'منتجات لم تعتمد بعد']
+        ['بانتظار المراجعة', String(pending), 'منتجات تنتظر قرار الإدارة'],\n        ['منتجات مرفوضة', String(rejected), 'افتح المنتج لمعرفة السبب وإعادة إرساله']
       ]
     : [
         ['منتجات متجرك', String(currentStoreProducts.length), 'عدد المنتجات المسجلة'],
         ['صور المنتجات', currentStoreImageCount + ' / ' + imageLimit, 'صورة مستخدمة من السعة المتاحة'],
-        ['بانتظار المراجعة', String(pending), 'تابع حالة منتجاتك من القائمة']
+        ['بانتظار المراجعة', String(pending), 'منتجات تنتظر قرار الإدارة'],\n        ['منتجات مرفوضة', String(rejected), 'افتح المنتج لمعرفة السبب وإعادة إرساله']
       ];
   const tiles = dashboard.querySelector('.dashboard-tiles');
   if (!tiles) return;
@@ -303,11 +358,11 @@ function productCard(product) {
   info.append(title, meta);
   const state = document.createElement('span');
   state.className = 'pill';
-  state.textContent = product.publication_status === 'published' ? 'منشور' : product.publication_status === 'archived' ? 'مؤرشف' : 'مسودة';
+  state.textContent = product.moderation_status === 'pending' ? 'قيد المراجعة' : product.moderation_status === 'rejected' ? 'مرفوض' : product.publication_status === 'published' ? 'منشور' : product.publication_status === 'archived' ? 'مؤرشف' : 'مسودة';
   head.append(info, state);
   const review = document.createElement('div');
   review.className = 'meta';
-  review.textContent = 'المراجعة: ' + (product.moderation_status === 'approved' ? 'مقبول' : product.moderation_status === 'rejected' ? 'مرفوض' : 'بانتظار المراجعة');
+  const productReview = merchantReview.products[product.id] || {};\n  review.textContent = 'حالة المراجعة: ' + (product.moderation_status === 'approved' ? 'مقبول ومنشور' : product.moderation_status === 'rejected' ? 'مرفوض' : 'قيد المراجعة');\n  if (product.moderation_status === 'rejected' && productReview.reason) {\n    const reason = document.createElement('p'); reason.className = 'status error'; reason.textContent = 'سبب الرفض: ' + productReview.reason; card.append(reason);\n  }
   const description = document.createElement('p');
   description.className = 'meta';
   description.textContent = product.description || 'لا يوجد وصف.';
@@ -316,7 +371,7 @@ function productCard(product) {
   const edit = document.createElement('button');
   edit.type = 'button'; edit.className = 'secondary'; edit.textContent = 'تعديل البيانات';
   edit.addEventListener('click', () => beginProductEdit(product));
-  actions.append(edit);
+  actions.append(edit);\n  if (product.moderation_status === 'rejected') {\n    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'secondary'; retry.textContent = 'إعادة إرسال للمراجعة';\n    retry.addEventListener('click', async () => {\n      retry.disabled = true;\n      try {\n        const { data, error } = await supabase.functions.invoke('merchant-review', { body: { action: 'resubmit_product', store_id: activeStore.id, product_id: product.id } });\n        if (error) throw error; if (data?.error) throw new Error(data.error);\n        await loadMerchantReview(); await loadProducts(); status($('#product-status'), 'تمت إعادة إرسال المنتج للمراجعة.', 'success');\n      } catch (error) { retry.disabled = false; status($('#product-status'), error?.message || 'تعذرت إعادة إرسال المنتج.', 'error'); }\n    });\n    actions.append(retry);\n  }
   if (Array.isArray(product.image_urls) && product.image_urls.length) {
     const image = document.createElement('img');
     image.src = product.image_urls[0];
@@ -400,7 +455,7 @@ async function deleteCurrentStore() {
   } catch (error) { status(box, error?.message || 'حصل خطأ أثناء حذف المتجر.', 'error'); }
   finally { button.disabled = false; }
 }
-$('#delete-store')?.addEventListener('click', deleteCurrentStore);
+$('#delete-store')?.addEventListener('click', deleteCurrentStore);\ndocument.addEventListener('click', (event) => { if (event.target.closest('#store-resubmit')) resubmitStore(); });
 
 async function refreshPage() {
   const store = await fetchStore();
