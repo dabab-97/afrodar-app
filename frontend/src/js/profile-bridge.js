@@ -30,9 +30,8 @@ async function withAvatar(row) {
     coverUrl = supabase.storage.from('profile-covers').getPublicUrl(row.cover_path).data.publicUrl || null;
   }
   if (row?.avatar_path) {
-    const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(row.avatar_path, 3600);
-    if (error) console.warn('[Afrodar profile] avatar URL unavailable', error);
-    avatarUrl = data?.signedUrl || null;
+    // Profile avatars are public profile media, matching the public cover bucket.
+    avatarUrl = supabase.storage.from('profile-photos').getPublicUrl(row.avatar_path).data.publicUrl || null;
   }
   return { ...row, avatar_url: avatarUrl, cover_url: coverUrl };
 }
@@ -41,9 +40,7 @@ export const afrodarProfile = {
     const user = await requireUser();
     const row = await profileRow(user);
     if (!row?.avatar_path) return null;
-    const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(row.avatar_path, 3600);
-    if (error) throw error;
-    return data?.signedUrl || null;
+    return supabase.storage.from('profile-photos').getPublicUrl(row.avatar_path).data.publicUrl || null;
   },
   async getMine() {
     const user = await requireUser();
