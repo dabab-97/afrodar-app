@@ -316,7 +316,8 @@ function renderMerchantDashboard(products = []) {
     : [
         ['منتجات متجرك', String(currentStoreProducts.length), 'عدد المنتجات المسجلة'],
         ['صور المنتجات', currentStoreImageCount + ' / ' + imageLimit, 'صورة مستخدمة من السعة المتاحة'],
-        ['بانتظار المراجعة', String(pending), 'منتجات تنتظر قرار الإدارة'],\n        ['منتجات مرفوضة', String(rejected), 'افتح المنتج لمعرفة السبب وإعادة إرساله']
+        ['بانتظار المراجعة', String(pending), 'منتجات تنتظر قرار الإدارة'],
+        ['منتجات مرفوضة', String(rejected), 'افتح المنتج لمعرفة السبب وإعادة إرساله']
       ];
   const tiles = dashboard.querySelector('.dashboard-tiles');
   if (!tiles) return;
@@ -364,7 +365,11 @@ function productCard(product) {
   head.append(info, state);
   const review = document.createElement('div');
   review.className = 'meta';
-  const productReview = merchantReview.products[product.id] || {};\n  review.textContent = 'حالة المراجعة: ' + (product.moderation_status === 'approved' ? 'مقبول ومنشور' : product.moderation_status === 'rejected' ? 'مرفوض' : 'قيد المراجعة');\n  if (product.moderation_status === 'rejected' && productReview.reason) {\n    const reason = document.createElement('p'); reason.className = 'status error'; reason.textContent = 'سبب الرفض: ' + productReview.reason; card.append(reason);\n  }
+  const productReview = merchantReview.products[product.id] || {};
+  review.textContent = 'حالة المراجعة: ' + (product.moderation_status === 'approved' ? 'مقبول ومنشور' : product.moderation_status === 'rejected' ? 'مرفوض' : 'قيد المراجعة');
+  if (product.moderation_status === 'rejected' && productReview.reason) {
+    const reason = document.createElement('p'); reason.className = 'status error'; reason.textContent = 'سبب الرفض: ' + productReview.reason; card.append(reason);
+  }
   const description = document.createElement('p');
   description.className = 'meta';
   description.textContent = product.description || 'لا يوجد وصف.';
@@ -373,7 +378,19 @@ function productCard(product) {
   const edit = document.createElement('button');
   edit.type = 'button'; edit.className = 'secondary'; edit.textContent = 'تعديل البيانات';
   edit.addEventListener('click', () => beginProductEdit(product));
-  actions.append(edit);\n  if (product.moderation_status === 'rejected') {\n    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'secondary'; retry.textContent = 'إعادة إرسال للمراجعة';\n    retry.addEventListener('click', async () => {\n      retry.disabled = true;\n      try {\n        const { data, error } = await supabase.functions.invoke('merchant-review', { body: { action: 'resubmit_product', store_id: activeStore.id, product_id: product.id } });\n        if (error) throw error; if (data?.error) throw new Error(data.error);\n        await loadMerchantReview(); await loadProducts(); status($('#product-status'), 'تمت إعادة إرسال المنتج للمراجعة.', 'success');\n      } catch (error) { retry.disabled = false; status($('#product-status'), error?.message || 'تعذرت إعادة إرسال المنتج.', 'error'); }\n    });\n    actions.append(retry);\n  }
+  actions.append(edit);
+  if (product.moderation_status === 'rejected') {
+    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'secondary'; retry.textContent = 'إعادة إرسال للمراجعة';
+    retry.addEventListener('click', async () => {
+      retry.disabled = true;
+      try {
+        const { data, error } = await supabase.functions.invoke('merchant-review', { body: { action: 'resubmit_product', store_id: activeStore.id, product_id: product.id } });
+        if (error) throw error; if (data?.error) throw new Error(data.error);
+        await loadMerchantReview(); await loadProducts(); status($('#product-status'), 'تمت إعادة إرسال المنتج للمراجعة.', 'success');
+      } catch (error) { retry.disabled = false; status($('#product-status'), error?.message || 'تعذرت إعادة إرسال المنتج.', 'error'); }
+    });
+    actions.append(retry);
+  }
   if (Array.isArray(product.image_urls) && product.image_urls.length) {
     const image = document.createElement('img');
     image.src = product.image_urls[0];
@@ -457,7 +474,8 @@ async function deleteCurrentStore() {
   } catch (error) { status(box, error?.message || 'حصل خطأ أثناء حذف المتجر.', 'error'); }
   finally { button.disabled = false; }
 }
-$('#delete-store')?.addEventListener('click', deleteCurrentStore);\ndocument.addEventListener('click', (event) => { if (event.target.closest('#store-resubmit')) resubmitStore(); });
+$('#delete-store')?.addEventListener('click', deleteCurrentStore);
+document.addEventListener('click', (event) => { if (event.target.closest('#store-resubmit')) resubmitStore(); });
 
 async function refreshPage() {
   const store = await fetchStore();
