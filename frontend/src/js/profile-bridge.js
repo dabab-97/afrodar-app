@@ -68,7 +68,30 @@ export const afrodarProfile = {
       created_at: item.created_at,
       url: supabase.storage.from('reels').getPublicUrl(item.video_path).data.publicUrl
     }));
-    return { ...(await withAvatar(row)), followers_count: followers.count || 0, following_count: following.count || 0, my_reels: myReels, videos_count: myReels.length };
+    const myReelIds = myReels.map(item => item.id);
+    let receivedLikes = 0;
+    if (myReelIds.length) {
+      const { count, error } = await supabase.from('reel_likes').select('reel_id', { count: 'exact', head: true }).in('reel_id', myReelIds);
+      if (error) throw error;
+      receivedLikes = count || 0;
+    }
+    const { data: likedRows, error: likedError } = await supabase.from('reel_likes')
+      .select('reel_id,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(100);
+    if (likedError) throw likedError;
+    const likedIds = [...new Set((likedRows || []).map(item => item.reel_id))];
+    let likedReels = [];
+    if (likedIds.length) {
+      const { data: likedVideoRows, error: likedVideosError } = await supabase.from('reels')
+        .select('id,caption,video_path,created_at')
+        .in('id', likedIds).eq('status', 'published').eq('visibility', 'everyone');
+      if (likedVideosError) throw likedVideosError;
+      const byId = new Map((likedVideoRows || []).map(item => [item.id, item]));
+      likedReels = likedIds.map(id => byId.get(id)).filter(Boolean).map(item => ({
+        id: item.id, caption: item.caption || '', created_at: item.created_at,
+        url: supabase.storage.from('reels').getPublicUrl(item.video_path).data.publicUrl
+      }));
+    }
+    return { ...(await withAvatar(row)), followers_count: followers.count || 0, following_count: following.count || 0, likes_count: receivedLikes, my_reels: myReels, liked_reels: likedReels, videos_count: myReels.length };
   },
   async updateMine({ displayName, username, bio }) {
     const user = await requireUser();
