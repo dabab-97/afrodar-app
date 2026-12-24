@@ -705,6 +705,7 @@ storeForm.addEventListener('submit', async event => {
       .select('id,user_id,store_name,description,country_code,city,merchant_level,publication_status,store_latitude,store_longitude,store_location_accuracy_meters,created_at').single();
     if (error) throw error;
     renderStore(data);
+    try { await loadMerchantReview(); } catch (reviewError) { console.warn('[Afrodar] Review status refresh failed:', reviewError); }
     status($('#store-status'), 'تم حفظ التعديل وقراءة البيانات المحدّثة بنجاح.', 'success');
   } catch (error) {
     status($('#store-status'), error?.message || 'تعذر حفظ التعديل.', 'error');
