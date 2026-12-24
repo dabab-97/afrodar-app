@@ -41,7 +41,7 @@ async function loadMerchantReview() {
   }
   const summary = document.querySelector(".store-summary");
   summary?.querySelector("#store-resubmit")?.remove();
-  summary?.querySelector("#store-review-reason")?.remove();
+  document.querySelector("#store-review-reason")?.remove();
   if (merchantReview.store.status === "rejected") {
     if (merchantReview.store.reason) {
       const reason = document.createElement("p");
