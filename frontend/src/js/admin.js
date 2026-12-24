@@ -78,12 +78,13 @@ function renderModerationItem(item, isProduct) {
   const location = [item.city || item.business_profiles?.city, item.country_code || item.business_profiles?.country_code].filter(Boolean).join("، ");
   const description = item.description || "لا يوجد وصف إضافي.";
   const price = isProduct ? `<div class="price">${escapeHtml(item.price)} ${escapeHtml(item.currency_code)}</div>` : "";
+  const moderation = `<div class="meta">الحالة: قيد مراجعة الإدارة</div>`;
   const category = isProduct ? `<div class="meta">التصنيف: ${escapeHtml(item.category || "غير محدد")} · الكمية: ${escapeHtml(item.quantity)}</div>` : `<div class="meta">المستوى: ${escapeHtml(item.merchant_level === "large" ? "تاجر كبير" : "تاجر صغير")}</div>`;
   return `<article class="queue-card">
     <div class="media">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy">` : "لا توجد صورة"}</div>
     <div class="card-body"><h2>${escapeHtml(title)}</h2>
       <div class="meta">${isProduct ? `المتجر: ${escapeHtml(store || "غير معروف")} · ` : ""}${escapeHtml(location || "الموقع غير محدد")}</div>
-      ${category}${price}<p class="description">${escapeHtml(description)}</p>
+      ${moderation}${category}${price}<p class="description">${escapeHtml(description)}</p>
       <div class="card-actions">
         <button class="action approve" data-decision="approved" data-kind="${isProduct ? "product" : "store"}" data-id="${escapeHtml(item.id)}" type="button">اعتماد ونشر</button>
         <button class="action reject" data-decision="rejected" data-kind="${isProduct ? "product" : "store"}" data-id="${escapeHtml(item.id)}" type="button">رفض</button>
