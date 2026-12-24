@@ -130,8 +130,6 @@ let currentAdminUserId = null;
 function removeAdminNotice() {
   document.getElementById(ADMIN_NOTICE_ID)?.remove();
   document.getElementById(ADMIN_TOAST_ID)?.remove();
-  if (noticeTimer) clearInterval(noticeTimer);
-  noticeTimer = null;
   previousPendingTotal = null;
   currentAdminUserId = null;
 }
