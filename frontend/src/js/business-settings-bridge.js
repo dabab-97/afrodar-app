@@ -513,14 +513,26 @@ function attach() {
   ensureLogoCard(target);
   ensureBlockPanel(target);
   target.fields.email.readOnly=true;
-  target.panel.addEventListener('click',event=>{
+  const handleSaveClick=event=>{
     const button=event.target.closest('button');
     if(!button||!target.panel.contains(button)) return;
-    if(!['حفظ','Save'].includes((button.textContent||'').trim())) return;
+    const label=(button.textContent||'').trim();
+    if(!/^(حفظ|Save)(\s|$)/i.test(label)) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
     void saveBusiness(target);
+  };
+  target.panel.addEventListener('click',handleSaveClick,true);
+  target.panel.addEventListener('submit',event=>{
+    const submitter=event.submitter;
+    const label=(submitter?.textContent||'').trim();
+    if(submitter && /^(حفظ|Save)(\\s|$)/i.test(label)) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      void saveBusiness(target);
+    }
   },true);
   void loadBusiness(target).catch(error=>showMessage(target.panel,error?.message||'تعذر تحميل بيانات المتجر.','error'));
 }
