@@ -2,6 +2,9 @@
 create index if not exists profile_follows_follower_created_idx on public.profile_follows (follower_user_id, created_at desc);
 create index if not exists profile_follows_followed_created_idx on public.profile_follows (followed_user_id, created_at desc);
 alter table public.profile_follows enable row level security;
+drop policy if exists profile_follows_read_authenticated on public.profile_follows;
+drop policy if exists profile_follows_insert_self on public.profile_follows;
+drop policy if exists profile_follows_delete_self on public.profile_follows;
 revoke all on table public.profile_follows from anon;
 grant select, insert, delete on table public.profile_follows to authenticated;
 drop policy if exists profile_follows_read_participant on public.profile_follows;
