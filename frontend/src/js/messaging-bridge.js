@@ -18,6 +18,81 @@ function timeLabel(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
 }
+const PRESENCE_INTERVAL_MS = 30_000;
+const ONLINE_WINDOW_MS = 90_000;
+let presenceTimer = null;
+let presenceUserId = null;
+let presenceVisibilityHandler = null;
+
+function presenceLabel(lastSeenAt, hidden) {
+  if (hidden) return { online: false, presence: 'الحالة غير متاحة' };
+  if (!lastSeenAt) return { online: false, presence: 'الحالة غير متاحة' };
+  const elapsed = Math.max(0, Date.now() - new Date(lastSeenAt).getTime());
+  if (!Number.isFinite(elapsed)) return { online: false, presence: 'الحالة غير متاحة' };
+  if (elapsed <= ONLINE_WINDOW_MS) return { online: true, presence: 'متصل الآن' };
+  const minutes = Math.floor(elapsed / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const language = (() => { try { return localStorage.getItem('afrodar-language') || 'ar'; } catch { return 'ar'; } })();
+  const number = value => new Intl.NumberFormat(language === 'en' ? 'en' : 'ar').format(value);
+  if (language === 'en') {
+    if (minutes < 1) return { online: false, presence: 'Last seen just now' };
+    if (minutes < 60) return { online: false, presence: `Last seen ${minutes} min ago` };
+    if (hours < 24) return { online: false, presence: `Last seen ${hours} hr ago` };
+    return { online: false, presence: `Last seen ${days} day${days === 1 ? '' : 's'} ago` };
+  }
+  if (minutes < 1) return { online: false, presence: 'آخر ظهور منذ لحظات' };
+  if (minutes < 60) return { online: false, presence: `آخر ظهور منذ ${number(minutes)} دقيقة` };
+  if (hours < 24) return { online: false, presence: `آخر ظهور منذ ${number(hours)} ساعة` };
+  return { online: false, presence: `آخر ظهور منذ ${number(days)} يوم` };
+}
+
+async function writePresence(userId = presenceUserId) {
+  if (!supabase || !userId || document.visibilityState === 'hidden') return;
+  const { error } = await supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', userId);
+  if (error && error.code !== 'PGRST116') console.warn('[Afrodar presence] heartbeat failed', error);
+}
+
+function stopPresenceHeartbeat() {
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = null;
+  presenceUserId = null;
+  if (presenceVisibilityHandler) document.removeEventListener('visibilitychange', presenceVisibilityHandler);
+  presenceVisibilityHandler = null;
+}
+
+function startPresenceHeartbeat(userId) {
+  stopPresenceHeartbeat();
+  if (!supabase || !userId || typeof document === 'undefined') return;
+  presenceUserId = userId;
+  const tick = () => {
+    if (document.visibilityState !== 'hidden') void writePresence(userId);
+  };
+  presenceVisibilityHandler = () => {
+    if (document.visibilityState === 'visible') {
+      tick();
+      if (!presenceTimer) presenceTimer = setInterval(tick, PRESENCE_INTERVAL_MS);
+    } else {
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+  };
+  document.addEventListener('visibilitychange', presenceVisibilityHandler);
+  if (document.visibilityState !== 'hidden') {
+    tick();
+    presenceTimer = setInterval(tick, PRESENCE_INTERVAL_MS);
+  }
+}
+
+if (supabase) {
+  supabase.auth.getSession().then(({ data }) => startPresenceHeartbeat(data.session?.user?.id || null))
+    .catch(error => console.warn('[Afrodar presence] session check failed', error));
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user?.id) startPresenceHeartbeat(session.user.id);
+    else stopPresenceHeartbeat();
+  });
+}
+
 async function mapMessage(row, userId) {
   let attachment;
   if (row.message_type === 'location') {
@@ -61,7 +136,7 @@ export const afrodarMessaging = {
     if (!conversations?.length) return [];
     const otherIds = [...new Set(conversations.map(c => c.participant_one === user.id ? c.participant_two : c.participant_one))];
     const [{ data: profiles, error: profileError }, { data: messages, error: messageError }] = await Promise.all([
-      supabase.from('profiles').select('id,display_name,avatar_path').in('id', otherIds),
+      supabase.from('profiles').select('id,display_name,avatar_path,last_seen_at,hide_last_seen').in('id', otherIds),
       supabase.from('messages').select('id,conversation_id,sender_id,body,message_type,created_at,read_at')
         .in('conversation_id', conversations.map(c => c.id)).order('created_at', { ascending: false }).limit(1000),
     ]);
@@ -70,6 +145,7 @@ export const afrodarMessaging = {
     const profileMap = new Map((profiles || []).map(p => [p.id, {
       name: p.display_name || 'مستخدم أفرو دار',
       avatar_url: p.avatar_path ? (supabase.storage.from('profile-photos').getPublicUrl(p.avatar_path).data.publicUrl || null) : null,
+      ...presenceLabel(p.last_seen_at, p.hide_last_seen),
     }]));
     const latest = new Map();
     const unread = new Map();
@@ -84,8 +160,10 @@ export const afrodarMessaging = {
       return {
         id: c.id, name: profileMap.get(otherId)?.name || 'مستخدم أفرو دار', avatar_url: profileMap.get(otherId)?.avatar_url || null,
         last: preview(last), time: timeLabel(last?.created_at || c.last_message_at),
-        unread: unread.get(c.id) || 0, kind: 'محادثة', presence: 'الحالة غير متاحة',
-        online: false, lastStatus: last?.read_at ? 'read' : 'sent', lastMine: last?.sender_id === user.id,
+        unread: unread.get(c.id) || 0, kind: 'محادثة',
+        presence: profileMap.get(otherId)?.presence || 'الحالة غير متاحة',
+        online: profileMap.get(otherId)?.online || false,
+        lastStatus: last?.read_at ? 'read' : 'sent', lastMine: last?.sender_id === user.id,
       };
     });
   },
@@ -150,6 +228,24 @@ export const afrodarMessaging = {
     await requireUser();
     const { error } = await supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId });
     if (error) throw error;
+  },
+  subscribePresence(callback) {
+    if (!supabase || typeof callback !== 'function') return () => {};
+    let channel = null, cancelled = false;
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (error) throw error;
+      if (!data.user || cancelled) return;
+      channel = supabase.channel('afrodar-profile-presence-' + data.user.id)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, payload => {
+          if (payload.new?.id && payload.new.id !== data.user.id) callback(payload.new);
+        }).subscribe();
+    }).catch(error => console.warn('[Afrodar presence] subscription failed', error));
+    const ticker = setInterval(() => callback({ type: 'tick' }), 30_000);
+    return () => {
+      cancelled = true;
+      clearInterval(ticker);
+      if (channel) void supabase.removeChannel(channel);
+    };
   },
   subscribeIncoming(callback) {
     if (!supabase || typeof callback !== 'function') return () => {};
