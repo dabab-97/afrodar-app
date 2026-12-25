@@ -527,7 +527,7 @@ function attach() {
   target.panel.addEventListener('submit',event=>{
     const submitter=event.submitter;
     const label=(submitter?.textContent||'').trim();
-    if(submitter && /^(حفظ|Save)(\\s|$)/i.test(label)) {
+    if(submitter && /^(حفظ|Save)(\s|$)/i.test(label)) {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
