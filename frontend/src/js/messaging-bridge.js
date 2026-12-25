@@ -61,13 +61,16 @@ export const afrodarMessaging = {
     if (!conversations?.length) return [];
     const otherIds = [...new Set(conversations.map(c => c.participant_one === user.id ? c.participant_two : c.participant_one))];
     const [{ data: profiles, error: profileError }, { data: messages, error: messageError }] = await Promise.all([
-      supabase.from('profiles').select('id,display_name').in('id', otherIds),
+      supabase.from('profiles').select('id,display_name,avatar_path').in('id', otherIds),
       supabase.from('messages').select('id,conversation_id,sender_id,body,message_type,created_at,read_at')
         .in('conversation_id', conversations.map(c => c.id)).order('created_at', { ascending: false }).limit(1000),
     ]);
     if (profileError) throw profileError;
     if (messageError) throw messageError;
-    const names = new Map((profiles || []).map(p => [p.id, p.display_name || 'مستخدم أفرو دار']));
+    const profileMap = new Map((profiles || []).map(p => [p.id, {
+      name: p.display_name || 'مستخدم أفرو دار',
+      avatar_url: p.avatar_path ? (supabase.storage.from('profile-photos').getPublicUrl(p.avatar_path).data.publicUrl || null) : null,
+    }]));
     const latest = new Map();
     const unread = new Map();
     for (const message of messages || []) {
@@ -79,7 +82,7 @@ export const afrodarMessaging = {
       const otherId = c.participant_one === user.id ? c.participant_two : c.participant_one;
       const last = latest.get(c.id);
       return {
-        id: c.id, name: names.get(otherId) || 'مستخدم أفرو دار',
+        id: c.id, name: profileMap.get(otherId)?.name || 'مستخدم أفرو دار', avatar_url: profileMap.get(otherId)?.avatar_url || null,
         last: preview(last), time: timeLabel(last?.created_at || c.last_message_at),
         unread: unread.get(c.id) || 0, kind: 'محادثة', presence: 'الحالة غير متاحة',
         online: false, lastStatus: last?.read_at ? 'read' : 'sent', lastMine: last?.sender_id === user.id,
