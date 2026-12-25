@@ -1,1 +1,1 @@
-import './js/app/claude-react-app.bundle.js?v=20261224-profile-banner-fix4';
+import './js/app/claude-react-app.bundle.js?v=20261226-profile-avatar-overlay1';
