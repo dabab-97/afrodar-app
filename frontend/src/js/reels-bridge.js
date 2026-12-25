@@ -2,7 +2,7 @@ import { supabase, afrodarAuth } from './data/supabase-client.js';
 
 const BUCKET = 'reels';
 const MAX_SIZE = 150 * 1024 * 1024;
-const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map() };
+const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map(), followingIds: new Set() };
 
 const style = document.createElement('style');
 style.textContent = `
@@ -216,16 +216,45 @@ function addReel(reel){
 
   const meta = document.createElement('div');
   meta.className = 'af-tiktok-meta';
+  const authorRow = document.createElement('div');
+  authorRow.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:7px';
   const author = document.createElement('div');
   author.className = 'af-tiktok-author';
-  author.textContent = '@' + (reel.name || 'مستخدم أفرو دار').replace(/^@/,'');
+  author.textContent = '@' + (reel.username || reel.name || 'مستخدم أفرو دار').replace(/^@/,'');
+  if (reel.user_id && reel.user_id !== state.userId) {
+    const follow = document.createElement('button');
+    follow.type = 'button';
+    follow.style.cssText = 'border:1px solid #d6b66b;border-radius:999px;padding:4px 12px;background:#b18b25;color:#071f45;font-size:12px;font-weight:900';
+    const sync = () => { const active = state.followingIds.has(reel.user_id); follow.textContent = active ? 'متابَع' : '＋ متابعة'; follow.setAttribute('aria-pressed', String(active)); };
+    sync();
+    follow.addEventListener('click', async () => {
+      if (!state.userId) { showToast('سجّل الدخول عشان تتابع الحسابات.'); return; }
+      follow.disabled = true;
+      try {
+        if (state.followingIds.has(reel.user_id)) {
+          const { error } = await supabase.from('profile_follows').delete().eq('follower_user_id', state.userId).eq('followed_user_id', reel.user_id);
+          if (error) throw error;
+          state.followingIds.delete(reel.user_id);
+          showToast('تم إلغاء المتابعة.');
+        } else {
+          const { error } = await supabase.from('profile_follows').insert({ follower_user_id: state.userId, followed_user_id: reel.user_id });
+          if (error && error.code !== '23505') throw error;
+          state.followingIds.add(reel.user_id);
+          showToast('بدأت متابعة الحساب.');
+        }
+        sync();
+      } catch (error) { console.error('[Afrodar reels] follow failed', error); showToast('تعذّرت المتابعة حالياً. حاول تاني.'); }
+      finally { follow.disabled = false; }
+    });
+    authorRow.append(author, follow);
+  } else authorRow.append(author);
   const caption = document.createElement('div');
   caption.className = 'af-tiktok-caption';
   caption.textContent = reel.caption || '';
   const audio = document.createElement('div');
   audio.className = 'af-tiktok-sound';
   audio.textContent = '♫ الصوت الأصلي · أفرو دار';
-  meta.append(author,caption,audio);
+  meta.append(authorRow,caption,audio);
   card.append(video,shade,top,actions,meta);
   state.feed.append(card);
   state.videos.set(card,video);
@@ -268,10 +297,16 @@ async function loadReels(){
     for(const item of data){
       const url=supabase.storage.from(BUCKET).getPublicUrl(item.video_path).data.publicUrl;
       let name='مستخدم أفرو دار';
-      try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',item.user_id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
-      rows.push({id:item.id,url,caption:item.caption,name});
+      let username = '';
+      try { const {data:profile}=await supabase.from('profiles').select('display_name,username').eq('id',item.user_id).maybeSingle(); if(profile?.display_name) name=profile.display_name; username=profile?.username||''; } catch {}
+      rows.push({id:item.id,user_id:item.user_id,url,caption:item.caption,name,username});
     }
     await loadEngagement(rows);
+    if (state.userId) {
+      const { data: follows, error: followsError } = await supabase.from('profile_follows').select('followed_user_id').eq('follower_user_id', state.userId);
+      if (followsError) throw followsError;
+      state.followingIds = new Set((follows || []).map(row => row.followed_user_id));
+    }
     for(const reel of rows) addReel(reel);
     if(!rows.length) showEmpty();
   }catch(error){
