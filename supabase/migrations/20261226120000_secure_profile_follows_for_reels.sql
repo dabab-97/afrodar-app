@@ -1,4 +1,11 @@
 -- Secure profile follow relationships for the TikTok-style Reels experience.
+create table if not exists public.profile_follows (
+  follower_user_id uuid not null references auth.users(id) on delete cascade,
+  followed_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_user_id, followed_user_id),
+  constraint profile_follows_no_self check (follower_user_id <> followed_user_id)
+);
 create index if not exists profile_follows_follower_created_idx on public.profile_follows (follower_user_id, created_at desc);
 create index if not exists profile_follows_followed_created_idx on public.profile_follows (followed_user_id, created_at desc);
 alter table public.profile_follows enable row level security;
