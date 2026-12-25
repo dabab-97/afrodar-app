@@ -2,7 +2,7 @@ import { supabase, afrodarAuth } from './data/supabase-client.js';
 
 const BUCKET = 'reels';
 const MAX_SIZE = 150 * 1024 * 1024;
-const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map() };
+const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map(), tab: 'for-you', reels: [], followingIds: new Set() };
 
 const style = document.createElement('style');
 style.textContent = `
@@ -19,6 +19,13 @@ style.textContent = `
 .af-tiktok-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0008 0%,transparent 18%,transparent 54%,#000b 100%)}
 .af-tiktok-top{position:absolute;z-index:4;top:12px;left:0;right:0;display:flex;justify-content:center;gap:24px;color:#ffffffb8;font-weight:800;font-size:15px;text-shadow:0 1px 4px #000}
 .af-tiktok-top strong{color:#fff;border-bottom:2px solid #b18b25;padding-bottom:7px}
+.af-tiktok-tabs{position:sticky;top:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:28px;height:42px;margin-bottom:-42px;pointer-events:none;background:linear-gradient(180deg,#0008,transparent)}
+.af-tiktok-tab{pointer-events:auto;border:0;background:transparent;color:#ffffffb8;padding:7px 2px;font:inherit;font-size:15px;font-weight:900;text-shadow:0 1px 4px #000}
+.af-tiktok-tab[aria-selected=true]{color:#fff;border-bottom:2px solid #b18b25}
+.af-tiktok-author-row{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin-bottom:7px}
+.af-tiktok-author{font-size:15px;font-weight:900;margin:0}
+.af-tiktok-follow{border:1px solid #d6b66b;border-radius:999px;padding:4px 12px;background:#b18b25;color:#071f45;font-size:12px;font-weight:900;white-space:nowrap}
+.af-tiktok-follow.is-following{background:#071f45;color:#fff;border-color:#ffffffa6}
 .af-tiktok-side{position:absolute;z-index:5;right:12px;bottom:118px;display:flex;flex-direction:column;align-items:center;gap:17px}
 .af-tiktok-action{border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:800;text-shadow:0 1px 4px #000;padding:0}
 .af-tiktok-action span:first-child{font-size:29px;line-height:1.2;filter:drop-shadow(0 1px 3px #000)}
@@ -71,6 +78,43 @@ $('#af-reel-file').addEventListener('change', () => {
   $('#af-reel-status').textContent = 'تم اختيار الفيديو. راجع المعاينة ثم انشر.';
 });
 
+function renderTabs(){
+  if(!state.feed) return;
+  let tabs=state.feed.querySelector('.af-tiktok-tabs');
+  if(!tabs){
+    tabs=document.createElement('nav');
+    tabs.className='af-tiktok-tabs';
+    tabs.setAttribute('aria-label','تبويبات الريلز');
+    tabs.innerHTML='<button type="button" class="af-tiktok-tab" data-af-tab="following">أتابع</button><button type="button" class="af-tiktok-tab" data-af-tab="for-you">لك</button>';
+    state.feed.prepend(tabs);
+    tabs.querySelectorAll('[data-af-tab]').forEach(button=>button.addEventListener('click',()=>{
+      state.tab=button.dataset.afTab;
+      updateTabs();
+      renderActiveFeed();
+    }));
+  }
+  updateTabs();
+}
+function updateTabs(){
+  state.feed?.querySelectorAll('[data-af-tab]').forEach(button=>{
+    button.setAttribute('aria-selected',String(button.dataset.afTab===state.tab));
+  });
+}
+function renderActiveFeed(){
+  if(!state.feed) return;
+  state.feed.querySelectorAll('[data-af-reel],[data-af-empty]').forEach(node=>node.remove());
+  state.videos.clear();
+  const visible=state.tab==='following'
+    ? state.reels.filter(reel=>state.followingIds.has(reel.user_id))
+    : state.reels;
+  if(!visible.length){
+    showEmpty(state.tab==='following'
+      ? (state.userId?'لسه ما في فيديوهات من الحسابات البتتابعها. تابع حسابات جديدة عشان تظهر هنا.':'سجّل الدخول عشان تشوف فيديوهات الحسابات البتتابعها.')
+      : 'أول فيديوهات المنصة حتظهر هنا. ارفع أول ريل وابدأ شارك لحظاتك.');
+    return;
+  }
+  for(const reel of visible) addReel(reel);
+}
 function makeAction(symbol, label, onClick){
   const button = document.createElement('button');
   button.type = 'button';
@@ -173,10 +217,6 @@ function addReel(reel){
   const shade = document.createElement('div');
   shade.className = 'af-tiktok-shade';
 
-  const top = document.createElement('div');
-  top.className = 'af-tiktok-top';
-  top.innerHTML = '<span>أتابع</span><strong>لك</strong>';
-
   const actions = document.createElement('div');
   actions.className = 'af-tiktok-side';
   const initialLike = state.likes.get(reel.id) || { count: 0, liked: false };
@@ -216,17 +256,54 @@ function addReel(reel){
 
   const meta = document.createElement('div');
   meta.className = 'af-tiktok-meta';
+  const authorRow = document.createElement('div');
+  authorRow.className = 'af-tiktok-author-row';
   const author = document.createElement('div');
   author.className = 'af-tiktok-author';
-  author.textContent = '@' + (reel.name || 'مستخدم أفرو دار').replace(/^@/,'');
+  author.textContent = '@' + (reel.username || reel.name || 'مستخدم أفرو دار').replace(/^@/,'');
+  if(reel.user_id && reel.user_id!==state.userId){
+    const follow=document.createElement('button');
+    follow.type='button';
+    follow.className='af-tiktok-follow';
+    const syncFollow=()=>{
+      const active=state.followingIds.has(reel.user_id);
+      follow.textContent=active?'متابَع':'＋ متابعة';
+      follow.classList.toggle('is-following',active);
+      follow.setAttribute('aria-pressed',String(active));
+    };
+    syncFollow();
+    follow.addEventListener('click',async()=>{
+      if(!state.userId){showToast('سجّل الدخول عشان تتابع الحسابات.');return;}
+      follow.disabled=true;
+      try{
+        if(state.followingIds.has(reel.user_id)){
+          const {error}=await supabase.from('profile_follows').delete().eq('follower_user_id',state.userId).eq('followed_user_id',reel.user_id);
+          if(error)throw error;
+          state.followingIds.delete(reel.user_id);
+          showToast('تم إلغاء المتابعة.');
+        }else{
+          const {error}=await supabase.from('profile_follows').upsert({follower_user_id:state.userId,followed_user_id:reel.user_id},{onConflict:'follower_user_id,followed_user_id',ignoreDuplicates:true});
+          if(error)throw error;
+          state.followingIds.add(reel.user_id);
+          showToast('بدأت متابعة الحساب.');
+        }
+        syncFollow();
+        if(state.tab==='following') renderActiveFeed();
+      }catch(error){
+        console.error('[Afrodar reels] follow failed',error);
+        showToast(error?.message||'تعذّرت المتابعة حالياً. حاول تاني.');
+      }finally{follow.disabled=false;}
+    });
+    authorRow.append(author,follow);
+  }else authorRow.append(author);
   const caption = document.createElement('div');
   caption.className = 'af-tiktok-caption';
   caption.textContent = reel.caption || '';
   const audio = document.createElement('div');
   audio.className = 'af-tiktok-sound';
   audio.textContent = '♫ الصوت الأصلي · أفرو دار';
-  meta.append(author,caption,audio);
-  card.append(video,shade,top,actions,meta);
+  meta.append(authorRow,caption,audio);
+  card.append(video,shade,actions,meta);
   state.feed.append(card);
   state.videos.set(card,video);
   if(state.observer) state.observer.observe(card);
@@ -240,7 +317,9 @@ function showToast(message){
 
 function showEmpty(message='أول فيديوهات المنصة حتظهر هنا. ارفع أول ريل وابدأ شارك لحظاتك.'){
   if(!state.feed || state.feed.querySelector('[data-af-empty]')) return;
+  const tabs=state.feed.querySelector('.af-tiktok-tabs');
   state.feed.replaceChildren();
+  if(tabs) state.feed.append(tabs);
   const empty=document.createElement('div');
   empty.className='af-tiktok-empty';
   empty.dataset.afEmpty='1';
@@ -255,6 +334,9 @@ async function loadReels(){
   state.loaded=true;
   state.videos.clear();
   state.feed.replaceChildren();
+  state.reels=[];
+  state.followingIds.clear();
+  renderTabs();
   if(!supabase){
     showEmpty('خدمة الفيديو غير متصلة حالياً. حدّث التطبيق أو أعد المحاولة بعد استعادة الاتصال.');
     showToast('تعذر الاتصال بخدمة الريلز.');
@@ -268,12 +350,18 @@ async function loadReels(){
     for(const item of data){
       const url=supabase.storage.from(BUCKET).getPublicUrl(item.video_path).data.publicUrl;
       let name='مستخدم أفرو دار';
-      try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',item.user_id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
-      rows.push({id:item.id,url,caption:item.caption,name});
+      let username='';
+      try{const {data:profile}=await supabase.from('profiles').select('display_name,username').eq('id',item.user_id).maybeSingle();if(profile?.display_name)name=profile.display_name;username=profile?.username||'';}catch{}
+      rows.push({id:item.id,user_id:item.user_id,url,caption:item.caption,name,username});
     }
     await loadEngagement(rows);
-    for(const reel of rows) addReel(reel);
-    if(!rows.length) showEmpty();
+    if(state.userId){
+      const {data:followRows,error:followError}=await supabase.from('profile_follows').select('followed_user_id').eq('follower_user_id',state.userId);
+      if(followError) throw followError;
+      state.followingIds=new Set((followRows||[]).map(row=>row.followed_user_id));
+    }
+    state.reels=rows;
+    renderActiveFeed();
   }catch(error){
     console.error('Afrodar reels load failed:',error);
     state.loaded=false;
@@ -343,11 +431,13 @@ $('#af-reel-publish').addEventListener('click',async()=>{
     const insert=await supabase.from('reels').insert({user_id:session.user.id,video_path:path,caption:$('#af-reel-caption').value.trim(),visibility:$('#af-reel-visibility').value,status:'published',mime_type:file.type,file_size_bytes:file.size}).select('id,video_path,caption').single();
     if(insert.error){await supabase.storage.from(BUCKET).remove([path]);throw insert.error;}
     const url=supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-    let name='مستخدم أفرو دار';
-    try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',session.user.id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
+    let name='مستخدم أفرو دار',username='';
+    try{const {data:profile}=await supabase.from('profiles').select('display_name,username').eq('id',session.user.id).maybeSingle();if(profile?.display_name)name=profile.display_name;username=profile?.username||'';}catch{}
     if(state.feed){
       state.feed.querySelector('[data-af-empty]')?.remove();
-      addReel({id:insert.data.id,url,caption:insert.data.caption,name});
+      const created={id:insert.data.id,user_id:session.user.id,url,caption:insert.data.caption,name,username};
+      state.reels.unshift(created);
+      if(state.tab==='for-you') addReel(created);
       const first=state.feed.querySelector('[data-af-reel]');
       if(first)state.feed.scrollTo({top:0,behavior:'smooth'});
     }
