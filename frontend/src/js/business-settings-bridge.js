@@ -419,6 +419,9 @@ async function loadBusiness(target) {
     showMessage(target.panel,'ما عندك متجر مسجل في قاعدة البيانات حتى الآن. أنشئ متجرك أولاً من شاشة إدارة المتجر.','error');
     return;
   }
+  const {data:profilePrivacy,error:profilePrivacyError}=await supabase.from('profiles')
+    .select('hide_last_seen').eq('id',session.user.id).maybeSingle();
+  if(profilePrivacyError) throw profilePrivacyError;
   activeStore=store;
   lastLoadKey=session.user.id+':'+store.id;
   setReactValue(target.fields.name,store.store_name||'');
@@ -443,7 +446,7 @@ async function loadBusiness(target) {
   ensureCountryOption(target.fields.country,store.country_code);
   setReactValue(target.fields.country,COUNTRY_NAMES[store.country_code]||store.country_code);
   setSwitch('إخفاء رقم الهاتف',store.hide_phone,'Hide phone number');
-  setSwitch('إخفاء آخر ظهور',store.hide_last_seen,'Hide last seen');
+  setSwitch('إخفاء آخر ظهور',profilePrivacy?.hide_last_seen ?? store.hide_last_seen,'Hide last seen');
   const mapValue=(group,dbValue)=>Object.entries(PRIVACY[group]).find(([,value])=>value===dbValue)?.[0];
   const whoSees=mapValue('whoSees',store.who_sees);
   const whoMessage=mapValue('whoCanMessage',store.who_can_message);
@@ -494,6 +497,9 @@ async function saveBusiness(target) {
       .select('id,store_name,description,country_code,city,contact_phone,merchant_level,publication_status,hide_phone,who_sees,hide_last_seen,who_can_message,who_can_see_products,logo_path')
       .single();
     if(error) throw error;
+    const {error:privacyError}=await supabase.from('profiles')
+      .update({hide_last_seen:values.hide_last_seen}).eq('id',session.user.id);
+    if(privacyError) throw privacyError;
     activeStore=data;
     showMessage(target.panel,'تم حفظ بيانات المتجر. إعدادات ظهور المتجر والمنتجات تُطبّق الآن على الدليل والسوق العام. خيار الأصدقاء والمراسلة لم يكتمل بعد.');
   } catch(error) {
