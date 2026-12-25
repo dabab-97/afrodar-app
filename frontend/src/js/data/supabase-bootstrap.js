@@ -1,4 +1,4 @@
-import { afrodarAuth, afrodarData, isSupabaseConfigured } from './supabase-client.js?v=20261221-road-delivery1';
+import { afrodarAuth, afrodarData, isSupabaseConfigured } from './supabase-client.js?v=20261226-presence-privacy1';
 
 const announce = (detail) => {
   window.dispatchEvent(new CustomEvent('afrodar:supabase-status', { detail }));
