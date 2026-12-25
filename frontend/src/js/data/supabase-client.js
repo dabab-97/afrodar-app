@@ -208,11 +208,11 @@ export const afrodarData = {
       theme_preference: themePreference,
     };
     const { data, error } = await supabase.from('profiles').upsert(profile, { onConflict: 'id' })
-      .select('id,display_name,country_code,preferred_language,theme_preference,account_status').single();
+      .select('id,display_name,country_code,preferred_language,theme_preference,hide_last_seen,account_status').single();
     if (error) throw error;
     return data;
   },
-  async updateCurrentProfile({ displayName, countryCode, preferredLanguage, themePreference } = {}) {
+  async updateCurrentProfile({ displayName, countryCode, preferredLanguage, themePreference, hideLastSeen } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
@@ -224,6 +224,7 @@ export const afrodarData = {
       country_code: countryCode === undefined ? (existing?.country_code || null) : countryCode,
       preferred_language: preferredLanguage === undefined ? (existing?.preferred_language || 'ar') : preferredLanguage,
       theme_preference: themePreference === undefined ? (existing?.theme_preference || 'system') : themePreference,
+      hide_last_seen: hideLastSeen === undefined ? Boolean(existing?.hide_last_seen) : Boolean(hideLastSeen),
     };
     if (!['ar', 'en'].includes(next.preferred_language)) throw new Error('اللغة المختارة غير مدعومة حالياً.');
     if (!['system', 'light', 'dark'].includes(next.theme_preference)) throw new Error('خيار المظهر غير صالح.');
@@ -239,7 +240,7 @@ export const afrodarData = {
     if (userError) throw userError;
     if (!userData.user) return null;
     const { data, error } = await supabase.from('profiles')
-      .select('id,display_name,country_code,preferred_language,theme_preference,account_status')
+      .select('id,display_name,country_code,preferred_language,theme_preference,hide_last_seen,account_status')
       .eq('id', userData.user.id).maybeSingle();
     if (error) throw error;
     return data;
@@ -251,7 +252,7 @@ export const afrodarData = {
     if (!userData.user) return null;
     const userId = userData.user.id;
     const [profileResult, settingsResult] = await Promise.all([
-      supabase.from('profiles').select('theme_preference').eq('id', userId).maybeSingle(),
+      supabase.from('profiles').select('theme_preference,hide_last_seen').eq('id', userId).maybeSingle(),
       supabase.from('merchant_settings').select('font_size').eq('user_id', userId).maybeSingle(),
     ]);
     if (profileResult.error) throw profileResult.error;
@@ -259,6 +260,7 @@ export const afrodarData = {
     const themePreference = profileResult.data?.theme_preference;
     return {
       darkMode: themePreference === 'dark',
+      hideLastSeen: Boolean(profileResult.data?.hide_last_seen),
       themePreference: ['dark', 'light', 'system'].includes(themePreference) ? themePreference : 'light',
       fontSize: ['small', 'medium', 'large'].includes(settingsResult.data?.font_size)
         ? settingsResult.data.font_size
@@ -267,7 +269,7 @@ export const afrodarData = {
       fontSizeConfigured: Boolean(settingsResult.data),
     };
   },
-  async updateCurrentAppearance({ darkMode, fontSize } = {}) {
+  async updateCurrentAppearance({ darkMode, fontSize, hideLastSeen } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
@@ -275,6 +277,10 @@ export const afrodarData = {
     if (darkMode !== undefined) {
       if (typeof darkMode !== 'boolean') throw new Error('قيمة الوضع المختار غير صالحة.');
       await this.updateCurrentProfile({ themePreference: darkMode ? 'dark' : 'light' });
+    }
+    if (hideLastSeen !== undefined) {
+      if (typeof hideLastSeen !== 'boolean') throw new Error('قيمة إعداد آخر ظهور غير صالحة.');
+      await this.updateCurrentProfile({ hideLastSeen });
     }
     if (fontSize !== undefined) {
       if (!['small', 'medium', 'large'].includes(fontSize)) throw new Error('حجم الخط المختار غير صالح.');
