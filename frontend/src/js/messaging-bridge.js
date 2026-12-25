@@ -1,4 +1,4 @@
-import { supabase } from './data/supabase-client.js';
+import { supabase } from './data/supabase-client.js?v=20261226-presence-privacy1';
 
 const MEDIA_BUCKET = 'chat-media';
 const MAX_MEDIA_BYTES = 150 * 1024 * 1024;
