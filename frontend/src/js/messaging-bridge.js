@@ -135,17 +135,20 @@ export const afrodarMessaging = {
     if (error) throw error;
     if (!conversations?.length) return [];
     const otherIds = [...new Set(conversations.map(c => c.participant_one === user.id ? c.participant_two : c.participant_one))];
-    const [{ data: profiles, error: profileError }, { data: messages, error: messageError }] = await Promise.all([
-      supabase.from('profiles').select('id,display_name,avatar_path,last_seen_at,hide_last_seen').in('id', otherIds),
+    const [{ data: profiles, error: profileError }, { data: messages, error: messageError }, { data: presenceRows, error: presenceError }] = await Promise.all([
+      supabase.from('profiles').select('id,display_name,avatar_path').in('id', otherIds),
       supabase.from('messages').select('id,conversation_id,sender_id,body,message_type,created_at,read_at')
         .in('conversation_id', conversations.map(c => c.id)).order('created_at', { ascending: false }).limit(1000),
+      supabase.rpc('get_chat_presence', { p_user_ids: otherIds }),
     ]);
     if (profileError) throw profileError;
     if (messageError) throw messageError;
+    if (presenceError) throw presenceError;
+    const presenceMap = new Map((presenceRows || []).map(row => [row.user_id, row]));
     const profileMap = new Map((profiles || []).map(p => [p.id, {
       name: p.display_name || 'مستخدم أفرو دار',
       avatar_url: p.avatar_path ? (supabase.storage.from('profile-photos').getPublicUrl(p.avatar_path).data.publicUrl || null) : null,
-      ...presenceLabel(p.last_seen_at, p.hide_last_seen),
+      ...presenceLabel(presenceMap.get(p.id)?.last_seen_at, presenceMap.get(p.id)?.is_hidden),
     }]));
     const latest = new Map();
     const unread = new Map();
