@@ -14,10 +14,6 @@ gate.innerHTML = `
       <button type="button" data-mode="login" aria-pressed="true">تسجيل الدخول</button>
       <button type="button" data-mode="signup" aria-pressed="false">إنشاء حساب</button>
     </div>
-    <div class="af-auth-methods" aria-label="طريقة الدخول">
-      <button type="button" data-method="phone" aria-pressed="true">رقم الهاتف</button>
-      <button type="button" data-method="email" aria-pressed="false">البريد الإلكتروني</button>
-    </div>
     <form id="af-auth-form" novalidate>
       <div id="af-auth-fields"></div>
       <button class="af-auth-primary" id="af-auth-submit" type="submit">متابعة</button>
@@ -36,7 +32,7 @@ const note = gate.querySelector('#af-auth-note');
 const resendButton = gate.querySelector('#af-auth-resend');
 const guestButton = gate.querySelector('#af-auth-guest');
 let mode = 'login';
-let method = 'phone';
+let method = 'email';
 let awaitingOtp = false;
 let pendingPhone = '';
 let pendingDisplayName = '';
@@ -57,7 +53,7 @@ function render() {
   setNote('');
   resendButton.hidden = true;
   gate.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
-  gate.querySelectorAll('[data-method]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.method===method)));
+
   const signupName = mode==='signup' ? `
     <label class="af-auth-field"><span>الاسم</span><input name="displayName" autocomplete="name" required placeholder="اكتب اسمك"></label>
     <label class="af-auth-field"><span>بلد الحساب</span><select name="countryCode">${countryOptions}</select></label>` : '';
@@ -205,7 +201,7 @@ document.addEventListener('change', (event) => {
 }, true);
 
 gate.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode;render()}));
-gate.querySelectorAll('[data-method]').forEach(button=>button.addEventListener('click',()=>{method=button.dataset.method;render()}));
+
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if (!afrodarAuth.isConfigured) {
