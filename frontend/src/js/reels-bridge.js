@@ -27,9 +27,9 @@ style.textContent = `
 .af-tiktok-top{position:absolute;z-index:4;top:12px;left:0;right:0;display:flex;justify-content:center;gap:24px;color:#ffffffb8;font-weight:800;font-size:15px;text-shadow:0 1px 4px #000}
 .af-tiktok-top strong{color:#fff;border-bottom:2px solid #b18b25;padding-bottom:7px}
 .af-tiktok-side{position:absolute;z-index:5;right:10px;bottom:112px;display:flex;flex-direction:column;align-items:center;gap:13px}
-.af-tiktok-action{width:54px;min-height:62px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-size:10px;font-weight:800;text-shadow:0 1px 3px #000;padding:0}
-.af-tiktok-action-icon{width:46px;height:46px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;background:rgba(8,19,36,.62);backdrop-filter:blur(10px);box-shadow:0 4px 14px #0005;transition:transform .18s ease,background .18s ease,border-color .18s ease}
-.af-tiktok-action-icon svg{width:23px;height:23px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.af-tiktok-action{width:50px;min-height:58px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-size:10px;font-weight:800;text-shadow:0 1px 3px #000;padding:0}
+.af-tiktok-action-icon{width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;background:rgba(8,19,36,.62);backdrop-filter:blur(10px);box-shadow:0 4px 14px #0005;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.af-tiktok-action-icon svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .af-tiktok-action:active .af-tiktok-action-icon{transform:scale(.91)}
 .af-tiktok-action small{font-size:10px;line-height:1.2;color:#fff;white-space:nowrap}
 .af-tiktok-action[aria-pressed=true] .af-tiktok-action-icon{background:#d4af37;color:#071f45;border-color:#f3d77d}
