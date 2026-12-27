@@ -159,6 +159,60 @@ export const afrodarData = {
     if (data?.error) throw new Error(data.error);
     return data;
   },
+  async listMyInvoices({ limit = 50 } = {}) {
+    requireClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('سجّل الدخول أولاً لعرض الفواتير.');
+    const { data: store, error: storeError } = await supabase.from('business_profiles')
+      .select('id,store_name,country_code,city').eq('user_id', userData.user.id).maybeSingle();
+    if (storeError) throw storeError;
+    if (!store) return [];
+    const { data, error } = await supabase.from('orders')
+      .select('id,order_number,status,customer_name,customer_phone,country_code,city,delivery_address,payment_method,payment_status,payment_received_at,currency_code,subtotal,delivery_fee,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
+      .eq('business_id', store.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
+    if (error) throw error;
+    return (data || []).map(order => {
+      const items = order.order_items || [];
+      const date = new Date(order.created_at);
+      const today = new Date();
+      const yesterday = new Date(today);
+      yesterday.setDate(today.getDate() - 1);
+      const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+      const dateLabel = sameDay(date, today) ? 'اليوم' : sameDay(date, yesterday) ? 'أمس' : date.toLocaleDateString('ar');
+      return {
+        id: order.id,
+        number: order.order_number,
+        customer: [order.customer_name, order.city].filter(Boolean).join(' — '),
+        date: dateLabel,
+        amount: Number(order.subtotal || 0) + Number(order.delivery_fee || 0),
+        currency: order.currency_code || 'SDG',
+        status: order.payment_status === 'paid' ? 'مدفوعة' : order.payment_status === 'refunded' ? 'مستردة' : 'معلقة',
+        paymentStatus: order.payment_status || 'pending',
+        paymentMethod: order.payment_method,
+        paymentReceivedAt: order.payment_received_at,
+        orderStatus: order.status,
+        productType: items.map(item => item.product_name + ' × ' + item.quantity).join('، ') || 'طلب بدون تفاصيل',
+        purchaseDate: date.toLocaleString('ar'),
+        merchantName: store.store_name || 'متجري',
+        country: order.country_code || store.country_code || '—',
+        itemCount: items.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+        eta: 'يحدد حسب حالة التوصيل',
+        city: order.city,
+        address: order.delivery_address,
+        items,
+      };
+    });
+  },
+  async updateStoreOrderPaymentStatus(orderId, paymentStatus) {
+    requireClient();
+    const { data, error } = await supabase.rpc('set_store_order_payment_status', {
+      p_order_id: orderId,
+      p_payment_status: paymentStatus,
+    });
+    if (error) throw error;
+    return data;
+  },
   async listMerchantOrders({ limit = 50 } = {}) {
     requireClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
