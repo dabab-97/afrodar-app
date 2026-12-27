@@ -1,1 +1,1 @@
-import './js/app/claude-react-app.bundle.js?v=20261226-reels-follow1';
+import './js/app/claude-react-app.bundle.js?v=20261227-faststart1';
