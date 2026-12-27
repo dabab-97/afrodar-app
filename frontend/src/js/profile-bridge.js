@@ -89,6 +89,22 @@ export const afrodarProfile = {
     }
     return { ...(await withAvatar(row)), followers_count: followers.count || 0, following_count: following.count || 0, likes_count: receivedLikes, my_reels: myReels, liked_reels: likedReels, videos_count: myReels.length };
   },
+  async deleteReel(reelId) {
+    const user = await requireUser();
+    if (!reelId) throw new Error('الريل المطلوب غير محدد.');
+    const { data: reel, error: readError } = await supabase.from('reels')
+      .select('id,video_path').eq('id', reelId).eq('user_id', user.id).maybeSingle();
+    if (readError) throw readError;
+    if (!reel) throw new Error('الريل غير موجود أو ما عندك صلاحية حذفه.');
+    const { error: deleteError } = await supabase.from('reels').delete()
+      .eq('id', reel.id).eq('user_id', user.id);
+    if (deleteError) throw deleteError;
+    if (reel.video_path) {
+      const { error: storageError } = await supabase.storage.from('reels').remove([reel.video_path]);
+      if (storageError) console.warn('[Afrodar profile] reel file cleanup failed:', storageError);
+    }
+    return { success: true, id: reel.id };
+  },
   async updateMine({ displayName, username, bio }) {
     const user = await requireUser();
     const name = String(displayName || '').trim().slice(0, 60);
