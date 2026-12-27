@@ -164,7 +164,7 @@ function addReel(reel){
   video.playsInline = true;
   video.loop = true;
   video.muted = true;
-  video.preload = 'metadata';
+  video.preload = 'none';
   video.setAttribute('webkit-playsinline','');
   video.addEventListener('click',()=>{
     if(video.paused) video.play().catch(()=>{});
@@ -261,16 +261,24 @@ async function loadReels(){
     return;
   }
   try{
-    const {data,error}=await supabase.from('reels').select('id,user_id,video_path,caption').eq('status','published').eq('visibility','everyone').order('created_at',{ascending:false}).limit(50);
+    const {data,error}=await supabase.from('reels').select('id,user_id,video_path,caption').eq('status','published').eq('visibility','everyone').order('created_at',{ascending:false}).limit(12);
     if(error) throw error;
     if(!data?.length){showEmpty();return;}
-    const rows=[];
-    for(const item of data){
-      const url=supabase.storage.from(BUCKET).getPublicUrl(item.video_path).data.publicUrl;
-      let name='مستخدم أفرو دار';
-      try{const {data:profile}=await supabase.from('profiles').select('display_name').eq('id',item.user_id).maybeSingle();if(profile?.display_name)name=profile.display_name;}catch{}
-      rows.push({id:item.id,url,caption:item.caption,name});
+    const userIds=[...new Set(data.map(item=>item.user_id).filter(Boolean))];
+    const profileNames=new Map();
+    if(userIds.length){
+      try{
+        const {data:profiles,error:profileError}=await supabase.from('profiles').select('id,display_name').in('id',userIds);
+        if(profileError)throw profileError;
+        for(const profile of profiles||[]) if(profile.display_name) profileNames.set(profile.id,profile.display_name);
+      }catch(error){console.warn('[Afrodar reels] profile names unavailable:',error);}
     }
+    const rows=data.map(item=>({
+      id:item.id,
+      url:supabase.storage.from(BUCKET).getPublicUrl(item.video_path).data.publicUrl,
+      caption:item.caption,
+      name:profileNames.get(item.user_id)||'مستخدم أفرو دار'
+    }));
     await loadEngagement(rows);
     for(const reel of rows) addReel(reel);
     if(!rows.length) showEmpty();
