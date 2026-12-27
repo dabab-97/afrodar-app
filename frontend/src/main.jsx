@@ -1,1 +1,1 @@
-import './js/app/claude-react-app.bundle.js?v=20261228-invoices1';
+import './js/app/claude-react-app.bundle.js?v=20261228-invoices2';
