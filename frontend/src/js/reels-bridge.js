@@ -26,9 +26,13 @@ style.textContent = `
 .af-tiktok-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0008 0%,transparent 18%,transparent 54%,#000b 100%)}
 .af-tiktok-top{position:absolute;z-index:4;top:12px;left:0;right:0;display:flex;justify-content:center;gap:24px;color:#ffffffb8;font-weight:800;font-size:15px;text-shadow:0 1px 4px #000}
 .af-tiktok-top strong{color:#fff;border-bottom:2px solid #b18b25;padding-bottom:7px}
-.af-tiktok-side{position:absolute;z-index:5;right:12px;bottom:105px;display:flex;flex-direction:column;align-items:center;gap:15px}
-.af-tiktok-action{border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:800;text-shadow:0 1px 4px #000;padding:0}
-.af-tiktok-action span:first-child{font-size:29px;line-height:1.2;filter:drop-shadow(0 1px 3px #000)}
+.af-tiktok-side{position:absolute;z-index:5;right:10px;bottom:112px;display:flex;flex-direction:column;align-items:center;gap:13px}
+.af-tiktok-action{width:54px;min-height:62px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;font-size:10px;font-weight:800;text-shadow:0 1px 3px #000;padding:0}
+.af-tiktok-action-icon{width:46px;height:46px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;background:rgba(8,19,36,.62);backdrop-filter:blur(10px);box-shadow:0 4px 14px #0005;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.af-tiktok-action-icon svg{width:23px;height:23px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.af-tiktok-action:active .af-tiktok-action-icon{transform:scale(.91)}
+.af-tiktok-action small{font-size:10px;line-height:1.2;color:#fff;white-space:nowrap}
+.af-tiktok-action[aria-pressed=true] .af-tiktok-action-icon{background:#d4af37;color:#071f45;border-color:#f3d77d}
 .af-tiktok-meta{position:absolute;z-index:5;left:16px;right:78px;bottom:24px;color:white;text-align:right;text-shadow:0 1px 4px #000;direction:rtl}
 .af-tiktok-author{font-size:15px;font-weight:900;margin-bottom:7px}
 .af-tiktok-caption{font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -73,17 +77,19 @@ $('#af-reel-file').addEventListener('change',()=>acceptReelFile($('#af-reel-file
 $('#af-reel-camera-file').addEventListener('change',()=>acceptReelFile($('#af-reel-camera-file').files?.[0]));
 
 function makeAction(symbol, label, onClick){
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'af-tiktok-action';
-  button.setAttribute('aria-label', label);
-  const icon = document.createElement('span');
-  icon.textContent = symbol;
-  const text = document.createElement('small');
-  text.textContent = label;
-  button.append(icon, text);
-  button.addEventListener('click', onClick);
-  return button;
+  const paths={
+    'إعجاب':'<path d="M20.8 8.7c0 5.2-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/>',
+    'إلغاء الإعجاب':'<path d="M20.8 8.7c0 5.2-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" fill="currentColor"/>',
+    'تعليقات':'<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12a8 8 0 0 1 8 7.5Z"/><path d="M8 11h8M8 14.5h5"/>',
+    'إعادة النشر':'<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    'مشاركة':'<path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v7h14v-7"/>',
+    'حفظ':'<path d="M6 3.5h12v17l-6-4-6 4z"/>',
+    'محفوظ':'<path d="M6 3.5h12v17l-6-4-6 4z" fill="currentColor"/>'
+  };
+  const button=document.createElement('button');button.type='button';button.className='af-tiktok-action';button.setAttribute('aria-label',label);
+  const wrap=document.createElement('span');wrap.className='af-tiktok-action-icon';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=paths[label]||'<circle cx="12" cy="12" r="8"/>';
+  wrap.append(svg);const text=document.createElement('small');text.textContent=label;button.append(wrap,text);button.addEventListener('click',onClick);return button;
 }
 
 async function loadEngagement(reels){
@@ -196,12 +202,12 @@ function addReel(reel){
         const {error}=await supabase.from('reel_likes').insert({reel_id:reel.id,user_id:state.userId});
         if(error && error.code!=='23505')throw error; liked=true; if(!error)likeCount+=1;
       }
-      state.likes.set(reel.id,{count:likeCount,liked}); like.firstChild.textContent=liked?'♥':'♡';
-      like.firstChild.style.color=liked?'#ff3158':'#fff'; like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب';
+      state.likes.set(reel.id,{count:likeCount,liked}); like.setAttribute('aria-pressed',String(liked));
+      like.firstChild.style.color=liked?'#ff4b6e':'#fff'; like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب';
     }catch(error){console.error('[Afrodar reels] like failed',error);showToast('تعذّر حفظ الإعجاب. حاول تاني.');}
     finally{like.disabled=false;}
   });
-  like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب'; like.firstChild.style.color=liked?'#ff3158':'#fff';
+  like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب'; like.setAttribute('aria-pressed',String(liked)); like.firstChild.style.color=liked?'#ff4b6e':'#fff';
   const comments = makeAction('▢','تعليقات',()=>renderComments(card,reel,comments.lastChild));
   comments.lastChild.textContent=(state.comments.get(reel.id)||[]).length.toLocaleString('en-US')+' تعليق';
   const reposted=state.reposts.has(reel.id);
