@@ -2,7 +2,7 @@ import { supabase, afrodarAuth } from './data/supabase-client.js';
 
 const BUCKET = 'reels';
 const MAX_SIZE = 150 * 1024 * 1024;
-const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, selectedFile: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map(), reposts: new Map(), saves: new Set() };
+const state = { feed: null, loaded: false, observer: null, videos: new Map(), objectUrl: null, selectedFile: null, userId: null, userName: 'مستخدم أفرو دار', likes: new Map(), comments: new Map(), reposts: new Map(), saves: new Set(), audioEnabled: false };
 
 const style = document.createElement('style');
 style.textContent = `
@@ -177,10 +177,22 @@ function addReel(reel){
   video.src = reel.url;
   video.playsInline = true;
   video.loop = true;
-  video.muted = true;
+  video.muted = !state.audioEnabled;
+  video.defaultMuted = !state.audioEnabled;
   video.preload = 'none';
   video.setAttribute('webkit-playsinline','');
+  video.setAttribute('playsinline','');
   video.addEventListener('click',()=>{
+    if(!state.audioEnabled){
+      state.audioEnabled = true;
+      for(const otherVideo of state.videos.values()) otherVideo.muted = false;
+      video.muted = false;
+      video.play().then(()=>showToast('تم تشغيل صوت الريلز.')).catch(error=>{
+        console.warn('[Afrodar reels] audio playback needs another tap:',error);
+        showToast('المس الفيديو مرة تانية لتشغيل الصوت.');
+      });
+      return;
+    }
     if(video.paused) video.play().catch(()=>{});
     else video.pause();
   });
@@ -377,6 +389,7 @@ function configureFeed(feed){
       if(!video) continue;
       if(entry.isIntersecting && entry.intersectionRatio>=0.72){
         for(const [otherCard,otherVideo] of state.videos){if(otherVideo!==video)otherVideo.pause();}
+        video.muted = !state.audioEnabled;
         video.play().catch(()=>{});
       }else video.pause();
     }
