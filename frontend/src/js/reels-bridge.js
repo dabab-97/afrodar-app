@@ -7,31 +7,13 @@ const state = { feed: null, loaded: false, observer: null, videos: new Map(), ob
 const style = document.createElement('style');
 style.textContent = `
 #af-create-reel{position:fixed;z-index:85;bottom:calc(88px + env(safe-area-inset-bottom));left:16px;background:#b18b25;color:#071f45;border:0;border-radius:999px;padding:12px 17px;font-weight:900;box-shadow:0 8px 25px #0006;display:none}
-#af-reel-modal{position:fixed;inset:0;z-index:120;background:#000;display:none;align-items:stretch;justify-content:center;padding:0;color:#fff}
+#af-reel-modal{position:fixed;inset:0;z-index:120;background:#000b;display:none;align-items:flex-end;justify-content:center;padding:12px}
 #af-reel-modal.open{display:flex}
-#af-reel-panel{position:relative;width:100%;height:100dvh;max-height:100dvh;overflow:hidden;background:#000;color:#fff;border-radius:0;padding:0;direction:rtl;display:flex;flex-direction:column}
-#af-reel-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090d16}
-#af-reel-live,#af-reel-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-#af-reel-preview{display:none;margin:0;max-height:none;border-radius:0}
-#af-reel-top{position:absolute;z-index:5;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-#af-reel-top button,#af-reel-tools button{border:0;background:#161b25b8;color:#fff;border-radius:999px;padding:10px 14px;font-weight:900}
-#af-reel-close{font-size:24px!important;padding:4px 10px!important;background:transparent!important}
-#af-reel-tools{position:absolute;z-index:5;right:12px;top:90px;display:flex;flex-direction:column;gap:12px}
-#af-reel-tools button{width:44px;height:44px;padding:0;font-size:20px}
-#af-reel-bottom{background:#05070b;padding:12px 16px calc(12px + env(safe-area-inset-bottom));}
-#af-reel-modes{display:flex;justify-content:center;gap:18px;align-items:center;margin-bottom:14px;font-weight:900}
-#af-reel-modes button{border:0;background:transparent;color:#aab0bb;padding:7px 10px;font-weight:900}
-#af-reel-modes button.active{background:#fff;color:#101827;border-radius:999px}
-#af-reel-actions{display:flex;align-items:center;justify-content:center;gap:24px}
-#af-reel-capture{width:76px;height:76px;border:6px solid #fff;border-radius:50%;background:#f7f7f7;box-shadow:0 0 0 3px #ffffff66}
-#af-reel-record{width:64px;height:64px;border:5px solid #fff;border-radius:50%;background:#e33}
-#af-reel-filters{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 2px;scrollbar-width:none}
-#af-reel-filters button{flex:0 0 58px;height:58px;border:2px solid #ffffff55;border-radius:50%;background:#26344b;color:#fff;font-size:10px;font-weight:800}
-#af-reel-filters button.active{border:3px solid #d4af37}
-#af-reel-caption{width:100%;margin-top:10px;padding:10px 12px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff12;color:#fff;font:inherit}
-#af-reel-publish{width:100%;padding:14px;margin-top:10px;background:#d4af37;color:#071f45;border:0;border-radius:14px;font-weight:900}
-#af-reel-status{font-size:12px;color:#d6dbe4;margin-top:8px;text-align:center}
-#af-reel-file,#af-reel-audio{display:none}
+#af-reel-panel{width:min(100%,520px);max-height:92dvh;overflow:auto;background:#fff;color:#071f45;border-radius:24px;padding:20px;direction:rtl}
+#af-reel-panel label{display:block;font-weight:800;margin:12px 0 6px}
+#af-reel-panel input,#af-reel-panel textarea,#af-reel-panel select{width:100%;padding:12px;border:1px solid #dbe2ea;border-radius:12px;background:white;color:#071f45;font:inherit}
+#af-reel-preview{width:100%;max-height:36dvh;object-fit:contain;background:#000;border-radius:14px;margin-top:10px}
+#af-reel-publish{width:100%;padding:14px;margin-top:14px;background:#071f45;color:#fff;border:0;border-radius:14px;font-weight:900}
 .af-tiktok-card{position:relative!important;display:block!important;width:100%!important;height:100%!important;min-height:100%!important;max-height:none!important;flex:0 0 100%!important;overflow:hidden!important;scroll-snap-align:start!important;background:#000!important;color:#fff!important}
 .af-tiktok-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .af-tiktok-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0008 0%,transparent 18%,transparent 54%,#000b 100%)}
@@ -65,29 +47,29 @@ document.body.append(createButton);
 
 const modal = document.createElement('div');
 modal.id = 'af-reel-modal';
-modal.innerHTML = `<section id="af-reel-panel" role="dialog" aria-modal="true" aria-label="إنشاء ريل"><div id="af-reel-stage"><video id="af-reel-live" autoplay muted playsinline></video><video id="af-reel-preview" controls playsinline></video><div id="af-reel-top"><button id="af-reel-close" type="button" aria-label="إغلاق">×</button><button id="af-reel-sound" type="button">♫ إضافة صوت</button><button id="af-reel-switch" type="button" aria-label="تبديل الكاميرا">↻</button></div><div id="af-reel-tools"><button id="af-reel-flash" type="button" aria-label="الفلاش">ϟ</button><button id="af-reel-timer" type="button" aria-label="المؤقت">◷</button><button id="af-reel-grid" type="button" aria-label="الشبكة">▦</button></div></div><div id="af-reel-bottom"><div id="af-reel-modes"><button type="button" data-mode="camera" class="active">CAMERA</button><button type="button" data-mode="create">CREATE</button></div><div id="af-reel-filters" aria-label="الفلاتر"></div><div id="af-reel-actions"><button id="af-reel-record" type="button" aria-label="تسجيل فيديو"></button><button id="af-reel-capture" type="button" aria-label="التقاط صورة"></button></div><input id="af-reel-file" type="file" accept="video/*" capture="environment"><input id="af-reel-audio" type="file" accept="audio/*"><input id="af-reel-caption" maxlength="1200" placeholder="اكتب وصف الريل..." /><p id="af-reel-status" role="status">صوّر ريل أو اختار فيديو من الاستديو.</p><button id="af-reel-publish" type="button" hidden>نشر الريل</button></div></section>`;
+modal.innerHTML = `<section id="af-reel-panel" role="dialog" aria-modal="true"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:20px;font-weight:900">إنشاء ريل جديد</h2><button id="af-reel-close" type="button" aria-label="إغلاق">✕</button></div><label>اختار فيديو من الاستديو</label><input id="af-reel-file" type="file" accept="video/*"><video id="af-reel-preview" controls playsinline hidden></video><label>وصف الريل</label><textarea id="af-reel-caption" rows="3" maxlength="1200" placeholder="اكتب وصف الفيديو..."></textarea><label>من يشاهد الريل؟</label><select id="af-reel-visibility"><option value="everyone">الجميع</option><option value="private">أنا فقط</option></select><p id="af-reel-status" role="status">MP4 أو WebM أو MOV · الحد الأقصى 150 ميجابايت.</p><button id="af-reel-publish" type="button">نشر الريل</button></section>`;
 document.body.append(modal);
 const $ = selector => modal.querySelector(selector);
-let cameraStream=null, recorder=null, recordedChunks=[], recordedFile=null, facingMode='user', currentMode='camera', activeFilter='normal', soundFile=null;
-const filters=[['عادي','none'],['دافئ','sepia(.22) saturate(1.2)'],['بارد','saturate(.85) hue-rotate(12deg)'],['سينما','contrast(1.18) saturate(.82)'],['ناعم','brightness(1.08) saturate(.9)'],['ذهبي','sepia(.35) saturate(1.3)'],['أبيض وأسود','grayscale(1)'],['حيوي','saturate(1.45)'],['هادئ','contrast(.9) brightness(1.05)'],['ليلي','brightness(.82) contrast(1.15)'],['وردي','sepia(.15) hue-rotate(310deg)'],['أزرق','hue-rotate(185deg) saturate(1.1)'],['قديم','sepia(.45) contrast(1.08)'],['مشرق','brightness(1.15)'],['درامي','contrast(1.35)'],['باهت','saturate(.65)'],['طبيعي+','saturate(1.12)'],['غروب','sepia(.25) hue-rotate(345deg)'],['ثلجي','saturate(.75) brightness(1.08)'],['داكن','brightness(.75)']];
-function drawFilters(){const root=$('#af-reel-filters');root.replaceChildren();filters.slice(0,20).forEach(([name,value])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.classList.toggle('active',activeFilter===value);b.addEventListener('click',()=>{activeFilter=value;$('#af-reel-live').style.filter=value;$('#af-reel-preview').style.filter=value;drawFilters()});root.append(b)});}
-async function startCamera(){if(!navigator.mediaDevices?.getUserMedia){$('#af-reel-status').textContent='الكاميرا غير مدعومة في المتصفح. استخدم CREATE لاختيار فيديو.';return;}try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facingMode},width:{ideal:1080},height:{ideal:1920}},audio:true});$('#af-reel-live').srcObject=cameraStream;$('#af-reel-live').style.display='block';$('#af-reel-status').textContent='الكاميرا جاهزة. اضغط الدائرة الحمراء للتسجيل.';}catch(error){$('#af-reel-status').textContent='ما قدرنا نفتح الكاميرا. اسمح بإذن الكاميرا أو استخدم CREATE.';}}
-function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}}
-function openModal(){modal.classList.add('open');drawFilters();startCamera();}
-function closeModal(){modal.classList.remove('open');stopCamera();if(recorder?.state==='recording')recorder.stop();}
+function openModal(){ modal.classList.add('open'); }
+function closeModal(){ modal.classList.remove('open'); }
 createButton.addEventListener('click', openModal);
 $('#af-reel-close').addEventListener('click', closeModal);
 modal.addEventListener('click', event => { if(event.target === modal) closeModal(); });
-document.querySelectorAll('#af-reel-modes [data-mode]').forEach(button=>button.addEventListener('click',async()=>{currentMode=button.dataset.mode;document.querySelectorAll('#af-reel-modes button').forEach(b=>b.classList.toggle('active',b===button));if(currentMode==='create'){stopCamera();$('#af-reel-file').click();}else{await startCamera();}}));
-$('#af-reel-switch').addEventListener('click',async()=>{facingMode=facingMode==='user'?'environment':'user';stopCamera();await startCamera();});
-$('#af-reel-sound').addEventListener('click',()=>$('#af-reel-audio').click());
-$('#af-reel-audio').addEventListener('change',()=>{soundFile=$('#af-reel-audio').files?.[0]||null;$('#af-reel-sound').textContent=soundFile?'♫ تم اختيار الصوت':'♫ إضافة صوت';});
-$('#af-reel-file').addEventListener('change',()=>{const file=$('#af-reel-file').files?.[0];if(!file)return;if(!file.type.startsWith('video/')||file.size>MAX_SIZE){$('#af-reel-status').textContent='نوع الفيديو غير مدعوم أو حجمه أكبر من 150 ميجابايت.';$('#af-reel-file').value='';return;}recordedFile=file;if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=URL.createObjectURL(file);$('#af-reel-preview').src=state.objectUrl;$('#af-reel-preview').style.display='block';$('#af-reel-live').style.display='none';$('#af-reel-publish').hidden=false;$('#af-reel-status').textContent='تم اختيار الفيديو. راجع المعاينة ثم انشر.';});
-$('#af-reel-record').addEventListener('click',()=>{if(!cameraStream){$('#af-reel-status').textContent='افتح الكاميرا أولاً.';return;}if(recorder?.state==='recording'){recorder.stop();return;}try{recordedChunks=[];recorder=new MediaRecorder(cameraStream);recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(recordedChunks,{type:recorder.mimeType||'video/webm'});recordedFile=new File([blob],'afrodar-reel.webm',{type:blob.type});if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=URL.createObjectURL(blob);$('#af-reel-preview').src=state.objectUrl;$('#af-reel-preview').style.display='block';$('#af-reel-live').style.display='none';$('#af-reel-publish').hidden=false;$('#af-reel-status').textContent='اكتمل التسجيل. راجع الفيديو ثم انشره.';$('#af-reel-record').style.background='#e33';};recorder.start();$('#af-reel-record').style.background='#777';$('#af-reel-status').textContent='جارٍ التسجيل… اضغط الزر مرة تانية للإيقاف.';}catch(error){$('#af-reel-status').textContent='تعذّر بدء التسجيل في هذا الجهاز.';}});
-$('#af-reel-capture').addEventListener('click',()=>{if(!cameraStream){$('#af-reel-status').textContent='افتح الكاميرا أولاً.';return;}if(recorder?.state==='recording'){recorder.stop();return;}try{recordedChunks=[];recorder=new MediaRecorder(cameraStream);recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(recordedChunks,{type:recorder.mimeType||'video/webm'});recordedFile=new File([blob],'afrodar-reel-15s.webm',{type:blob.type});if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=URL.createObjectURL(blob);$('#af-reel-preview').src=state.objectUrl;$('#af-reel-preview').style.display='block';$('#af-reel-live').style.display='none';$('#af-reel-publish').hidden=false;$('#af-reel-status').textContent='اكتمل مقطع 15 ثانية. راجع الفيديو ثم انشره.';};recorder.start();$('#af-reel-status').textContent='جارٍ تصوير مقطع 15 ثانية…';setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},15000);}catch(error){$('#af-reel-status').textContent='تعذّر بدء التسجيل في هذا الجهاز.';}});
-$('#af-reel-grid').addEventListener('click',()=>{$('#af-reel-live').style.objectFit=$('#af-reel-live').style.objectFit==='contain'?'cover':'contain';});
-$('#af-reel-timer').addEventListener('click',()=>{$('#af-reel-status').textContent='المؤقت: اضغط زر التسجيل بعد تجهيز اللقطة.';});
-$('#af-reel-flash').addEventListener('click',()=>{$('#af-reel-status').textContent='الفلاش يعتمد على دعم كاميرا الجهاز.';});
+$('#af-reel-file').addEventListener('change', () => {
+  const file = $('#af-reel-file').files?.[0];
+  if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.objectUrl = null;
+  if(!file) return;
+  if(!file.type.startsWith('video/') || file.size > MAX_SIZE){
+    $('#af-reel-status').textContent = 'نوع الفيديو غير مدعوم أو حجمه أكبر من 150 ميجابايت.';
+    $('#af-reel-file').value = '';
+    return;
+  }
+  state.objectUrl = URL.createObjectURL(file);
+  $('#af-reel-preview').src = state.objectUrl;
+  $('#af-reel-preview').hidden = false;
+  $('#af-reel-status').textContent = 'تم اختيار الفيديو. راجع المعاينة ثم انشر.';
+});
 
 function makeAction(symbol, label, onClick){
   const button = document.createElement('button');
@@ -354,19 +336,19 @@ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true,at
 scan();
 
 $('#af-reel-publish').addEventListener('click',async()=>{
-  const file=recordedFile||$('#af-reel-file').files?.[0],status=$('#af-reel-status'),publish=$('#af-reel-publish');
-  if(!file){status.textContent='صوّر فيديو أو اختار ملفاً أولاً.';return;}
+  const file=$('#af-reel-file').files?.[0],status=$('#af-reel-status'),publish=$('#af-reel-publish');
+  if(!file){status.textContent='اختار فيديو أولاً.';return;}
   if(!supabase || !afrodarAuth.isConfigured){status.textContent='الاتصال بقاعدة البيانات غير متاح.';return;}
   publish.disabled=true;publish.textContent='جاري رفع الفيديو…';
   try{
     const session=await afrodarAuth.getSession();
     if(!session?.user) throw new Error('سجّل الدخول أولاً.');
-    if(file.size>MAX_SIZE || !file.type.startsWith('video/')) throw new Error('الريلز تقبل ملفات الفيديو فقط وبحد أقصى 150 ميجابايت.');
+    if(file.size>MAX_SIZE || !file.type.startsWith('video/')) throw new Error('نوع الفيديو أو حجمه غير مقبول.');
     const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
     const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
     const upload=await supabase.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
     if(upload.error) throw upload.error;
-    const insert=await supabase.from('reels').insert({user_id:session.user.id,video_path:path,caption:$('#af-reel-caption').value.trim(),visibility:'everyone',status:'published',mime_type:file.type,file_size_bytes:file.size}).select('id,video_path,caption').single();
+    const insert=await supabase.from('reels').insert({user_id:session.user.id,video_path:path,caption:$('#af-reel-caption').value.trim(),visibility:$('#af-reel-visibility').value,status:'published',mime_type:file.type,file_size_bytes:file.size}).select('id,video_path,caption').single();
     if(insert.error){await supabase.storage.from(BUCKET).remove([path]);throw insert.error;}
     const url=supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     let name='مستخدم أفرو دار';
@@ -380,9 +362,7 @@ $('#af-reel-publish').addEventListener('click',async()=>{
     status.textContent='تم نشر الريل بنجاح.';
     $('#af-reel-file').value='';
     $('#af-reel-caption').value='';
-    recordedFile=null;
-    $('#af-reel-preview').style.display='none';
-    $('#af-reel-live').style.display='block';
+    $('#af-reel-preview').hidden=true;
     if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);
     state.objectUrl=null;
     setTimeout(closeModal,700);
