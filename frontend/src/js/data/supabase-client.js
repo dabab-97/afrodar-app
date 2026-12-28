@@ -170,7 +170,7 @@ export const afrodarData = {
     if (!store) return [];
     const { data, error } = await supabase.from('orders')
       .select('id,order_number,status,customer_name,customer_phone,country_code,city,delivery_address,payment_method,payment_status,payment_received_at,currency_code,subtotal,delivery_fee,created_at,order_items(id,product_name,unit_price,quantity,line_total)')
-      .eq('business_id', store.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
+      .eq('business_id', store.id).eq('status', 'delivered').order('created_at', { ascending: false }).limit(safeLimit(limit, 50));
     if (error) throw error;
     return (data || []).map(order => {
       const items = order.order_items || [];
@@ -247,6 +247,15 @@ export const afrodarData = {
       .eq('buyer_user_id', userData.user.id).order('created_at', { ascending: false }).limit(safeLimit(limit, 30));
     if (error) throw error;
     return data || [];
+  },
+  async confirmBuyerOrderReceived(orderId) {
+    requireClient();
+    if (!orderId) throw new Error('رقم الطلب غير صالح.');
+    const { data, error } = await supabase.rpc('confirm_buyer_order_received', {
+      p_order_id: orderId,
+    });
+    if (error) throw error;
+    return data;
   },
 
   async saveCurrentProfile({ displayName, countryCode, preferredLanguage = 'ar', themePreference = 'system' } = {}) {
