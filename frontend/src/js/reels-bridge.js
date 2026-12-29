@@ -86,7 +86,7 @@ function makeAction(symbol, label, onClick){
     'حفظ':'<path d="M6 3.5h12v17l-6-4-6 4z"/>',
     'محفوظ':'<path d="M6 3.5h12v17l-6-4-6 4z" fill="currentColor"/>'
   };
-  const button=document.createElement('button');button.type='button';button.className='af-tiktok-action';button.setAttribute('aria-label',label);
+  const button=document.createElement('button');button.type='button';button.className='af-tiktok-action';button.setAttribute('aria-label',label);if(['إعجاب','إلغاء الإعجاب','إعادة النشر','حفظ','محفوظ'].includes(label))button.setAttribute('data-afrodar-haptic','8');
   const wrap=document.createElement('span');wrap.className='af-tiktok-action-icon';
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=paths[label]||'<circle cx="12" cy="12" r="8"/>';
   wrap.append(svg);const text=document.createElement('small');text.textContent=label;button.append(wrap,text);button.addEventListener('click',onClick);return button;
@@ -132,7 +132,7 @@ async function loadEngagement(reels){
 }
 function renderComments(card, reel, countNode){
   card.querySelector('.af-reel-comments')?.remove();
-  const panel = document.createElement('section'); panel.className = 'af-reel-comments';
+  const panel = document.createElement('section'); panel.className = 'af-reel-comments'; panel.setAttribute('data-afrodar-sheet','');
   const head = document.createElement('div'); head.className = 'af-reel-comments-head';
   const title = document.createElement('span'); title.textContent = 'التعليقات';
   const close = document.createElement('button'); close.type = 'button'; close.textContent = '✕'; close.setAttribute('aria-label','إغلاق التعليقات');
@@ -205,59 +205,86 @@ function addReel(reel){
   let liked = initialLike.liked; let likeCount = initialLike.count;
   const like = makeAction(liked?'♥':'♡',liked?'إلغاء الإعجاب':'إعجاب',async()=>{
     if(!state.userId){showToast('سجّل الدخول عشان تقدر تعمل إعجاب.');return;}
+    if(like.disabled)return;
+    const previous={liked,likeCount};
+    liked=!liked;
+    likeCount=Math.max(0,likeCount+(liked?1:-1));
+    state.likes.set(reel.id,{count:likeCount,liked});
+    like.setAttribute('aria-pressed',String(liked));
+    like.firstChild.style.color=liked?'#ff4b6e':'#fff';
+    like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب';
     like.disabled=true;
     try{
       if(liked){
-        const {error}=await supabase.from('reel_likes').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
-        if(error)throw error; liked=false; likeCount=Math.max(0,likeCount-1);
-      }else{
         const {error}=await supabase.from('reel_likes').insert({reel_id:reel.id,user_id:state.userId});
-        if(error && error.code!=='23505')throw error; liked=true; if(!error)likeCount+=1;
+        if(error&&error.code!=='23505')throw error;
+      }else{
+        const {error}=await supabase.from('reel_likes').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
+        if(error)throw error;
       }
-      state.likes.set(reel.id,{count:likeCount,liked}); like.setAttribute('aria-pressed',String(liked));
-      like.firstChild.style.color=liked?'#ff4b6e':'#fff'; like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب';
-    }catch(error){console.error('[Afrodar reels] like failed',error);showToast('تعذّر حفظ الإعجاب. حاول تاني.');}
-    finally{like.disabled=false;}
+    }catch(error){
+      liked=previous.liked;likeCount=previous.likeCount;
+      state.likes.set(reel.id,{count:likeCount,liked});
+      like.setAttribute('aria-pressed',String(liked));
+      like.firstChild.style.color=liked?'#ff4b6e':'#fff';
+      like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب';
+      console.error('[Afrodar reels] like failed',error);showToast('تعذّر حفظ الإعجاب. رجعنا الحالة زي ما كانت.');
+    }finally{like.disabled=false;}
   });
   like.lastChild.textContent=likeCount.toLocaleString('en-US')+' إعجاب'; like.setAttribute('aria-pressed',String(liked)); like.firstChild.style.color=liked?'#ff4b6e':'#fff';
   const comments = makeAction('▢','تعليقات',()=>renderComments(card,reel,comments.lastChild));
   comments.lastChild.textContent=(state.comments.get(reel.id)||[]).length.toLocaleString('en-US')+' تعليق';
   const reposted=state.reposts.has(reel.id);
   let repostCount=reposted?1:0;
-  const repost=makeAction(reposted?'🔁':'🔁','إعادة النشر',async()=>{
+  const repost=makeAction('🔁','إعادة النشر',async()=>{
     if(!state.userId){showToast('سجّل الدخول عشان تعيد نشر الريل.');return;}
+    if(repost.disabled)return;
+    const wasReposted=state.reposts.has(reel.id);
+    const nextReposted=!wasReposted;
+    if(nextReposted)state.reposts.set(reel.id,true);else state.reposts.delete(reel.id);
+    repost.lastChild.textContent=nextReposted?'تمت إعادة النشر':'إعادة النشر';
     repost.disabled=true;
     try{
-      if(state.reposts.has(reel.id)){
-        const {error}=await supabase.from('reel_reposts').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
-        if(error)throw error;state.reposts.delete(reel.id);repostCount=0;
-      }else{
+      if(nextReposted){
         const {error}=await supabase.from('reel_reposts').insert({reel_id:reel.id,user_id:state.userId});
-        if(error&&error.code!=='23505')throw error;state.reposts.set(reel.id,true);repostCount=1;
+        if(error&&error.code!=='23505')throw error;
+      }else{
+        const {error}=await supabase.from('reel_reposts').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
+        if(error)throw error;
       }
-      repost.lastChild.textContent=state.reposts.has(reel.id)?'تمت إعادة النشر':'إعادة النشر';
-      showToast(state.reposts.has(reel.id)?'أعدت نشر الريل.':'تم إلغاء إعادة النشر.');
-    }catch(error){console.error('[Afrodar reels] repost failed',error);showToast('تعذّرت إعادة النشر حالياً.');}
-    finally{repost.disabled=false;}
+      showToast(nextReposted?'أعدت نشر الريل.':'تم إلغاء إعادة النشر.');
+    }catch(error){
+      if(wasReposted)state.reposts.set(reel.id,true);else state.reposts.delete(reel.id);
+      repost.lastChild.textContent=wasReposted?'تمت إعادة النشر':'إعادة النشر';
+      console.error('[Afrodar reels] repost failed',error);showToast('تعذّرت إعادة النشر. رجعنا الحالة زي ما كانت.');
+    }finally{repost.disabled=false;}
   });
   const share=makeAction('➤','مشاركة',()=>openShareSheet(reel));
   const saved=state.saves.has(reel.id);
   const save=makeAction(saved?'🔖':'♧','حفظ',async()=>{
     if(!state.userId){showToast('سجّل الدخول عشان تحفظ الريل.');return;}
+    if(save.disabled)return;
+    const wasSaved=state.saves.has(reel.id);
+    const nextSaved=!wasSaved;
+    if(nextSaved)state.saves.add(reel.id);else state.saves.delete(reel.id);
+    save.firstChild.textContent=nextSaved?'🔖':'♧';
+    save.lastChild.textContent=nextSaved?'محفوظ':'حفظ';
     save.disabled=true;
     try{
-      if(state.saves.has(reel.id)){
-        const {error}=await supabase.from('reel_saves').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
-        if(error)throw error;state.saves.delete(reel.id);
-      }else{
+      if(nextSaved){
         const {error}=await supabase.from('reel_saves').insert({reel_id:reel.id,user_id:state.userId});
-        if(error&&error.code!=='23505')throw error;state.saves.add(reel.id);
+        if(error&&error.code!=='23505')throw error;
+      }else{
+        const {error}=await supabase.from('reel_saves').delete().eq('reel_id',reel.id).eq('user_id',state.userId);
+        if(error)throw error;
       }
-      save.firstChild.textContent=state.saves.has(reel.id)?'🔖':'♧';
-      save.lastChild.textContent=state.saves.has(reel.id)?'محفوظ':'حفظ';
-      showToast(state.saves.has(reel.id)?'تم حفظ الريل.':'تم إلغاء الحفظ.');
-    }catch(error){console.error('[Afrodar reels] save failed',error);showToast('تعذّر حفظ الريل حالياً.');}
-    finally{save.disabled=false;}
+      showToast(nextSaved?'تم حفظ الريل.':'تم إلغاء الحفظ.');
+    }catch(error){
+      if(wasSaved)state.saves.add(reel.id);else state.saves.delete(reel.id);
+      save.firstChild.textContent=wasSaved?'🔖':'♧';
+      save.lastChild.textContent=wasSaved?'محفوظ':'حفظ';
+      console.error('[Afrodar reels] save failed',error);showToast('تعذّر حفظ الريل. رجعنا الحالة زي ما كانت.');
+    }finally{save.disabled=false;}
   });
   actions.append(like,comments,repost,share,save);
 
@@ -280,7 +307,7 @@ function openShareSheet(reel){
   document.getElementById('af-reel-share-sheet')?.remove();
   const sheet=document.createElement('div');sheet.id='af-reel-share-sheet';
   sheet.style.cssText='position:fixed;inset:0;z-index:160;background:#0009;display:flex;align-items:flex-end;justify-content:center;padding:12px';
-  const panel=document.createElement('section');panel.dir='rtl';
+  const panel=document.createElement('section');panel.dir='rtl';panel.setAttribute('data-afrodar-sheet','');
   panel.style.cssText='width:min(100%,520px);max-height:70dvh;overflow:auto;background:#fff;color:#10233f;border-radius:22px 22px 14px 14px;padding:18px';
   const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:18px;margin-bottom:14px';
   const title=document.createElement('span');title.textContent='مشاركة الريل';
