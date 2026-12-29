@@ -319,7 +319,8 @@ function openShareSheet(reel){
   const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:8px';
   panel.append(head,external,chatTitle,list);sheet.append(panel);sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.remove();});document.body.append(sheet);
   if(!window.AfrodarMessaging){list.textContent='خدمة الدردشات غير متاحة حالياً.';return;}
-  list.textContent='جارٍ تحميل المحادثات…';
+  list.replaceChildren();
+  for(let index=0;index<3;index++){const placeholder=document.createElement('div');placeholder.className='af-skeleton af-skeleton-line';placeholder.style.cssText='height:48px;margin:0;border-radius:12px';placeholder.setAttribute('aria-hidden','true');list.append(placeholder);}
   window.AfrodarMessaging.listConversations().then(rows=>{
     list.replaceChildren();
     if(!rows.length){list.textContent='ما عندك دردشات لسه.';return;}
