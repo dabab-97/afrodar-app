@@ -1,0 +1,84 @@
+/* Afrodar mobile finishing layer — additive and behavior-preserving. */
+:root {
+  --afrodar-bottom-safe: env(safe-area-inset-bottom, 0px);
+  --afrodar-nav-height: 76px;
+  scroll-padding-bottom: calc(var(--afrodar-nav-height) + var(--afrodar-bottom-safe));
+}
+
+/* Keep the fixed five-item dock inside Android gesture/navigation safe areas. */
+nav[aria-label="التنقل الرئيسي"] {
+  box-sizing: border-box !important;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px) !important;
+  min-height: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Add real scroll room below ordinary app screens, but never shrink full-screen Reels. */
+#root:has(nav[aria-label="التنقل الرئيسي"]):not(:has(.af-tiktok-card)) {
+  padding-bottom: calc(var(--afrodar-nav-height) + var(--afrodar-bottom-safe)) !important;
+}
+
+/* Mobile browser / Android WebView sizing and comfortable touch behavior. */
+html {
+  min-height: 100%;
+  overscroll-behavior-y: contain;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+}
+button, a, [role="button"] {
+  touch-action: manipulation;
+}
+img, video {
+  -webkit-user-drag: none;
+}
+
+/* Shared skeleton primitives for data areas that expose aria-busy while loading. */
+.af-skeleton {
+  position: relative;
+  overflow: hidden;
+  color: transparent !important;
+  background: #edf0f4 !important;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.af-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.78), transparent);
+  animation: af-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.af-skeleton-line { height: 12px; margin-block: 8px; border-radius: 999px; }
+.af-skeleton-card { min-height: 112px; border-radius: 16px; }
+@keyframes af-skeleton-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Bottom-sheet foundation: opt in per sheet; existing dialogs remain untouched. */
+[data-afrodar-sheet] {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  overscroll-behavior: contain;
+  animation: af-sheet-enter .22s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes af-sheet-enter {
+  from { transform: translateY(18px); opacity: .82; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Small, restrained press feedback; no continuous decorative animation. */
+.af-tiktok-action-icon,
+button, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
