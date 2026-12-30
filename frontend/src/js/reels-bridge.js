@@ -104,32 +104,43 @@ async function loadEngagement(reels){
   } catch {}
   const ids = reels.map(item => item.id).filter(Boolean);
   state.likes.clear(); state.comments.clear();
+  state.reposts.clear(); state.saves.clear();
   if (!ids.length) return;
-  const [likesResult, commentsResult, repostsResult, savesResult] = await Promise.all([
-    supabase.from('reel_likes').select('reel_id,user_id').in('reel_id', ids).limit(10000),
-    supabase.from('reel_comments').select('id,reel_id,user_id,content,created_at').in('reel_id', ids).order('created_at', { ascending: true }).limit(1000),
-    state.userId ? supabase.from('reel_reposts').select('reel_id').eq('user_id',state.userId).in('reel_id',ids) : Promise.resolve({data:[],error:null}),
-    state.userId ? supabase.from('reel_saves').select('reel_id').eq('user_id',state.userId).in('reel_id',ids) : Promise.resolve({data:[],error:null})
+
+  // Fetch counts only; never download every like/comment just to draw the feed.
+  const countResults = await Promise.all(ids.map(reelId =>
+    supabase.from('reel_likes').select('id', { count: 'exact', head: true }).eq('reel_id', reelId)
+  ));
+  const failedCount = countResults.find(result => result.error);
+  if (failedCount) throw failedCount.error;
+
+  const [myLikesResult, repostsResult, savesResult] = await Promise.all([
+    state.userId
+      ? supabase.from('reel_likes').select('reel_id').eq('user_id', state.userId).in('reel_id', ids)
+      : Promise.resolve({data:[],error:null}),
+    state.userId
+      ? supabase.from('reel_reposts').select('reel_id').eq('user_id',state.userId).in('reel_id',ids)
+      : Promise.resolve({data:[],error:null}),
+    state.userId
+      ? supabase.from('reel_saves').select('reel_id').eq('user_id',state.userId).in('reel_id',ids)
+      : Promise.resolve({data:[],error:null})
   ]);
-  if (likesResult.error) throw likesResult.error;
-  if (commentsResult.error) throw commentsResult.error;
+  if (myLikesResult.error) throw myLikesResult.error;
   if (repostsResult.error) throw repostsResult.error;
   if (savesResult.error) throw savesResult.error;
-  state.reposts.clear(); state.saves.clear();
+
+  ids.forEach((id,index) => state.likes.set(id, {
+    count: countResults[index].count || 0,
+    liked: false
+  }));
+  for(const row of myLikesResult.data||[]) {
+    const current=state.likes.get(row.reel_id);
+    if(current) current.liked=true;
+  }
   for(const row of repostsResult.data||[]) state.reposts.set(row.reel_id,true);
   for(const row of savesResult.data||[]) state.saves.add(row.reel_id);
-  for (const row of likesResult.data || []) {
-    const current = state.likes.get(row.reel_id) || { count: 0, liked: false };
-    current.count += 1;
-    if (state.userId && row.user_id === state.userId) current.liked = true;
-    state.likes.set(row.reel_id, current);
-  }
-  for (const row of commentsResult.data || []) {
-    const list = state.comments.get(row.reel_id) || [];
-    list.push({ ...row, name: row.user_id === state.userId ? state.userName : 'مستخدم أفرو دار' });
-    state.comments.set(row.reel_id, list);
-  }
 }
+
 function renderComments(card, reel, countNode){
   card.querySelector('.af-reel-comments')?.remove();
   const panel = document.createElement('section'); panel.className = 'af-reel-comments'; panel.setAttribute('data-afrodar-sheet','');
@@ -148,7 +159,21 @@ function renderComments(card, reel, countNode){
     }
     title.textContent='التعليقات · '+rows.length; countNode.textContent=String(rows.length);
   };
-  draw();
+  list.textContent='جارٍ تحميل التعليقات…';
+  supabase.from('reel_comments')
+    .select('id,reel_id,user_id,content,created_at')
+    .eq('reel_id',reel.id)
+    .order('created_at',{ascending:true})
+    .limit(50)
+    .then(({data,error})=>{
+      if(error) throw error;
+      state.comments.set(reel.id,(data||[]).map(item=>({...item,name:item.user_id===state.userId?state.userName:'مستخدم أفرو دار'})));
+      draw();
+    })
+    .catch(error=>{
+      console.error('[Afrodar reels] comments load failed',error);
+      list.textContent='تعذّر تحميل التعليقات. حاول تاني.';
+    });
   const form=document.createElement('form');
   const input=document.createElement('input'); input.type='text'; input.maxLength=1000; input.placeholder='اكتب تعليقك...'; input.setAttribute('aria-label','اكتب تعليقك');
   const send=document.createElement('button'); send.type='submit'; send.textContent='إرسال'; form.append(input,send);
